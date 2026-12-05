@@ -239,8 +239,136 @@ object GameCatalog {
         RivalCompany("Ananya Rao (Deccan Consumer Brands)", "FMCG & Export Specialist", 42_000_000L, 1.052)
     )
 
+    val contracts: List<SupplyContractTemplate> = listOf(
+        SupplyContractTemplate(
+            id = "cnt_tiffin_campus",
+            clientName = "Manipal Student Hostel Mess",
+            title = "Morning Idli & Filter Coffee Retainer",
+            requiredBizId = "tiffin_cart",
+            minRating = 4.10,
+            minCompliance = 25,
+            durationDays = 14,
+            dailyPayout = 1_150L,
+            upfrontDeposit = 2_500L,
+            completionBonus = 5_500L,
+            reputationReward = 4
+        ),
+        SupplyContractTemplate(
+            id = "cnt_kirana_pg",
+            clientName = "Udupi Working Women's Hostel Chain",
+            title = "Weekly Grains, Oil & Staples Supply",
+            requiredBizId = "kirana_store",
+            minRating = 4.10,
+            minCompliance = 35,
+            durationDays = 14,
+            dailyPayout = 1_850L,
+            upfrontDeposit = 5_000L,
+            completionBonus = 9_500L,
+            reputationReward = 5
+        ),
+        SupplyContractTemplate(
+            id = "cnt_digital_taluk",
+            clientName = "District School & College Consortium",
+            title = "Exam Hall Tickets, Lamination & ID Tender",
+            requiredBizId = "digital_hub",
+            minRating = 4.15,
+            minCompliance = 35,
+            durationDays = 14,
+            dailyPayout = 2_400L,
+            upfrontDeposit = 6_000L,
+            completionBonus = 12_000L,
+            reputationReward = 6
+        ),
+        SupplyContractTemplate(
+            id = "cnt_cloud_itpark",
+            clientName = "Mangaluru IT Park Tech Offices",
+            title = "Corporate Lunch Box Subscription SLA",
+            requiredBizId = "cloud_kitchen",
+            minRating = 4.20,
+            minCompliance = 40,
+            durationDays = 21,
+            dailyPayout = 3_200L,
+            upfrontDeposit = 9_000L,
+            completionBonus = 18_500L,
+            reputationReward = 7
+        ),
+        SupplyContractTemplate(
+            id = "cnt_areca_export",
+            clientName = "New Mangalore Port Commodity House",
+            title = "Export-Grade Black Pepper & Supari Lot",
+            requiredBizId = "areca_spice_unit",
+            minRating = 4.20,
+            minCompliance = 50,
+            durationDays = 21,
+            dailyPayout = 8_500L,
+            upfrontDeposit = 35_000L,
+            completionBonus = 55_000L,
+            reputationReward = 9
+        ),
+        SupplyContractTemplate(
+            id = "cnt_apparel_uniform",
+            clientName = "Coastal Hospital & Hotel Group",
+            title = "Annual Staff Uniform & Ethnic Wear Contract",
+            requiredBizId = "apparel_showroom",
+            minRating = 4.25,
+            minCompliance = 55,
+            durationDays = 30,
+            dailyPayout = 14_500L,
+            upfrontDeposit = 75_000L,
+            completionBonus = 120_000L,
+            reputationReward = 10
+        ),
+        SupplyContractTemplate(
+            id = "cnt_logistics_nh66",
+            clientName = "NH-66 E-Commerce Fulfillment Hub",
+            title = "Dedicated Night Linehaul Truck Retainer",
+            requiredBizId = "logistics_fleet",
+            minRating = 4.25,
+            minCompliance = 65,
+            durationDays = 30,
+            dailyPayout = 28_000L,
+            upfrontDeposit = 180_000L,
+            completionBonus = 260_000L,
+            reputationReward = 12
+        ),
+        SupplyContractTemplate(
+            id = "cnt_fmcg_national",
+            clientName = "Southern Modern Retail Supermarket Chain",
+            title = "Private-Label Snacks & Spices National Supply",
+            requiredBizId = "fmcg_factory",
+            minRating = 4.30,
+            minCompliance = 75,
+            durationDays = 30,
+            dailyPayout = 65_000L,
+            upfrontDeposit = 450_000L,
+            completionBonus = 650_000L,
+            reputationReward = 15
+        )
+    )
+
+    val treasuryStocks: List<TreasuryStockTemplate> = listOf(
+        TreasuryStockTemplate("NIFTYBEES", "Nippon India Nifty 50 ETF", "Index ETF", 268.0, 0.018, 0.0004),
+        TreasuryStockTemplate("HDFCBANK", "HDFC Bank Ltd.", "Banking & Finance", 1_740.0, 0.024, 0.0005),
+        TreasuryStockTemplate("BEL", "Bharat Electronics Ltd.", "Defence & PSU", 315.0, 0.032, 0.0004),
+        TreasuryStockTemplate("TATASTEEL", "Tata Steel Ltd.", "Metals & Infra", 156.0, 0.036, 0.0006),
+        TreasuryStockTemplate("NTPC", "NTPC Power & Green Energy", "Energy & Utilities", 385.0, 0.026, 0.0007),
+        TreasuryStockTemplate("GOLDETF", "Sovereign Gold BeES ETF", "Bullion Hedge", 64.0, 0.014, 0.0002)
+    )
+
+    val achievements: List<VyaparAchievement> = listOf(
+        VyaparAchievement("ach_first_lakh", "Lakhpati Entrepreneur", "Accumulate ₹1,00,000 in liquid bank cash.", 15_000L, 4),
+        VyaparAchievement("ach_contract_pro", "Trusted B2B Vendor", "Sign your first corporate or institutional supply contract.", 10_000L, 5),
+        VyaparAchievement("ach_multi_venture", "Multi-Venture Group", "Own and operate 2 or more businesses simultaneously.", 25_000L, 6),
+        VyaparAchievement("ach_govt_compliant", "100% Sarkari Compliant", "Obtain all 5 Indian government licenses & NOCs.", 35_000L, 8),
+        VyaparAchievement("ach_town_merchant", "Established Town Merchant", "Reach ₹2.00 Lakh total company Net Worth.", 20_000L, 5),
+        VyaparAchievement("ach_district_owner", "District Multi-Branch Owner", "Reach ₹15.00 Lakh total company Net Worth.", 75_000L, 8),
+        VyaparAchievement("ach_rival_buyout", "M&A Deal Maker", "Acquire your first regional competitor company.", 100_000L, 10),
+        VyaparAchievement("ach_dalal_ipo", "Dalal Street Listed Promoter", "Take your enterprise public via SME or Mainboard IPO.", 250_000L, 15),
+        VyaparAchievement("ach_state_industrialist", "State Industrialist", "Reach ₹1.00 Crore total company Net Worth.", 400_000L, 12),
+        VyaparAchievement("ach_ipo_tycoon", "National Conglomerate Tycoon", "Reach ₹5.00 Crore total company Net Worth.", 1_500_000L, 20)
+    )
+
     val events: List<BusinessEvent> = listOf(
-        // --- SUPPLY CHAIN & PROCUREMENT ---
         BusinessEvent(
             id = "sc_01",
             category = "SUPPLY CHAIN",
@@ -297,8 +425,6 @@ object GameCatalog {
                 EventChoice("Buy Spot Lots at APMC Auction", profitBoost = 4_500L, logText = "Purchased spot lots at APMC mandi.")
             )
         ),
-
-        // --- MARKET & DEMAND RUSH ---
         BusinessEvent(
             id = "mkt_01",
             category = "MARKET RUSH",
@@ -354,8 +480,6 @@ object GameCatalog {
                 EventChoice("Keep Current Inventory Mix", profitBoost = 1_800L, logText = "Saw mild afternoon bump from warm weather.")
             )
         ),
-
-        // --- DIGITAL, TECH & VIRAL ---
         BusinessEvent(
             id = "dig_01",
             category = "VIRAL & TECH",
@@ -411,8 +535,6 @@ object GameCatalog {
                 EventChoice("Pass Tender to Focus on Walk-Ins", logText = "Declined institutional print tender.")
             )
         ),
-
-        // --- TAX, GST & COMPLIANCE ---
         BusinessEvent(
             id = "tax_01",
             category = "TAX & GST",
@@ -469,8 +591,6 @@ object GameCatalog {
                 EventChoice("Pay Spot Compounding Penalty (-₹18,000)", cashDelta = -18_000L, reputationDelta = -4, logText = "Paid ₹18,000 compounding fee due to incomplete transit paperwork.")
             )
         ),
-
-        // --- FINANCE, BANKING & UDHAAR ---
         BusinessEvent(
             id = "fin_01",
             category = "FINANCE & BANK",
@@ -527,8 +647,6 @@ object GameCatalog {
                 EventChoice("Remain 100% Bootstrapped Solo Owner", reputationDelta = 3, logText = "Declined outside investors to retain 100% equity control.")
             )
         ),
-
-        // --- STAFF, HR & OPERATIONS ---
         BusinessEvent(
             id = "hr_01",
             category = "STAFF & HR",
@@ -573,8 +691,6 @@ object GameCatalog {
                 EventChoice("Run Short-Staffed", profitBoost = -2_200L, ratingDelta = -0.12, stressDelta = 5, logText = "Longer queues this week while operating short-staffed.")
             )
         ),
-
-        // --- EQUIPMENT & INFRASTRUCTURE ---
         BusinessEvent(
             id = "inf_01",
             category = "INFRA & POWER",
@@ -608,8 +724,6 @@ object GameCatalog {
                 EventChoice("Stay on Month-to-Month Renewal", logText = "Kept flexible month-to-month lease.")
             )
         ),
-
-        // --- COMPETITOR & STRATEGY ---
         BusinessEvent(
             id = "cmp_01",
             category = "COMPETITOR WAR",
@@ -644,8 +758,6 @@ object GameCatalog {
                 EventChoice("Sell Direct Only", profitBoost = 8_000L, logText = "Kept direct distribution control.")
             )
         ),
-
-        // --- B2B, EXPORT & SCALE ---
         BusinessEvent(
             id = "b2b_01",
             category = "B2B & EXPORT",
@@ -682,8 +794,6 @@ object GameCatalog {
                 EventChoice("Stock Third-Party Brands Only", logText = "Kept existing third-party product mix.")
             )
         ),
-
-        // --- FOUNDER LIFE & REPUTATION ---
         BusinessEvent(
             id = "fnd_01",
             category = "FOUNDER LIFE",
