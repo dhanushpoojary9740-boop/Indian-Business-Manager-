@@ -905,6 +905,79 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser(title)
     }
 
+
+    fun bookFixedDeposit(amount: Long, tenureDays: Int) {
+        if (amount < 10_000L) {
+            notifyUser("Minimum Fixed Deposit amount is ₹10,000.")
+            return
+        }
+        if (state.cash < amount) {
+            notifyUser("Need ${BusinessEngine.formatINR(amount)} bank cash to book this FD.")
+            return
+        }
+        val annualRate = if (tenureDays >= 30) 0.0775 else 0.0700
+        val rateText = String.format(java.util.Locale.US, "%.2f%%", annualRate * 100.0)
+        val fd = FixedDepositAccount(
+            id = "fd_${state.totalDays}_${state.fixedDeposits.size}",
+            label = "$tenureDays-Day Bank FD ($rateText p.a.)",
+            principal = amount,
+            annualRate = annualRate,
+            startDay = state.totalDays,
+            maturityDay = state.totalDays + tenureDays.toLong(),
+            weeklyInterestEarned = 0L
+        )
+        val nextCash = state.cash - amount
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "BANK FD BOOKED",
+            "Booked ${BusinessEngine.formatINR(amount)} FD ($tenureDays days)",
+            "Earning $rateText p.a. interest until Day ${fd.maturityDay}",
+            -amount, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Booked Bank FD of ${BusinessEngine.formatINR(amount)} for $tenureDays days @ $rateText p.a.")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    fixedDeposits = state.fixedDeposits + fd,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Booked ${BusinessEngine.formatINR(amount)} FD @ $rateText!")
+    }
+
+    fun breakFixedDepositEarly(fdId: String) {
+        val fd = state.fixedDeposits.firstOrNull { it.id == fdId } ?: return
+        val penalty = (fd.weeklyInterestEarned * 0.25).roundToLong()
+        val payout = max(0L, fd.principal + fd.weeklyInterestEarned - penalty)
+        val nextCash = state.cash + payout
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "FD PREMATURE",
+            "Broke ${fd.label} Early",
+            if (penalty > 0L) "Penalty ${BusinessEngine.formatINR(penalty)} on accrued interest" else "Returned principal to bank",
+            payout, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.WARN, "Premature FD Withdrawal: Credited ${BusinessEngine.formatINR(payout)} from '${fd.label}'.")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    fixedDeposits = state.fixedDeposits.filterNot { it.id == fdId },
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("FD withdrawn: +${BusinessEngine.formatINR(payout)}")
+    }
+
     fun settleSupplierPayables() {
         if (state.supplierPayable <= 0L) {
             notifyUser("No pending wholesaler bills to settle!")
