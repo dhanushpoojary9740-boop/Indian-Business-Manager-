@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import android.util.Base64
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -33,6 +35,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     var toastMessage by mutableStateOf<String?>(null)
         private set
 
+    var lastCashDelta by mutableLongStateOf(0L)
+        private set
+
+    var deltaSequence by mutableIntStateOf(0)
+        private set
+
+    private var secondsSinceLastDiskSave = 0
+
     init {
         hasExistingSave = prefs.contains("saved_state_json")
     }
@@ -45,11 +55,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         toastMessage = msg
     }
 
-    private fun persist(newState: GameState) {
+    private fun persist(newState: GameState, recordCashDelta: Boolean = true) {
+        val oldCash = state.cash
+        val cashDiff = newState.cash - oldCash
+        if (recordCashDelta && cashDiff != 0L) {
+            lastCashDelta = cashDiff
+            deltaSequence += 1
+        }
         state = newState
         val serialized = json.encodeToString(newState)
         prefs.edit().putString("saved_state_json", serialized).apply()
         hasExistingSave = true
+        secondsSinceLastDiskSave = 0
     }
 
     fun startNewCampaign(
@@ -73,7 +90,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             startDebt = startDebt,
             starterBizId = starterBizId
         )
-        persist(created)
+        persist(created, recordCashDelta = false)
         isGameStarted = true
     }
 
@@ -81,23 +98,112 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val raw = prefs.getString("saved_state_json", null) ?: return
         runCatching {
             val loaded = json.decodeFromString<GameState>(raw)
-            state = BusinessEngine.recalculatePreview(loaded)
+            val recalculated = BusinessEngine.recalculatePreview(loaded)
+            val synced = BusinessEngine.syncRealTime(
+                state = recalculated,
+                nowMillis = System.currentTimeMillis(),
+                isResume = true
+            )
+            persist(synced, recordCashDelta = true)
             isGameStarted = true
-            notifyUser("Saved empire loaded!")
+            if (synced.totalDays > loaded.totalDays) {
+                val gained = synced.totalDays - loaded.totalDays
+                notifyUser("Welcome back! $gained in-game day(s) passed while away.")
+            } else {
+                notifyUser("Saved empire loaded!")
+            }
         }.onFailure {
             notifyUser("Could not load saved game.")
         }
     }
 
+    fun tickLiveClock() {
+        if (!isGameStarted || !state.isLiveClockRunning) return
+        val prevDays = state.totalDays
+        val synced = BusinessEngine.syncRealTime(
+            state = state,
+            nowMillis = System.currentTimeMillis(),
+            isResume = false
+        )
+        if (synced.totalDays > prevDays) {
+            persist(synced, recordCashDelta = true)
+            notifyUser("New Day ${synced.totalDays} started! Daily ledger settled.")
+        } else {
+            state = synced
+            secondsSinceLastDiskSave += 1
+            if (secondsSinceLastDiskSave >= 15) {
+                val serialized = json.encodeToString(synced)
+                prefs.edit().putString("saved_state_json", serialized).apply()
+                secondsSinceLastDiskSave = 0
+            }
+        }
+    }
+
+    fun onAppResumed() {
+        if (!isGameStarted) return
+        val prevDays = state.totalDays
+        val synced = BusinessEngine.syncRealTime(
+            state = state,
+            nowMillis = System.currentTimeMillis(),
+            isResume = true
+        )
+        if (synced.totalDays > prevDays) {
+            persist(synced, recordCashDelta = true)
+        } else {
+            state = synced
+        }
+    }
+
+    fun onAppPaused() {
+        if (!isGameStarted) return
+        val stamped = state.copy(lastTickEpochMillis = System.currentTimeMillis())
+        state = stamped
+        val serialized = json.encodeToString(stamped)
+        prefs.edit().putString("saved_state_json", serialized).apply()
+    }
+
+    fun toggleLiveClock() {
+        val nextRunning = !state.isLiveClockRunning
+        val updated = state.copy(
+            isLiveClockRunning = nextRunning,
+            lastTickEpochMillis = System.currentTimeMillis()
+        )
+        persist(updated, recordCashDelta = false)
+        notifyUser(if (nextRunning) "Live Clock Resumed (2h real = 1 game day)" else "Live Clock Paused")
+    }
+
+    fun advanceDay() {
+        if (state.activeEvent != null) {
+            notifyUser("Resolve the active scenario decision card first!")
+            return
+        }
+        val next = BusinessEngine.advanceDays(state, 1, reportTitle = null)
+        persist(next, recordCashDelta = true)
+        notifyUser("Day ${next.totalDays} (Wk ${next.week}) complete!")
+    }
+
     fun advanceWeek() {
         if (state.activeEvent != null) {
-            notifyUser("Resolve the active business decision card first!")
+            notifyUser("Resolve the active scenario decision card first!")
             return
         }
         val next = BusinessEngine.advanceWeek(state)
-        persist(next)
-        val totalProfit = next.ownedBusinesses.sumOf { it.lastPnL?.netProfit ?: 0L }
-        notifyUser("Week ${next.week} complete! Weekly Profit: ${BusinessEngine.formatINR(totalProfit)}")
+        persist(next, recordCashDelta = true)
+        notifyUser("Advanced 1 Week (7 Days) → Day ${next.totalDays}!")
+    }
+
+    fun advanceMonth() {
+        if (state.activeEvent != null) {
+            notifyUser("Resolve the active scenario decision card first!")
+            return
+        }
+        val next = BusinessEngine.advanceMonth(state)
+        persist(next, recordCashDelta = true)
+        notifyUser("Advanced 1 Month (30 Days) → Day ${next.totalDays}!")
+    }
+
+    fun dismissTimeJumpReport() {
+        persist(state.copy(lastTimeJumpReport = null), recordCashDelta = false)
     }
 
     fun resolveEvent(choiceIndex: Int) {
@@ -109,19 +215,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 biz.copy(rating = (biz.rating + choice.ratingDelta).coerceIn(2.50, 5.00))
             } else biz
         }
-        val logs = listOf(LedgerLog(LogType.GOOD, "Decision: ${choice.logText}")) + state.logs
+        val updatedFounder = state.founder.copy(
+            stress = (state.founder.stress + choice.stressDelta).coerceIn(0, 100),
+            reputation = (state.founder.reputation + choice.reputationDelta).coerceIn(0, 100)
+        )
+        val logs = listOf(LedgerLog(LogType.GOOD, "Decision [${evt.category}]: ${choice.logText}")) + state.logs
         val next = state.copy(
             cash = state.cash + choice.cashDelta + choice.profitBoost,
-            udhaarReceivable = state.udhaarReceivable + choice.udhaarDelta,
+            udhaarReceivable = max(0L, state.udhaarReceivable + choice.udhaarDelta),
             ownedBusinesses = updatedBusinesses,
+            founder = updatedFounder,
             activeEvent = null,
-            logs = logs.take(45)
+            logs = logs.take(55)
         )
-        persist(BusinessEngine.recalculatePreview(next))
+        persist(BusinessEngine.recalculatePreview(next), recordCashDelta = true)
     }
 
     fun selectActiveBusiness(bizId: String) {
-        persist(state.copy(selectedBizId = bizId))
+        persist(state.copy(selectedBizId = bizId), recordCashDelta = false)
     }
 
     fun updateBusinessControls(
@@ -140,7 +251,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 )
             } else biz
         }
-        persist(BusinessEngine.recalculatePreview(state.copy(ownedBusinesses = updated)))
+        persist(BusinessEngine.recalculatePreview(state.copy(ownedBusinesses = updated)), recordCashDelta = false)
     }
 
     fun collectUdhaarManually() {
@@ -155,8 +266,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 cash = state.cash + recovered,
                 udhaarReceivable = state.udhaarReceivable - recovered,
                 founder = state.founder.copy(stress = min(100, state.founder.stress + 3)),
-                logs = logs.take(45)
-            )
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
         )
         notifyUser("Collected ${BusinessEngine.formatINR(recovered)} in cash/UPI!")
     }
@@ -173,7 +285,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (it.id == biz.id) it.copy(level = it.level + 1) else it
         }
         val logs = listOf(LedgerLog(LogType.GOOD, "Upgraded ${tpl.name} to Level ${biz.level + 1} for ${BusinessEngine.formatINR(cost)}.")) + state.logs
-        persist(BusinessEngine.recalculatePreview(state.copy(cash = state.cash - cost, ownedBusinesses = updated, logs = logs.take(45))))
+        persist(
+            BusinessEngine.recalculatePreview(state.copy(cash = state.cash - cost, ownedBusinesses = updated, logs = logs.take(55))),
+            recordCashDelta = true
+        )
         notifyUser("Upgraded to Level ${biz.level + 1}!")
     }
 
@@ -193,7 +308,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (it.id == biz.id) it.copy(bulkStockDiscountWeeks = 3) else it
         }
         val logs = listOf(LedgerLog(LogType.GOOD, "Bought bulk inventory for ${tpl.name} (${BusinessEngine.formatINR(cost)}) — 10% lower COGS for 3 weeks!")) + state.logs
-        persist(BusinessEngine.recalculatePreview(state.copy(cash = state.cash - cost, ownedBusinesses = updated, logs = logs.take(45))))
+        persist(
+            BusinessEngine.recalculatePreview(state.copy(cash = state.cash - cost, ownedBusinesses = updated, logs = logs.take(55))),
+            recordCashDelta = true
+        )
         notifyUser("10% COGS bulk discount active for 3 weeks!")
     }
 
@@ -218,9 +336,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     cash = state.cash - tpl.setupCost,
                     selectedBizId = tpl.id,
                     ownedBusinesses = state.ownedBusinesses + newBiz,
-                    logs = logs.take(45)
+                    logs = logs.take(55)
                 )
-            )
+            ),
+            recordCashDelta = true
         )
         notifyUser("Launched ${tpl.name}!")
     }
@@ -234,7 +353,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val current = state.staffCounts[roleId] ?: 0
         val nextMap = state.staffCounts + (roleId to (current + 1))
         val logs = listOf(LedgerLog(LogType.GOOD, "Hired ${role.title} (${BusinessEngine.formatINR(role.weeklyWage)}/wk).")) + state.logs
-        persist(BusinessEngine.recalculatePreview(state.copy(staffCounts = nextMap, logs = logs.take(45))))
+        persist(BusinessEngine.recalculatePreview(state.copy(staffCounts = nextMap, logs = logs.take(55))), recordCashDelta = false)
         notifyUser("Hired ${role.title}!")
     }
 
@@ -242,7 +361,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val current = state.staffCounts[roleId] ?: 0
         if (current <= 0) return
         val nextMap = state.staffCounts + (roleId to (current - 1))
-        persist(BusinessEngine.recalculatePreview(state.copy(staffCounts = nextMap)))
+        persist(BusinessEngine.recalculatePreview(state.copy(staffCounts = nextMap)), recordCashDelta = false)
         notifyUser("Staff member released.")
     }
 
@@ -260,9 +379,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     cash = state.cash - lic.cost,
                     licenses = state.licenses + licId,
                     founder = state.founder.copy(reputation = min(100, state.founder.reputation + 6)),
-                    logs = logs.take(45)
+                    logs = logs.take(55)
                 )
-            )
+            ),
+            recordCashDelta = true
         )
         notifyUser("${lic.name} approved!")
     }
@@ -279,9 +399,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 state.copy(
                     cash = state.cash + amount,
                     totalDebt = state.totalDebt + amount,
-                    logs = logs.take(45)
+                    logs = logs.take(55)
                 )
-            )
+            ),
+            recordCashDelta = true
         )
         notifyUser("Credited ${BusinessEngine.formatINR(amount)} loan to bank!")
     }
@@ -298,9 +419,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 state.copy(
                     cash = state.cash - pay,
                     totalDebt = state.totalDebt - pay,
-                    logs = logs.take(45)
+                    logs = logs.take(55)
                 )
-            )
+            ),
+            recordCashDelta = true
         )
         notifyUser("Repaid ${BusinessEngine.formatINR(pay)}!")
     }
@@ -323,8 +445,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     personalAssetsValue = state.founder.personalAssetsValue + rival.netWorth,
                     reputation = min(100, state.founder.reputation + 10)
                 ),
-                logs = logs.take(45)
-            )
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
         )
         notifyUser("Acquired ${rival.name}!")
     }
@@ -343,7 +466,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             stress = max(0, state.founder.stress - 25),
                             health = min(100, state.founder.health + 10)
                         )
-                    )
+                    ),
+                    recordCashDelta = true
                 )
                 notifyUser("Stress -25, Health +10!")
             }
@@ -359,7 +483,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             personalAssetsValue = state.founder.personalAssetsValue + 25_000L,
                             assetsOwned = state.founder.assetsOwned + "Sovereign Gold / Index Fund (₹25k)"
                         )
-                    )
+                    ),
+                    recordCashDelta = true
                 )
                 notifyUser("Invested ₹25,000 into personal wealth!")
             }
@@ -375,7 +500,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             personalAssetsValue = state.founder.personalAssetsValue + 520_000L,
                             assetsOwned = state.founder.assetsOwned + "Commercial Plot in ${state.cityName}"
                         )
-                    )
+                    ),
+                    recordCashDelta = true
                 )
                 notifyUser("Purchased commercial plot in ${state.cityName}!")
             }
@@ -391,7 +517,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         runCatching {
             val decoded = String(Base64.decode(code.trim(), Base64.DEFAULT), Charsets.UTF_8)
             val parsed = json.decodeFromString<GameState>(decoded)
-            persist(BusinessEngine.recalculatePreview(parsed))
+            val updated = BusinessEngine.recalculatePreview(parsed).copy(
+                lastTickEpochMillis = System.currentTimeMillis()
+            )
+            persist(updated, recordCashDelta = false)
             notifyUser("Save code imported!")
         }.onFailure {
             notifyUser("Invalid save code!")
@@ -402,5 +531,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().remove("saved_state_json").apply()
         hasExistingSave = false
         isGameStarted = false
+        lastCashDelta = 0L
     }
 }
