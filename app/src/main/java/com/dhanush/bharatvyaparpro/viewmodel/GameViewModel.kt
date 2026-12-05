@@ -1075,6 +1075,139 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser(if (isActive) "Policy cancelled" else "Policy active!")
     }
 
+
+    fun launchFranchisePartner(dealId: String) {
+        val deal = GameCatalog.franchiseDeals.firstOrNull { it.id == dealId } ?: return
+        if (dealId in state.activeFranchiseIds) {
+            notifyUser("This franchise partner is already active.")
+            return
+        }
+        if (state.ownedBusinesses.none { it.id == deal.requiredBizId }) {
+            val reqName = BusinessEngine.getTemplate(deal.requiredBizId).name
+            notifyUser("Requires owning $reqName first.")
+            return
+        }
+        if (state.founder.reputation < deal.minReputation) {
+            notifyUser("Need ${deal.minReputation} Reputation to license this franchise.")
+            return
+        }
+        val nextCash = state.cash + deal.upfrontFee
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "FRANCHISE FEE",
+            deal.title, "Upfront fee from ${deal.partnerCity} • +${BusinessEngine.formatINR(deal.dailyRoyalty)}/day royalty",
+            deal.upfrontFee, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Franchise Signed: '${deal.title}' in ${deal.partnerCity} (+${BusinessEngine.formatINR(deal.upfrontFee)} fee, +${BusinessEngine.formatINR(deal.dailyRoyalty)}/day).")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    activeFranchiseIds = state.activeFranchiseIds + dealId,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Franchise active! +${BusinessEngine.formatINR(deal.dailyRoyalty)}/day royalty.")
+    }
+
+    fun toggleWarehouseTier(whId: String) {
+        val wh = GameCatalog.warehouseTiers.firstOrNull { it.id == whId } ?: return
+        if (whId in state.unlockedWarehouseIds) {
+            notifyUser("${wh.name} is already active.")
+            return
+        }
+        if (state.cash < wh.setupCost) {
+            notifyUser("Need ${BusinessEngine.formatINR(wh.setupCost)} bank cash.")
+            return
+        }
+        val nextCash = state.cash - wh.setupCost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "WAREHOUSE HUB",
+            wh.name, "${wh.capacityTag} • ${BusinessEngine.formatINR(wh.weeklyHoldCost)}/wk holding",
+            -wh.setupCost, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Warehouse Unlocked: ${wh.name} (${wh.capacityTag}) for ${BusinessEngine.formatINR(wh.setupCost)}.")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    unlockedWarehouseIds = state.unlockedWarehouseIds + whId,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Warehouse active (${wh.capacityTag})!")
+    }
+
+    fun toggleWelfareProgram(wId: String) {
+        val wp = GameCatalog.staffWelfarePrograms.firstOrNull { it.id == wId } ?: return
+        val active = wId in state.activeWelfareIds
+        val updated = if (active) state.activeWelfareIds - wId else state.activeWelfareIds + wId
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, if (active) "Paused ${wp.name}." else "Enabled ${wp.name} (+${wp.capacityGain} capacity, -${wp.stressDropWeekly} stress/wk).")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    activeWelfareIds = updated,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = false
+        )
+        notifyUser(if (active) "Welfare program paused" else "Welfare program active!")
+    }
+
+    fun payAdvanceTaxBundle() {
+        if (state.totalDays - state.taxTracker.lastAdvanceTaxDay < 14L) {
+            notifyUser("Advance Tax filing can be submitted once every 14 game days.")
+            return
+        }
+        val amt = 15_000L
+        if (state.cash < amt) {
+            notifyUser("Need ₹15,000 cash for Advance Tax installment.")
+            return
+        }
+        val nextCash = state.cash - amt
+        val nextCibil = (state.cibilScore + 6).coerceIn(300, 900)
+        val nextStreak = state.taxTracker.cleanFilingStreakWeeks + 1
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "ADVANCE TAX",
+            "Advance Tax & Clean Filing Bundle", "Streak: $nextStreak • +6 CIBIL & +3 Reputation",
+            -amt, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Advance Tax Paid (₹15,000): Clean filing streak #$nextStreak (+6 CIBIL, +3 Reputation).")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    cibilScore = nextCibil,
+                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    founder = state.founder.copy(reputation = min(100, state.founder.reputation + 3)),
+                    taxTracker = TaxComplianceTracker(
+                        advanceTaxPaidQuarter = state.taxTracker.advanceTaxPaidQuarter + amt,
+                        cleanFilingStreakWeeks = nextStreak,
+                        lastAdvanceTaxDay = state.totalDays
+                    ),
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Advance Tax filed! +6 CIBIL")
+    }
+
     fun settleSupplierPayables() {
         if (state.supplierPayable <= 0L) {
             notifyUser("No pending wholesaler bills to settle!")
