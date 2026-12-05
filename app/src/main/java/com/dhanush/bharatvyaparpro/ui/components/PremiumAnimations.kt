@@ -57,12 +57,14 @@ import com.dhanush.bharatvyaparpro.data.GameCatalog
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
 import com.dhanush.bharatvyaparpro.model.IpoState
 import com.dhanush.bharatvyaparpro.model.VyaparAchievement
+import com.dhanush.bharatvyaparpro.model.WeeklyPnL
 import com.dhanush.bharatvyaparpro.ui.theme.*
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sin
 
@@ -108,6 +110,128 @@ fun LiveAmbientBackdrop(modifier: Modifier = Modifier) {
             radius = w * 0.55f,
             center = goldCenter
         )
+    }
+}
+
+@Composable
+fun LiveCibilGaugeBar(
+    cibilScore: Int,
+    interestRate: Double,
+    modifier: Modifier = Modifier
+) {
+    val normalized = ((cibilScore - 300).coerceIn(0, 600).toFloat() / 600f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = normalized,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "cibil_gauge"
+    )
+    val scoreColor = when {
+        cibilScore >= 780 -> EmeraldBright
+        cibilScore >= 700 -> SkyInfo
+        cibilScore >= 630 -> GoldAccent
+        else -> RedLoss
+    }
+    val ratePct = String.format(Locale.US, "%.2f%%", interestRate * 100.0)
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Business CIBIL Score: ${BusinessEngine.getCibilTierLabel(cibilScore)}",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = scoreColor
+            )
+            Text(
+                text = "Rate: $ratePct / yr",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = GoldChampagne
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(9.dp)
+                .clip(RoundedCornerShape(50))
+                .background(BgDark)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(animatedProgress)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(RedLoss, GoldAccent, EmeraldBright)
+                        )
+                    )
+            )
+        }
+        Spacer(modifier = Modifier.height(3.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("300 (Poor)", fontSize = 9.5.sp, color = TextMuted)
+            Text("650 (Fair)", fontSize = 9.5.sp, color = TextMuted)
+            Text("900 (Prime)", fontSize = 9.5.sp, color = TextMuted)
+        }
+    }
+}
+
+@Composable
+fun UnitEconomicsBreakdownBar(
+    pnl: WeeklyPnL,
+    modifier: Modifier = Modifier
+) {
+    val sales = pnl.grossSales.coerceAtLeast(1L).toFloat()
+    val materialFrac = ((pnl.cogs + pnl.spoilage).toFloat() / sales).coerceIn(0.05f, 0.85f)
+    val taxFrac = ((pnl.netGstPayable + pnl.incomeTaxProvision).toFloat() / sales).coerceIn(0.02f, 0.40f)
+    val profitFrac = (pnl.netProfit.coerceAtLeast(0L).toFloat() / sales).coerceIn(0f, 0.80f)
+    val opexFrac = (1f - materialFrac - taxFrac - profitFrac).coerceAtLeast(0.05f)
+
+    val matPct = (materialFrac * 100f).roundToInt()
+    val opexPct = (opexFrac * 100f).roundToInt()
+    val taxPct = (taxFrac * 100f).roundToInt()
+    val patPct = max(0, 100 - matPct - opexPct - taxPct)
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = "Where Every ₹100 of Customer Sales Goes",
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(12.dp)
+                .clip(RoundedCornerShape(50))
+                .background(BgDark)
+        ) {
+            Box(modifier = Modifier.weight(materialFrac).fillMaxHeight().background(GoldAccent))
+            Box(modifier = Modifier.weight(opexFrac).fillMaxHeight().background(SkyInfo))
+            Box(modifier = Modifier.weight(taxFrac).fillMaxHeight().background(PurpleRoyal))
+            if (profitFrac > 0.01f) {
+                Box(modifier = Modifier.weight(profitFrac).fillMaxHeight().background(EmeraldBright))
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Materials $matPct%", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = GoldAccent)
+            Text("Shop & Staff $opexPct%", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = SkyInfo)
+            Text("GST/Tax $taxPct%", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = PurpleRoyal)
+            Text("Net Profit $patPct%", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+        }
     }
 }
 
@@ -312,7 +436,6 @@ fun LiveCityNetworkRadar(
         val w = size.width
         val h = size.height
 
-        // Subtle radar rings & grid
         val hqOffset = Offset(w * 0.24f, h * 0.64f)
         for (r in 1..3) {
             drawCircle(
@@ -323,7 +446,6 @@ fun LiveCityNetworkRadar(
             )
         }
 
-        // Draw trade lines from HQ to each expansion city
         GameCatalog.expansionCities.forEach { city ->
             val target = Offset(w * (0.18f + city.mapX * 1.35f).coerceIn(0.15f, 0.92f), h * city.mapY.coerceIn(0.16f, 0.86f))
             val isUnlocked = city.id in unlockedCityIds
@@ -357,7 +479,6 @@ fun LiveCityNetworkRadar(
             )
         }
 
-        // HQ Home City Beacon
         drawCircle(
             color = GoldAccent.copy(alpha = 0.30f),
             radius = (beaconRadius + 2f).dp.toPx(),
