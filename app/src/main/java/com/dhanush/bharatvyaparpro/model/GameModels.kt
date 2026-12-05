@@ -192,6 +192,18 @@ data class FounderProfile(
 enum class LogType { GOOD, WARN, BAD }
 
 @Serializable
+data class CashTransactionEntry(
+    val id: String = "",
+    val dayNumber: Long = 1L,
+    val category: String = "CASHFLOW",
+    val title: String = "",
+    val detail: String = "",
+    val amountDelta: Long = 0L,
+    val balanceAfter: Long = 0L,
+    val isInflow: Boolean = true
+)
+
+@Serializable
 data class LedgerLog(
     val type: LogType,
     val text: String
@@ -344,5 +356,6 @@ data class GameState(
     val profitStreakDays: Int = 0,
     val netWorthHistory: List<Long> = emptyList(),
     val dailyProfitHistory: List<Long> = emptyList(),
+    val cashTransactions: List<CashTransactionEntry> = emptyList(),
     val logs: List<LedgerLog> = emptyList()
 )
