@@ -90,13 +90,30 @@ object BusinessEngine {
         }
     }
 
+    fun getCityDemandMultiplier(state: GameState): Double {
+        var bonusPct = 0
+        for (cityId in state.unlockedCities) {
+            val city = GameCatalog.expansionCities.firstOrNull { it.id == cityId }
+            if (city != null) bonusPct += city.demandBonusPct
+        }
+        return 1.0 + (bonusPct / 100.0)
+    }
+
+    fun getCityAssetValue(state: GameState): Long {
+        return state.unlockedCities.sumOf { cityId ->
+            val city = GameCatalog.expansionCities.firstOrNull { it.id == cityId }
+            (city?.unlockCost ?: 0L)
+        }
+    }
+
     fun getNetWorth(state: GameState): Long {
         val bizAssetVal = state.ownedBusinesses.sumOf { biz ->
             val tpl = getTemplate(biz.id)
             (tpl.setupCost * biz.level) + (tpl.setupCost * 0.75 * max(0, biz.branches - 1)).roundToLong()
         }
         val treasuryVal = getTreasuryPortfolioValue(state)
-        return state.cash + state.udhaarReceivable + bizAssetVal + treasuryVal + state.founder.personalAssetsValue - state.totalDebt
+        val cityVal = getCityAssetValue(state)
+        return state.cash + state.udhaarReceivable + bizAssetVal + treasuryVal + cityVal + state.founder.personalAssetsValue - state.totalDebt
     }
 
     fun getMarketCap(state: GameState): Long {
@@ -154,13 +171,14 @@ object BusinessEngine {
         }
         val salesCount = state.staffCounts["sales_exec"] ?: 0
         val accCount = state.staffCounts["accountant"] ?: 0
+        val hasAiAutopilot = "upg_ai_autopilot" in state.unlockedUpgrades
         return StaffSummary(
             count = count,
             totalWages = wages,
             totalCapacity = cap,
-            stressRelief = relief,
+            stressRelief = relief + (if (hasAiAutopilot) 12 else 0),
             demandBoost = salesCount * 0.12,
-            gstEfficiency = if (accCount > 0) 0.15 else 0.0
+            gstEfficiency = (if (accCount > 0) 0.15 else 0.0) + (if (hasAiAutopilot) 0.15 else 0.0)
         )
     }
 
@@ -185,7 +203,9 @@ object BusinessEngine {
         val netWorth = getNetWorth(state)
         val staffCount = getStaffSummary(state).count
         val hasUpgradedOrBranched = state.ownedBusinesses.any { it.level > 1 || it.branches > 1 }
+        val hasTech = state.unlockedUpgrades.isNotEmpty()
         val hasContract = state.activeContracts.isNotEmpty() || state.logs.any { it.text.contains("Contract Completed") }
+        val hasNewCity = state.unlockedCities.isNotEmpty()
 
         return when (nextGoal.id) {
             "goal_cash_25k" -> {
@@ -200,18 +220,17 @@ object BusinessEngine {
                 val p = if (hasUpgradedOrBranched) 1f else 0.25f
                 GoalStatus(nextGoal, p, if (hasUpgradedOrBranched) "Done!" else "Lvl 1 (1 Branch)", hasUpgradedOrBranched)
             }
+            "goal_tech_1" -> {
+                val p = if (hasTech) 1f else 0f
+                GoalStatus(nextGoal, p, "${state.unlockedUpgrades.size} / 1 Tech Upgrade", hasTech)
+            }
             "goal_contract_1" -> {
                 val p = if (hasContract) 1f else 0f
                 GoalStatus(nextGoal, p, if (hasContract) "Contract Active!" else "0 / 1 Contracts", hasContract)
             }
-            "goal_nw_2l" -> {
-                val p = (netWorth.coerceAtLeast(0L).toFloat() / 200_000f).coerceIn(0f, 1f)
-                GoalStatus(nextGoal, p, "${formatINR(netWorth)} / ₹2,00,000", netWorth >= 200_000L)
-            }
-            "goal_venture_2" -> {
-                val cnt = state.ownedBusinesses.size
-                val p = (cnt.toFloat() / 2f).coerceIn(0f, 1f)
-                GoalStatus(nextGoal, p, "$cnt / 2 Businesses", cnt >= 2)
+            "goal_city_1" -> {
+                val p = if (hasNewCity) 1f else 0f
+                GoalStatus(nextGoal, p, "${state.unlockedCities.size} / 1 New City", hasNewCity)
             }
             "goal_nw_15l" -> {
                 val p = (netWorth.coerceAtLeast(0L).toFloat() / 1_500_000f).coerceIn(0f, 1f)
@@ -224,6 +243,8 @@ object BusinessEngine {
     fun detectActiveSituations(state: GameState): Set<String> {
         val tags = mutableSetOf<String>()
         if (state.cash < 15_000L) tags.add("LOW_CASH")
+        if (state.cash >= 250_000L) tags.add("HIGH_CASH_SURPLUS")
+        if (state.profitStreakDays >= 7) tags.add("PROFIT_STREAK")
         if (state.udhaarReceivable > 15_000L) tags.add("HIGH_UDHAAR")
         if (state.ownedBusinesses.any { (it.lastPnL?.capacityPct ?: 0) >= 85 }) tags.add("OVER_CAPACITY")
         if (state.ownedBusinesses.any { it.rating < 3.95 }) tags.add("LOW_RATING")
@@ -231,6 +252,8 @@ object BusinessEngine {
         if (state.totalDebt >= 75_000L) tags.add("HIGH_DEBT")
         if (getStaffSummary(state).count == 0 && state.totalDays >= 4L) tags.add("NO_STAFF")
         if (state.ownedBusinesses.any { it.branches >= 2 }) tags.add("MULTI_BRANCH")
+        if (state.unlockedCities.isNotEmpty()) tags.add("MULTI_CITY")
+        if (state.unlockedUpgrades.isEmpty() && state.totalDays >= 5L) tags.add("NO_UPGRADES")
         if (state.ipoState.isListed) tags.add("IPO_LISTED")
 
         val econName = getEconomy(state).name
@@ -245,6 +268,10 @@ object BusinessEngine {
         val bizName = if (activeBiz != null) getTemplate(activeBiz.id).name else "Your Business"
         val city = state.cityName
         val company = state.companyName
+        val topCity = state.unlockedCities.lastOrNull()?.let { cId ->
+            GameCatalog.expansionCities.firstOrNull { it.id == cId }?.name
+        } ?: "Udupi & Manipal"
+        val cityCount = (1 + state.unlockedCities.size).toString()
         val scale = if (raw.scalableMoney) getStageScaleMultiplier(state) else 1L
 
         fun fillTokens(text: String): String {
@@ -252,6 +279,8 @@ object BusinessEngine {
                 .replace("{CITY}", city)
                 .replace("{COMPANY}", company)
                 .replace("{BIZ}", bizName)
+                .replace("{TOP_CITY}", topCity)
+                .replace("{CITY_COUNT}", cityCount)
         }
 
         val adaptedChoices = raw.choices.map { ch ->
@@ -361,6 +390,12 @@ object BusinessEngine {
         val staff = getStaffSummary(state)
         val bizCount = max(1, state.ownedBusinesses.size)
         val branchFactor = 1.0 + (biz.branches - 1) * 0.85
+        val cityDemandMult = getCityDemandMultiplier(state)
+
+        val hasPos = "upg_pos_billing" in state.unlockedUpgrades
+        val hasWhatsappCrm = "upg_whatsapp_crm" in state.unlockedUpgrades
+        val hasSolar = "upg_solar_grid" in state.unlockedUpgrades
+        val hasColdChain = "upg_cold_chain" in state.unlockedUpgrades
 
         val sellingPrice = max(1, (tpl.basePrice * biz.priceMultiplier).roundToInt())
         val bulkDiscount = if (biz.bulkStockDiscountWeeks > 0) 0.90 else 1.0
@@ -372,10 +407,12 @@ object BusinessEngine {
         val udhaarFactor = 1.0 + (biz.udhaarPercent / 100.0) * 0.25
         val ratingFactor = 0.80 + (biz.rating / 5.0) * 0.30
         val flashSaleBoost = if (biz.flashSaleDaysRemaining > 0) 1.25 else 1.0
+        val crmBoost = if (hasWhatsappCrm) 1.14 else 1.0
         val variance = if (applyVariance) Random.nextDouble(0.93, 1.08) else 1.0
 
         val rawDailyDemand = tpl.baseDailyCustomers *
             branchFactor *
+            cityDemandMult *
             (1.0 + (biz.level - 1) * 0.35) *
             priceFactor *
             qualityFactor *
@@ -385,9 +422,11 @@ object BusinessEngine {
             econ.demandMult *
             (1.0 + staff.demandBoost) *
             flashSaleBoost *
+            crmBoost *
             variance
 
-        val maxCap = (tpl.maxDailyCapacity * branchFactor * (1.0 + (biz.level - 1) * 0.45)).roundToInt() +
+        val posCapMult = if (hasPos) 1.12 else 1.0
+        val maxCap = (tpl.maxDailyCapacity * branchFactor * posCapMult * (1.0 + (biz.level - 1) * 0.45)).roundToInt() +
             (staff.totalCapacity / bizCount)
 
         val actualDaily = max(4, min(maxCap, rawDailyDemand.roundToInt()))
@@ -398,14 +437,15 @@ object BusinessEngine {
         val cashUpiSales = grossSales - newUdhaarGiven
 
         val cogs = weeklyUnits.toLong() * unitCost.toLong()
-        val spoilageMult = if (biz.qualityMultiplier > 1.15f) 1.15 else 1.0
+        val spoilageMult = (if (biz.qualityMultiplier > 1.15f) 1.15 else 1.0) * (if (hasColdChain) 0.55 else 1.0)
         val spoilage = (cogs * tpl.spoilageRate * spoilageMult).roundToLong()
         val grossProfit = grossSales - cogs - spoilage
         val grossMarginPct = if (grossSales > 0L) (grossProfit.toDouble() / grossSales.toDouble()) * 100.0 else 0.0
 
         val rent = (tpl.weeklyRent * (1.0 + (biz.level - 1) * 0.25 + (biz.branches - 1) * 0.70)).roundToLong()
         val utilLoad = 0.70 + 0.30 * (actualDaily.toDouble() / max(1, maxCap).toDouble())
-        val utilities = (tpl.weeklyUtilities * branchFactor * utilLoad * econ.costMult).roundToLong()
+        val solarMult = if (hasSolar) 0.75 else 1.0
+        val utilities = (tpl.weeklyUtilities * branchFactor * utilLoad * econ.costMult * solarMult).roundToLong()
         val maintenance = (tpl.weeklyMaintenance * (1.0 + (biz.level - 1) * 0.20 + (biz.branches - 1) * 0.60)).roundToLong()
         val marketing = biz.weeklyMarketing
         val allocatedWages = staff.totalWages / bizCount
@@ -498,8 +538,9 @@ object BusinessEngine {
                 "ach_contract_pro" -> state.activeContracts.isNotEmpty() || state.logs.any { it.text.contains("Contract Completed") }
                 "ach_multi_venture" -> state.ownedBusinesses.size >= 2
                 "ach_branch_network" -> totalBranches >= 3
+                "ach_city_network" -> state.unlockedCities.isNotEmpty()
+                "ach_tech_pioneer" -> state.unlockedUpgrades.size >= 3
                 "ach_govt_compliant" -> state.licenses.size >= GameCatalog.licenses.size
-                "ach_town_merchant" -> netWorth >= 200_000L
                 "ach_district_owner" -> netWorth >= 1_500_000L
                 "ach_rival_buyout" -> state.rivals.any { it.acquired }
                 "ach_dalal_ipo" -> state.ipoState.isListed
@@ -588,6 +629,7 @@ object BusinessEngine {
         val recentTitles = working.recentEventTitles.toMutableList()
         val nwHist = working.netWorthHistory.toMutableList()
         val profitHist = working.dailyProfitHistory.toMutableList()
+        var streakDays = working.profitStreakDays
 
         for (step in 1..safeDays) {
             val econ = getEconomy(working)
@@ -693,6 +735,8 @@ object BusinessEngine {
             var nextCash = working.cash + dayCashDelta
             nextUdhaar += dayNewUdhaar
 
+            streakDays = if (dayProfit > 0L) streakDays + 1 else 0
+
             if (nextCash < 0L && isWeekBoundary) {
                 val overdraftFee = (abs(nextCash) * 0.025).roundToLong() + 400L
                 nextCash -= overdraftFee
@@ -749,7 +793,7 @@ object BusinessEngine {
 
             // Dynamic Situation-Adaptive Scenario Trigger (~22% daily chance)
             if (triggeredEvent == null && Random.nextDouble() < 0.22) {
-                val situations = detectActiveSituations(working)
+                val situations = detectActiveSituations(working.copy(profitStreakDays = streakDays))
                 val (rawPicked, sitLabel) = GameCatalog.pickContextualEvent(
                     ownedBizIds = working.ownedBusinesses.map { it.id },
                     netWorth = getNetWorth(working),
@@ -791,6 +835,7 @@ object BusinessEngine {
                 activeContracts = remainingContracts,
                 ipoState = nextIpo,
                 treasuryPrices = currentPrices,
+                profitStreakDays = streakDays,
                 founder = working.founder.copy(
                     age = nextAge,
                     health = nextHealth,
