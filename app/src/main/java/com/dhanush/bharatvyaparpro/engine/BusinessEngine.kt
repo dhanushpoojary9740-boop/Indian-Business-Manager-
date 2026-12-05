@@ -31,6 +31,10 @@ object BusinessEngine {
         return "$sign₹$formatted"
     }
 
+    fun formatPrice(price: Double): String {
+        return String.format(Locale.US, "₹%.2f", price)
+    }
+
     fun getDayProgressFraction(state: GameState): Float {
         return (state.dayProgressMillis.toDouble() / REAL_MILLIS_PER_GAME_DAY.toDouble())
             .toFloat()
@@ -39,7 +43,6 @@ object BusinessEngine {
 
     fun formatInGameTimeOfDay(state: GameState): String {
         val frac = getDayProgressFraction(state).toDouble()
-        // Business day starts at 06:00 AM
         val totalMinutes = ((6.0 * 60.0) + (frac * 24.0 * 60.0)).toInt() % (24 * 60)
         val hour24 = totalMinutes / 60
         val minute = totalMinutes % 60
@@ -66,9 +69,7 @@ object BusinessEngine {
     }
 
     fun isNightTimeInGame(state: GameState): Boolean {
-        val frac = getDayProgressFraction(state)
-        // 06:00 AM start -> 0.50 is 6:00 PM
-        return frac >= 0.52f
+        return getDayProgressFraction(state) >= 0.52f
     }
 
     fun getTemplate(bizId: String): BusinessTemplate =
@@ -77,11 +78,36 @@ object BusinessEngine {
     fun getEconomy(state: GameState): EconomySeason =
         GameCatalog.economies[state.economyIndex % GameCatalog.economies.size]
 
+    fun getStockPrice(state: GameState, symbol: String): Double {
+        return state.treasuryPrices[symbol]
+            ?: GameCatalog.treasuryStocks.firstOrNull { it.symbol == symbol }?.basePrice
+            ?: 100.0
+    }
+
+    fun getTreasuryPortfolioValue(state: GameState): Long {
+        return state.treasuryHoldings.sumOf { holding ->
+            (holding.shares * getStockPrice(state, holding.symbol)).roundToLong()
+        }
+    }
+
     fun getNetWorth(state: GameState): Long {
         val bizAssetVal = state.ownedBusinesses.sumOf { biz ->
             getTemplate(biz.id).setupCost * biz.level
         }
-        return state.cash + state.udhaarReceivable + bizAssetVal + state.founder.personalAssetsValue - state.totalDebt
+        val treasuryVal = getTreasuryPortfolioValue(state)
+        return state.cash + state.udhaarReceivable + bizAssetVal + treasuryVal + state.founder.personalAssetsValue - state.totalDebt
+    }
+
+    fun getMarketCap(state: GameState): Long {
+        val ipo = state.ipoState
+        if (!ipo.isListed) return getNetWorth(state)
+        return (ipo.sharePrice * ipo.totalShares.toDouble()).roundToLong()
+    }
+
+    fun generateTickerSymbol(companyName: String): String {
+        val cleaned = companyName.uppercase(Locale.US).replace(Regex("[^A-Z]"), "")
+        val prefix = cleaned.take(6).ifEmpty { "BHARAT" }
+        return "$prefix.NS"
     }
 
     fun getStageTitle(state: GameState): String {
@@ -135,6 +161,11 @@ object BusinessEngine {
         return min(100, score)
     }
 
+    fun ensureDefaultTreasuryPrices(state: GameState): Map<String, Double> {
+        if (state.treasuryPrices.isNotEmpty()) return state.treasuryPrices
+        return GameCatalog.treasuryStocks.associate { it.symbol to it.basePrice }
+    }
+
     fun createNewGame(
         playerName: String,
         cityName: String,
@@ -149,6 +180,7 @@ object BusinessEngine {
         val starter = getTemplate(starterBizId)
         val remainingCash = max(2_000L, startCash - starter.setupCost)
         val now = System.currentTimeMillis()
+        val initialPrices = GameCatalog.treasuryStocks.associate { it.symbol to it.basePrice }
 
         val initialBiz = OwnedBusiness(
             id = starter.id,
@@ -176,6 +208,8 @@ object BusinessEngine {
             selectedBizId = starter.id,
             ownedBusinesses = listOf(initialBiz),
             rivals = GameCatalog.initialRivals,
+            treasuryPrices = initialPrices,
+            ipoState = IpoState(tickerSymbol = generateTickerSymbol(cleanCompany)),
             logs = listOf(
                 LedgerLog(
                     LogType.GOOD,
@@ -183,7 +217,9 @@ object BusinessEngine {
                 )
             )
         )
-        return recalculatePreview(baseState)
+        val recalculated = recalculatePreview(baseState)
+        val startNw = getNetWorth(recalculated)
+        return recalculated.copy(netWorthHistory = listOf(startNw))
     }
 
     fun calculateBusinessWeek(
@@ -300,7 +336,66 @@ object BusinessEngine {
             )
             biz.copy(lastPnL = pnl, lastCashBridge = bridge)
         }
-        return state.copy(ownedBusinesses = updated)
+        val ensuredPrices = ensureDefaultTreasuryPrices(state)
+        val ensuredIpo = if (state.ipoState.tickerSymbol.isBlank()) {
+            state.ipoState.copy(tickerSymbol = generateTickerSymbol(state.companyName))
+        } else {
+            state.ipoState
+        }
+        return state.copy(
+            ownedBusinesses = updated,
+            treasuryPrices = ensuredPrices,
+            ipoState = ensuredIpo
+        )
+    }
+
+    fun evaluateAchievements(state: GameState): GameState {
+        val unlocked = state.unlockedAchievements.toMutableSet()
+        var newlyUnlocked: VyaparAchievement? = state.latestUnlockedAchievement
+        var bonusCash = 0L
+        var bonusRep = 0
+        val logs = state.logs.toMutableList()
+        val netWorth = getNetWorth(state)
+
+        for (ach in GameCatalog.achievements) {
+            if (ach.id in unlocked) continue
+            val met = when (ach.id) {
+                "ach_first_lakh" -> state.cash >= 100_000L
+                "ach_contract_pro" -> state.activeContracts.isNotEmpty() || state.logs.any { it.text.contains("Contract Completed") }
+                "ach_multi_venture" -> state.ownedBusinesses.size >= 2
+                "ach_govt_compliant" -> state.licenses.size >= GameCatalog.licenses.size
+                "ach_town_merchant" -> netWorth >= 200_000L
+                "ach_district_owner" -> netWorth >= 1_500_000L
+                "ach_rival_buyout" -> state.rivals.any { it.acquired }
+                "ach_dalal_ipo" -> state.ipoState.isListed
+                "ach_state_industrialist" -> netWorth >= 10_000_000L
+                "ach_ipo_tycoon" -> netWorth >= 50_000_000L
+                else -> false
+            }
+            if (met) {
+                unlocked.add(ach.id)
+                newlyUnlocked = ach
+                bonusCash += ach.cashReward
+                bonusRep += ach.reputationReward
+                logs.add(
+                    0,
+                    LedgerLog(
+                        LogType.GOOD,
+                        "VYAPAR RATNA UNLOCKED: '${ach.title}' (+${formatINR(ach.cashReward)} grant, +${ach.reputationReward} Rep)!"
+                    )
+                )
+            }
+        }
+
+        if (bonusCash == 0L && bonusRep == 0) return state
+
+        return state.copy(
+            cash = state.cash + bonusCash,
+            founder = state.founder.copy(reputation = min(100, state.founder.reputation + bonusRep)),
+            unlockedAchievements = unlocked.toList(),
+            latestUnlockedAchievement = newlyUnlocked,
+            logs = logs.take(55)
+        )
     }
 
     fun syncRealTime(state: GameState, nowMillis: Long, isResume: Boolean): GameState {
@@ -322,7 +417,6 @@ object BusinessEngine {
             )
         }
 
-        // Cap offline catch-up at 60 in-game days (120 real hours) per resume
         val daysToSimulate = min(60, rawCompletedDays)
         val reportTitle = if (isResume) {
             val realHours = elapsedRealMs / 3_600_000L
@@ -357,6 +451,8 @@ object BusinessEngine {
         val newLogs = state.logs.toMutableList()
         var triggeredEvent = working.activeEvent
         val recentTitles = working.recentEventTitles.toMutableList()
+        val nwHist = working.netWorthHistory.toMutableList()
+        val profitHist = working.dailyProfitHistory.toMutableList()
 
         for (step in 1..safeDays) {
             val econ = getEconomy(working)
@@ -404,6 +500,57 @@ object BusinessEngine {
                 )
             }
 
+            // Process Active B2B Supply Contracts
+            var contractDailyIncome = 0L
+            var contractBonusIncome = 0L
+            var contractRepGain = 0
+            val remainingContracts = mutableListOf<ActiveContract>()
+            for (cnt in working.activeContracts) {
+                contractDailyIncome += cnt.dailyPayout
+                val nextDaysRem = cnt.daysRemaining - 1
+                if (nextDaysRem <= 0) {
+                    contractBonusIncome += cnt.completionBonus
+                    contractRepGain += cnt.reputationReward
+                    newLogs.add(
+                        0,
+                        LedgerLog(
+                            LogType.GOOD,
+                            "Contract Completed: '${cnt.title}' for ${cnt.clientName}! Bonus +${formatINR(cnt.completionBonus)} & +${cnt.reputationReward} Rep."
+                        )
+                    )
+                } else {
+                    remainingContracts.add(cnt.copy(daysRemaining = nextDaysRem))
+                }
+            }
+            dayRevenue += contractDailyIncome
+            dayProfit += contractDailyIncome + contractBonusIncome
+            dayCashDelta += contractDailyIncome + contractBonusIncome
+
+            // Update Treasury Stock Prices & Weekly Dividends
+            val currentPrices = ensureDefaultTreasuryPrices(working).toMutableMap()
+            val econBias = (econ.demandMult - 1.0) * 0.015
+            for (stock in GameCatalog.treasuryStocks) {
+                val oldP = currentPrices[stock.symbol] ?: stock.basePrice
+                val deltaPct = econBias + Random.nextDouble(-stock.volatility, stock.volatility * 1.12)
+                currentPrices[stock.symbol] = max(10.0, oldP * (1.0 + deltaPct))
+            }
+
+            var treasuryDividend = 0L
+            if (isWeekBoundary && working.treasuryHoldings.isNotEmpty()) {
+                for (h in working.treasuryHoldings) {
+                    val tpl = GameCatalog.treasuryStocks.firstOrNull { it.symbol == h.symbol }
+                    val price = currentPrices[h.symbol] ?: 0.0
+                    if (tpl != null) {
+                        treasuryDividend += (h.shares * price * tpl.weeklyDividendYield).roundToLong()
+                    }
+                }
+                if (treasuryDividend > 0L) {
+                    dayCashDelta += treasuryDividend
+                    dayProfit += treasuryDividend
+                    newLogs.add(0, LedgerLog(LogType.GOOD, "Treasury Dividend Payout: Credited +${formatINR(treasuryDividend)} from stock holdings."))
+                }
+            }
+
             val dailyLivingCost = 320L + ((working.founder.personalAssetsValue * 0.002) / 7.0).roundToLong()
             dayCashDelta -= dailyLivingCost
             var nextCash = working.cash + dayCashDelta
@@ -433,6 +580,7 @@ object BusinessEngine {
                 working.founder.health
             }
             val nextAge = if (yearRolled) working.founder.age + 1 else working.founder.age
+            val nextRep = min(100, working.founder.reputation + contractRepGain)
 
             var nextEconIdx = working.economyIndex
             if (nextTotalDays % 42L == 0L) {
@@ -449,7 +597,21 @@ object BusinessEngine {
                 working.rivals
             }
 
-            // Scenario trigger (~18% daily chance -> roughly once every 4-5 in-game days)
+            // Update Listed Company Share Price on Dalal Street
+            val nextIpo = if (working.ipoState.isListed) {
+                val avgRating = updatedBusinesses.map { it.rating }.average()
+                val profitMomentum = if (dayProfit > 0) 0.004 else -0.005
+                val marketSwing = Random.nextDouble(-0.018, 0.024) + econBias + profitMomentum + ((avgRating - 4.0) * 0.003)
+                val updatedShare = max(12.0, working.ipoState.sharePrice * (1.0 + marketSwing))
+                working.ipoState.copy(
+                    previousSharePrice = working.ipoState.sharePrice,
+                    sharePrice = updatedShare
+                )
+            } else {
+                working.ipoState
+            }
+
+            // Contextual scenario trigger (~18% daily chance)
             if (triggeredEvent == null && Random.nextDouble() < 0.18) {
                 val picked = GameCatalog.pickContextualEvent(
                     ownedBizIds = working.ownedBusinesses.map { it.id },
@@ -467,7 +629,6 @@ object BusinessEngine {
             batchNetProfit += dayProfit
             batchUdhaarCollected += collectedToday
 
-            // Log daily summary if single-day step, or weekly milestone if multi-day jump
             if (safeDays == 1 || isWeekBoundary || step == safeDays) {
                 val logType = if (dayProfit >= 0L) LogType.GOOD else LogType.BAD
                 val label = if (safeDays == 1) {
@@ -487,11 +648,24 @@ object BusinessEngine {
                 economyIndex = nextEconIdx,
                 ownedBusinesses = updatedBusinesses,
                 rivals = updatedRivals,
-                founder = working.founder.copy(age = nextAge, health = nextHealth, stress = nextStress),
+                activeContracts = remainingContracts,
+                ipoState = nextIpo,
+                treasuryPrices = currentPrices,
+                founder = working.founder.copy(
+                    age = nextAge,
+                    health = nextHealth,
+                    stress = nextStress,
+                    reputation = nextRep
+                ),
                 activeEvent = triggeredEvent,
                 recentEventTitles = recentTitles,
                 logs = newLogs.take(55)
             )
+
+            nwHist.add(getNetWorth(working))
+            profitHist.add(dayProfit)
+            if (nwHist.size > 30) nwHist.removeAt(0)
+            if (profitHist.size > 30) profitHist.removeAt(0)
         }
 
         val totalCashDelta = working.cash - startingCash
@@ -501,7 +675,7 @@ object BusinessEngine {
                 if (triggeredEvent != null) {
                     append("New Decision Alert: '${triggeredEvent.title}' awaits your call!")
                 } else {
-                    append("All daily GST, salaries, and Udhaar collections settled cleanly.")
+                    append("All daily GST, salaries, B2B contracts, and Udhaar collections settled cleanly.")
                 }
             }
             TimeJumpReport(
@@ -517,10 +691,13 @@ object BusinessEngine {
             working.lastTimeJumpReport
         }
 
-        return working.copy(
+        val finalized = working.copy(
             lastTickEpochMillis = System.currentTimeMillis(),
-            lastTimeJumpReport = report
+            lastTimeJumpReport = report,
+            netWorthHistory = nwHist,
+            dailyProfitHistory = profitHist
         )
+        return evaluateAchievements(finalized)
     }
 
     fun advanceWeek(state: GameState): GameState =
