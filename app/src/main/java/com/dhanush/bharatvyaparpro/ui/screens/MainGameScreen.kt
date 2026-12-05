@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -55,7 +56,7 @@ fun MainGameScreen(vm: GameViewModel) {
     val tabs = listOf(
         "Profit & Loss",
         "How It Works & Ops",
-        "New Business",
+        "Cities & Ventures",
         "Staff & Licenses",
         "Bank, IPO & Stocks",
         "Founder"
@@ -111,7 +112,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                 color = TextPrimary
                             )
                             Text(
-                                text = "${s.playerName} • ${s.cityName} • Wk ${s.week}, Yr ${s.year}",
+                                text = "${s.playerName} • ${s.cityName} (${1 + s.unlockedCities.size} ${if (s.unlockedCities.isEmpty()) "City" else "Cities"}) • Wk ${s.week}, Yr ${s.year}",
                                 fontSize = 11.sp,
                                 color = TextMuted
                             )
@@ -511,6 +512,31 @@ fun MainGameScreen(vm: GameViewModel) {
                                                 )
                                             }
                                         }
+
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        OutlinedButton(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                vm.consultAdvisorForNewScenario()
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(9.dp),
+                                            border = BorderStroke(1.dp, BorderSlate)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Refresh,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp),
+                                                tint = SkyInfo
+                                            )
+                                            Spacer(modifier = Modifier.width(5.dp))
+                                            Text(
+                                                text = "Ask Advisor for Another Option (₹1,000)",
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = SkyInfo
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -519,7 +545,7 @@ fun MainGameScreen(vm: GameViewModel) {
 
                     when (currentTab) {
                         0 -> {
-                            // TAB 1: NEXT GOAL + NET WORTH CHART + WEEKLY PROFIT & LOSS + CASH BRIDGE
+                            // TAB 1: NEXT GOAL + NET WORTH CHART + DAILY PROFIT BARS + WEEKLY P&L + CASH BRIDGE
                             val goalStatus = BusinessEngine.getCurrentBusinessGoal(s)
                             if (goalStatus != null) {
                                 item(key = "live_goal_card") {
@@ -535,12 +561,14 @@ fun MainGameScreen(vm: GameViewModel) {
 
                             item {
                                 SectionCard(
-                                    title = "Company Net Worth Growth",
-                                    badge = "${s.netWorthHistory.size.coerceAtLeast(1)} Days",
+                                    title = "Company Net Worth & Daily Profit",
+                                    badge = "${s.profitStreakDays}d Profit Streak",
                                     badgeColor = EmeraldBright,
-                                    subtitle = "Live chart of your total cash, shop assets, stocks, and loans."
+                                    subtitle = "Top curve: Total Company Net Worth • Bottom bars: Daily Net Profit"
                                 ) {
                                     LivePerformanceChart(history = s.netWorthHistory)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    LiveProfitLossSparkBars(dailyProfits = s.dailyProfitHistory)
                                 }
                             }
 
@@ -652,7 +680,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         1 -> {
-                            // TAB 2: HOW THIS BUSINESS WORKS, BRANCHES, CONTRACTS & CONTROLS
+                            // TAB 2: HOW THIS BUSINESS WORKS, TECH UPGRADES, CONTRACTS & CONTROLS
                             if (s.ownedBusinesses.size > 1) {
                                 item {
                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -692,6 +720,56 @@ fun MainGameScreen(vm: GameViewModel) {
                                                 Text(step.stepLabel, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
                                                 Text(step.title, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                                                 Text(step.description, fontSize = 12.sp, color = TextMuted)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Tech & R&D Upgrades Section
+                            item {
+                                SectionCard(
+                                    title = "Business Tech & R&D Upgrades",
+                                    badge = "${s.unlockedUpgrades.size} / ${GameCatalog.businessUpgrades.size} Installed",
+                                    badgeColor = EmeraldBright,
+                                    subtitle = "Permanent upgrades that boost customers, cut power bills, and reduce waste across all shops."
+                                ) {
+                                    GameCatalog.businessUpgrades.forEach { upg ->
+                                        val installed = upg.id in s.unlockedUpgrades
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = if (installed) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                                            border = BorderStroke(1.dp, if (installed) EmeraldPrimary.copy(alpha = 0.5f) else BorderSlate)
+                                        ) {
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(upg.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
+                                                    Text(upg.benefitBadge, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                                                }
+                                                Spacer(modifier = Modifier.height(3.dp))
+                                                Text(upg.description, fontSize = 11.5.sp, color = TextMuted)
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                if (installed) {
+                                                    Text("INSTALLED & ACTIVE", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                                } else {
+                                                    Button(
+                                                        onClick = {
+                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            vm.buyBusinessUpgrade(upg.id)
+                                                        },
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    ) {
+                                                        Text("Install Upgrade (${BusinessEngine.formatINR(upg.cost)})", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -933,7 +1011,63 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         2 -> {
-                            // TAB 3: START NEW BUSINESSES
+                            // TAB 3: EXPAND TO NEW CITIES & START NEW BUSINESSES
+                            item {
+                                val bonusPct = ((BusinessEngine.getCityDemandMultiplier(s) - 1.0) * 100.0).roundToInt()
+                                SectionCard(
+                                    title = "Expand Into New Business Cities",
+                                    badge = "+$bonusPct% Total Demand",
+                                    badgeColor = GoldAccent,
+                                    subtitle = "Open hubs across Karnataka & India to boost daily customer traffic across all your businesses.",
+                                    accentBorder = true
+                                ) {
+                                    LiveCityNetworkRadar(
+                                        hqCityName = s.cityName,
+                                        unlockedCityIds = s.unlockedCities
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    GameCatalog.expansionCities.forEach { city ->
+                                        val isUnlocked = city.id in s.unlockedCities
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = if (isUnlocked) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                                            border = BorderStroke(1.dp, if (isUnlocked) EmeraldPrimary.copy(alpha = 0.5f) else BorderSlate)
+                                        ) {
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text("${city.name} (${city.regionTag})", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
+                                                    Text("+${city.demandBonusPct}% Buyers", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                                                }
+                                                Spacer(modifier = Modifier.height(3.dp))
+                                                Text(city.specialty, fontSize = 11.5.sp, color = TextMuted)
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                if (isUnlocked) {
+                                                    Text("HUB ACTIVE IN ${city.name.uppercase(Locale.US)}", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                                } else {
+                                                    Button(
+                                                        onClick = {
+                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            vm.unlockExpansionCity(city.id)
+                                                        },
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    ) {
+                                                        Text("Enter ${city.name} (${BusinessEngine.formatINR(city.unlockCost)})", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             itemsIndexed(GameCatalog.businesses) { _, tpl ->
                                 val owned = s.ownedBusinesses.firstOrNull { it.id == tpl.id }
                                 SectionCard(
