@@ -56,7 +56,7 @@ fun MainGameScreen(vm: GameViewModel) {
         "Blueprint & Ops",
         "Expand",
         "Staff & Govt",
-        "Bank & Rivals",
+        "Bank, IPO & Market",
         "Founder"
     )
 
@@ -151,7 +151,7 @@ fun MainGameScreen(vm: GameViewModel) {
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Live 2h=1d Clock Gauge + Fast-Forward Time Controls (+1d, +1W, +1M)
+                    // Live 2h=1d Clock Gauge
                     LiveGameClockBadge(
                         dayNumber = s.totalDays,
                         timeOfDayText = BusinessEngine.formatInGameTimeOfDay(s),
@@ -279,13 +279,25 @@ fun MainGameScreen(vm: GameViewModel) {
 
                     Spacer(modifier = Modifier.height(6.dp))
 
+                    // Live Dalal Street Stock Ticker Marquee
+                    LiveMarketTickerMarquee(
+                        ipoState = s.ipoState,
+                        treasuryPrices = s.treasuryPrices,
+                        onClickTicker = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedTab = 4
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
                     // Live Cashflow Heartbeat Pulse Graph
                     LiveCashflowPulseGraph(
                         isProfitable = totalAllProfit >= 0L,
                         capacityPct = pnl.capacityPct
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     ScrollableTabRow(
                         selectedTabIndex = selectedTab,
                         containerColor = Color.Transparent,
@@ -330,6 +342,25 @@ fun MainGameScreen(vm: GameViewModel) {
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    // Vyapar Ratna Achievement Unlock Banner
+                    item(key = "achievement_unlock_banner") {
+                        AnimatedVisibility(
+                            visible = s.latestUnlockedAchievement != null,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically()
+                        ) {
+                            s.latestUnlockedAchievement?.let { ach ->
+                                AchievementUnlockCard(
+                                    achievement = ach,
+                                    onDismiss = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        vm.dismissAchievementBanner()
+                                    }
+                                )
+                            }
+                        }
+                    }
+
                     // Weekly / Monthly / Offline Time-Jump Summary Card
                     item(key = "time_jump_report") {
                         AnimatedVisibility(
@@ -463,7 +494,18 @@ fun MainGameScreen(vm: GameViewModel) {
 
                     when (currentTab) {
                         0 -> {
-                            // TAB 1: DETAILED WEEKLY INCOME & EXPENSE STATEMENT + CASH FLOW BRIDGE
+                            // TAB 1: NET WORTH TRAJECTORY + WEEKLY P&L + CASH FLOW BRIDGE
+                            item {
+                                SectionCard(
+                                    title = "Net Worth Growth Trajectory",
+                                    badge = "${s.netWorthHistory.size.coerceAtLeast(1)}d History",
+                                    badgeColor = EmeraldBright,
+                                    subtitle = "Live valuation curve across cash, business assets, treasury stocks & debt."
+                                ) {
+                                    LivePerformanceChart(history = s.netWorthHistory)
+                                }
+                            }
+
                             item {
                                 SectionCard(
                                     title = "Weekly Income & Expense Statement (P&L)",
@@ -572,7 +614,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         1 -> {
-                            // TAB 2: HOW THIS BUSINESS WORKS BLUEPRINT & DAILY OPERATIONS
+                            // TAB 2: BLUEPRINT, B2B TENDERS & DAILY OPERATIONS
                             if (s.ownedBusinesses.size > 1) {
                                 item {
                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -612,6 +654,109 @@ fun MainGameScreen(vm: GameViewModel) {
                                                 Text(step.stepLabel, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
                                                 Text(step.title, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                                                 Text(step.description, fontSize = 12.sp, color = TextMuted)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // B2B Tenders & Supply Contracts Section
+                            item {
+                                SectionCard(
+                                    title = "B2B Tenders & Supply Contracts",
+                                    badge = "${s.activeContracts.size} Active",
+                                    badgeColor = SkyInfo,
+                                    subtitle = "Lock in guaranteed daily payouts + completion bonuses for your ventures."
+                                ) {
+                                    if (s.activeContracts.isNotEmpty()) {
+                                        s.activeContracts.forEach { activeCnt ->
+                                            val doneFrac = 1f - (activeCnt.daysRemaining.toFloat() / activeCnt.totalDays.toFloat())
+                                            Surface(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 4.dp),
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = EmeraldPrimary.copy(alpha = 0.12f),
+                                                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.5f))
+                                            ) {
+                                                Column(modifier = Modifier.padding(10.dp)) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                    ) {
+                                                        Text(activeCnt.title, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright, modifier = Modifier.weight(1f))
+                                                        Text("${activeCnt.daysRemaining}d left", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GoldChampagne)
+                                                    }
+                                                    Text(
+                                                        "${activeCnt.clientName} • +${BusinessEngine.formatINR(activeCnt.dailyPayout)}/day • Bonus: ${BusinessEngine.formatINR(activeCnt.completionBonus)}",
+                                                        fontSize = 11.5.sp,
+                                                        color = TextPrimary
+                                                    )
+                                                    Spacer(modifier = Modifier.height(6.dp))
+                                                    AnimatedMetricBar(progress = doneFrac, barColor = EmeraldBright)
+                                                }
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                    }
+
+                                    val relevantContracts = GameCatalog.contracts.filter { cnt ->
+                                        s.ownedBusinesses.any { it.id == cnt.requiredBizId }
+                                    }
+                                    relevantContracts.forEach { cnt ->
+                                        val isSigned = s.activeContracts.any { it.templateId == cnt.id }
+                                        val reqBiz = s.ownedBusinesses.firstOrNull { it.id == cnt.requiredBizId }
+                                        val comp = BusinessEngine.getComplianceScore(s)
+                                        val eligible = reqBiz != null && reqBiz.rating >= cnt.minRating && comp >= cnt.minCompliance
+
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = BgCard,
+                                            border = BorderStroke(1.dp, BorderSlate)
+                                        ) {
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text(cnt.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
+                                                    Text("${cnt.durationDays} Days", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = SkyInfo)
+                                                }
+                                                Text("Client: ${cnt.clientName}", fontSize = 11.5.sp, color = GoldAccent)
+                                                Text(
+                                                    "Payout: +${BusinessEngine.formatINR(cnt.dailyPayout)}/day • Completion Bonus: +${BusinessEngine.formatINR(cnt.completionBonus)}",
+                                                    fontSize = 11.5.sp,
+                                                    color = EmeraldBright
+                                                )
+                                                Text(
+                                                    String.format(Locale.US, "Req: ★ %.2f Rating • %d%% Compliance • Deposit: %s", cnt.minRating, cnt.minCompliance, BusinessEngine.formatINR(cnt.upfrontDeposit)),
+                                                    fontSize = 11.sp,
+                                                    color = TextMuted
+                                                )
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                if (isSigned) {
+                                                    Text("CONTRACT RUNNING", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                                } else {
+                                                    Button(
+                                                        onClick = {
+                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            vm.signSupplyContract(cnt.id)
+                                                        },
+                                                        enabled = eligible,
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    ) {
+                                                        Text(
+                                                            if (eligible) "Sign Contract (${BusinessEngine.formatINR(cnt.upfrontDeposit)} Deposit)"
+                                                            else "Improve Rating / Compliance to Unlock",
+                                                            fontSize = 12.sp,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -860,7 +1005,167 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         4 -> {
-                            // TAB 5: BANK LOANS & RIVALS
+                            // TAB 5: DALAL STREET IPO, TREASURY STOCKS, BANK LOANS & RIVALS
+                            item {
+                                val ipo = s.ipoState
+                                SectionCard(
+                                    title = "Dalal Street IPO & Share Desk",
+                                    badge = if (ipo.isListed) ipo.tickerSymbol else "Private Ltd",
+                                    badgeColor = if (ipo.isListed) EmeraldBright else GoldAccent,
+                                    subtitle = if (ipo.isListed) "Listed on ${ipo.exchangeTier}" else "Ring the opening bell on NSE/BSE to unlock zero-interest public equity capital.",
+                                    accentBorder = true
+                                ) {
+                                    if (ipo.isListed) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            StatTile("Share Price", BusinessEngine.formatPrice(ipo.sharePrice), EmeraldBright, Modifier.weight(1f))
+                                            StatTile("Market Cap", BusinessEngine.formatINR(BusinessEngine.getMarketCap(s)), GoldAccent, Modifier.weight(1f))
+                                        }
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            StatTile("Promoter Stake", String.format(Locale.US, "%.1f%%", ipo.promoterOwnershipPct), SkyInfo, Modifier.weight(1f))
+                                            StatTile("Issued Shares", "${ipo.totalShares / 1000}K", TextPrimary, Modifier.weight(1f))
+                                        }
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Button(
+                                                onClick = {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    vm.issueSecondaryShares()
+                                                },
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(9.dp)
+                                            ) {
+                                                Text("QIP Share Issue", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    vm.buyBackShares()
+                                                },
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(9.dp)
+                                            ) {
+                                                Text("Buyback (+5% Px)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    } else {
+                                        Text(
+                                            "• NSE Emerge SME IPO: Requires ₹15.00 Lakh Net Worth & 55% Compliance
+• NSE/BSE Mainboard IPO: Requires ₹50.00 Lakh Net Worth & 75% Compliance",
+                                            fontSize = 11.5.sp,
+                                            color = TextMuted
+                                        )
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                        Button(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                vm.launchIpo(isMainboard = false)
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(9.dp)
+                                        ) {
+                                            Text("Launch NSE Emerge SME IPO (₹15L+ NW)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Button(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                vm.launchIpo(isMainboard = true)
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(9.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                                        ) {
+                                            Text("Launch NSE/BSE Mainboard IPO (₹50L+ NW)", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                                        }
+                                    }
+                                }
+                            }
+
+                            item {
+                                val portVal = BusinessEngine.getTreasuryPortfolioValue(s)
+                                SectionCard(
+                                    title = "Corporate Treasury Stock Exchange",
+                                    badge = "Portfolio: ${BusinessEngine.formatINR(portVal)}",
+                                    badgeColor = SkyInfo,
+                                    subtitle = "Park idle corporate cash in Indian blue-chips & ETFs for capital gains + weekly dividends."
+                                ) {
+                                    GameCatalog.treasuryStocks.forEach { stock ->
+                                        val curPrice = BusinessEngine.getStockPrice(s, stock.symbol)
+                                        val pctChange = ((curPrice - stock.basePrice) / stock.basePrice) * 100.0
+                                        val holding = s.treasuryHoldings.firstOrNull { it.symbol == stock.symbol }
+                                        val isUp = pctChange >= 0.0
+
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = BgCard,
+                                            border = BorderStroke(1.dp, BorderSlate)
+                                        ) {
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text("${stock.symbol} • ${stock.name}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                                        Text(
+                                                            String.format(
+                                                                Locale.US,
+                                                                "%s • Live: %s (%s%.1f%%)",
+                                                                stock.sector,
+                                                                BusinessEngine.formatPrice(curPrice),
+                                                                if (isUp) "+" else "",
+                                                                pctChange
+                                                            ),
+                                                            fontSize = 11.5.sp,
+                                                            color = if (isUp) EmeraldBright else RedLoss
+                                                        )
+                                                    }
+                                                }
+                                                if (holding != null && holding.shares > 0) {
+                                                    val curVal = (holding.shares * curPrice).roundToLong()
+                                                    Text(
+                                                        "Held: ${holding.shares} sh @ ${BusinessEngine.formatPrice(holding.avgBuyPrice)} • Value: ${BusinessEngine.formatINR(curVal)}",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = GoldChampagne
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Button(
+                                                        onClick = {
+                                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                            vm.buyTreasuryStock(stock.symbol, 25_000L)
+                                                        },
+                                                        modifier = Modifier.weight(1f),
+                                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                                    ) {
+                                                        Text("Buy ₹25K", fontSize = 11.5.sp)
+                                                    }
+                                                    if (holding != null && holding.shares > 0) {
+                                                        OutlinedButton(
+                                                            onClick = {
+                                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                vm.sellTreasuryStock(stock.symbol)
+                                                            },
+                                                            modifier = Modifier.weight(1f),
+                                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                                        ) {
+                                                            Text("Sell All", fontSize = 11.5.sp, color = GoldAccent)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             item {
                                 val weeklyInterest = (s.totalDebt * (s.loanInterestRate / 52.0)).roundToLong()
                                 SectionCard(
@@ -952,7 +1257,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         5 -> {
-                            // TAB 6: FOUNDER WELLBEING, PERSONAL ASSETS & SAVE BACKUP
+                            // TAB 6: FOUNDER WELLBEING, ACHIEVEMENTS & SAVE BACKUP
                             item {
                                 val f = s.founder
                                 SectionCard(
@@ -992,6 +1297,55 @@ fun MainGameScreen(vm: GameViewModel) {
                                     if (f.assetsOwned.isNotEmpty()) {
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text("Assets: ${f.assetsOwned.joinToString()}", fontSize = 12.sp, color = TextMuted)
+                                    }
+                                }
+                            }
+
+                            // Vyapar Ratna Milestones & Trophies Showcase
+                            item {
+                                val unlockedCount = s.unlockedAchievements.size
+                                val totalCount = GameCatalog.achievements.size
+                                SectionCard(
+                                    title = "Vyapar Ratna Milestones & Trophies",
+                                    badge = "$unlockedCount / $totalCount Unlocked",
+                                    badgeColor = GoldAccent
+                                ) {
+                                    AnimatedMetricBar(
+                                        progress = unlockedCount.toFloat() / totalCount.toFloat(),
+                                        barColor = GoldAccent
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    GameCatalog.achievements.forEach { ach ->
+                                        val isDone = ach.id in s.unlockedAchievements
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp),
+                                            shape = RoundedCornerShape(9.dp),
+                                            color = if (isDone) GoldAccent.copy(alpha = 0.12f) else BgCard,
+                                            border = BorderStroke(1.dp, if (isDone) BorderGold else BorderSlate)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(10.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = ach.title,
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (isDone) GoldChampagne else TextPrimary
+                                                    )
+                                                    Text(ach.subtitle, fontSize = 11.5.sp, color = TextMuted)
+                                                }
+                                                Text(
+                                                    text = if (isDone) "UNLOCKED" else "+${BusinessEngine.formatINR(ach.cashReward)}",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = if (isDone) EmeraldBright else GoldAccent
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
