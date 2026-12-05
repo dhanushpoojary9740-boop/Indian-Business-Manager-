@@ -1647,6 +1647,115 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
+                            item(key = "supplier_credit_insurance_card") {
+                                val owedTotal = BusinessEngine.getTotalSupplierCreditOwed(s)
+                                val monthlyIns = BusinessEngine.getMonthlyInsurancePremium(s)
+                                SectionCard(
+                                    title = "Supplier Trade Credit & Business Insurance",
+                                    badge = "Credit: ${BusinessEngine.formatINR(owedTotal)}",
+                                    badgeColor = GoldAccent,
+                                    subtitle = "Use wholesaler credit lines with early-pay discounts and protect your shop with insurance.",
+                                    accentBorder = true
+                                ) {
+                                    if (s.activeSupplierCredits.isNotEmpty()) {
+                                        s.activeSupplierCredits.forEach { ac ->
+                                            val disc = (ac.principalOwed * (ac.earlyDiscountPct / 100.0)).roundToLong()
+                                            val netEarlyPay = max(0L, ac.principalOwed - disc)
+                                            Surface(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 3.dp),
+                                                shape = RoundedCornerShape(9.dp),
+                                                color = BgCardElevated,
+                                                border = BorderStroke(1.dp, BorderGold)
+                                            ) {
+                                                Column(modifier = Modifier.padding(10.dp)) {
+                                                    Text("${ac.supplierName} • Due in ${ac.daysRemaining}d", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = GoldChampagne)
+                                                    Text("Owed: ${BusinessEngine.formatINR(ac.principalOwed)} • Late Fee: ${ac.latePenaltyPct}%", fontSize = 11.sp, color = TextMuted)
+                                                    Spacer(modifier = Modifier.height(6.dp))
+                                                    Button(
+                                                        onClick = {
+                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            vm.settleSupplierCreditEarly(ac.id)
+                                                        },
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    ) {
+                                                        Text("Pay Early (${BusinessEngine.formatINR(netEarlyPay)} • Save ${BusinessEngine.formatINR(disc)} & +5 CIBIL)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                    }
+
+                                    GameCatalog.supplierCreditOffers.forEach { off ->
+                                        val alreadyTaken = s.activeSupplierCredits.any { it.id == off.id }
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp),
+                                            shape = RoundedCornerShape(9.dp),
+                                            color = BgCard,
+                                            border = BorderStroke(1.dp, BorderSlate)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(10.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(off.supplierName, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                                    Text("${off.sectorHint} • ${off.dueInDays}d credit • ${off.discountIfPaidEarlyPct}% early discount", fontSize = 11.sp, color = TextMuted)
+                                                }
+                                                Button(
+                                                    onClick = {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        vm.takeSupplierCredit(off.id)
+                                                    },
+                                                    enabled = !alreadyTaken,
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                                ) {
+                                                    Text(if (alreadyTaken) "Active" else "+${BusinessEngine.formatINR(off.creditAmount)}", fontSize = 11.sp)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text("INSURANCE POLICIES (${BusinessEngine.formatINR(monthlyIns)} / 30d)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    GameCatalog.insurancePolicies.forEach { pol ->
+                                        val isOn = pol.id in s.activeInsuranceIds
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp),
+                                            shape = RoundedCornerShape(9.dp),
+                                            color = if (isOn) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                                            border = BorderStroke(1.dp, if (isOn) EmeraldPrimary.copy(alpha = 0.45f) else BorderSlate)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(10.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(pol.name, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                                    Text("${pol.description} (${BusinessEngine.formatINR(pol.monthlyPremium)}/30d)", fontSize = 11.sp, color = TextMuted)
+                                                }
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        vm.toggleInsurancePolicy(pol.id)
+                                                    },
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                                ) {
+                                                    Text(if (isOn) "Active ✓" else "Enable", fontSize = 11.sp, color = if (isOn) EmeraldBright else GoldAccent)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             item(key = "bank_fixed_deposits_card") {
                                 val fdTotal = BusinessEngine.getFixedDepositTotalValue(s)
                                 SectionCard(
