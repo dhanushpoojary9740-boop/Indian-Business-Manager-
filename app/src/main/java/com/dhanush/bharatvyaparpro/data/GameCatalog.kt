@@ -131,6 +131,79 @@ object GameCatalog {
 
 
 
+
+    val worldZones: List<GlobalMarketZone> = listOf(
+        GlobalMarketZone(
+            id = "wz_gulf_uae",
+            name = "Dubai & Gulf Trade Hub",
+            regionLabel = "Middle East",
+            unlockCost = 2_500_000L,
+            demandBonusPct = 12,
+            dailyGlobalPayout = 14_000L,
+            description = "Export spices, foods & retail goods across Gulf trade routes (+12% demand & daily global income)."
+        ),
+        GlobalMarketZone(
+            id = "wz_apac_sgp",
+            name = "Singapore & APAC Hub",
+            regionLabel = "Asia-Pacific",
+            unlockCost = 8_000_000L,
+            demandBonusPct = 18,
+            dailyGlobalPayout = 42_000L,
+            description = "Connect Asian supply chains and digital commerce hubs (+18% demand & daily global income)."
+        ),
+        GlobalMarketZone(
+            id = "wz_eu_london",
+            name = "London & Europe Market",
+            regionLabel = "Europe",
+            unlockCost = 22_000_000L,
+            demandBonusPct = 24,
+            dailyGlobalPayout = 115_000L,
+            description = "Build European distribution and premium global brand trust (+24% demand & daily global income)."
+        ),
+        GlobalMarketZone(
+            id = "wz_us_ny",
+            name = "New York & Americas HQ",
+            regionLabel = "Global No. 1 Arena",
+            unlockCost = 60_000_000L,
+            demandBonusPct = 35,
+            dailyGlobalPayout = 310_000L,
+            description = "Compete at the top of global business to claim World No. 1 Tycoon status (+35% demand)."
+        )
+    )
+
+    val empireDirectives: List<EmpireDirective> = listOf(
+        EmpireDirective(
+            id = "dir_global_supply",
+            title = "Launch Global Container & Air Freight Network",
+            categoryTag = "GLOBAL LOGISTICS",
+            minNetWorth = 500_000L,
+            cashImpact = 65_000L,
+            repGain = 6,
+            cibilGain = 6,
+            description = "Streamlines cross-border shipping and unlocks stronger trade margins."
+        ),
+        EmpireDirective(
+            id = "dir_world_brand",
+            title = "Worldwide Brand & Flagship Launch",
+            categoryTag = "BRAND EMPIRE",
+            minNetWorth = 3_000_000L,
+            cashImpact = 240_000L,
+            repGain = 10,
+            cibilGain = 10,
+            description = "Positions your company as a recognized international household brand."
+        ),
+        EmpireDirective(
+            id = "dir_world_monopoly",
+            title = "Global Conglomerate & World #1 Push",
+            categoryTag = "WORLD DOMINION",
+            minNetWorth = 25_000_000L,
+            cashImpact = 1_200_000L,
+            repGain = 15,
+            cibilGain = 15,
+            description = "Unifies all branches, cities, and global hubs into a top-ranked world empire."
+        )
+    )
+
     val b2bExportOrders: List<B2bExportOrder> = listOf(
         B2bExportOrder(
             id = "exp_coastal_spice",
