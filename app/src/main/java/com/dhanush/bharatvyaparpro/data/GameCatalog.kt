@@ -240,53 +240,513 @@ object GameCatalog {
     )
 
     val events: List<BusinessEvent> = listOf(
+        // --- SUPPLY CHAIN & PROCUREMENT ---
         BusinessEvent(
-            title = "Wholesale Supplier Offers Bulk Cash Discount",
-            description = "Your raw material distributor in Mangaluru offers an immediate 12% discount if you pay cash upfront for this week's stock.",
+            id = "sc_01",
+            category = "SUPPLY CHAIN",
+            sectorTag = "ALL",
+            title = "Mangaluru Distributor Offers Bulk Cash Rebate",
+            description = "Your primary raw material distributor in Mangaluru offers an immediate 14% rebate if you settle this cycle's stock in upfront cash.",
             choices = listOf(
-                EventChoice("Pay Upfront (Save ₹2,500 on COGS)", cashDelta = -4_000L, profitBoost = 6_500L, ratingDelta = 0.10, logText = "Negotiated bulk wholesale discount with Mangaluru supplier."),
-                EventChoice("Stick to Normal Weekly Order", logText = "Kept standard weekly supplier terms.")
+                EventChoice("Pay Upfront (Invest ₹4,000, Net Gain +₹6,500)", cashDelta = -4_000L, profitBoost = 6_500L, ratingDelta = 0.08, logText = "Locked in 14% bulk distributor rebate with upfront cash."),
+                EventChoice("Stick to Standard Weekly Billing", logText = "Maintained normal weekly supplier payment cycle.")
             )
         ),
         BusinessEvent(
-            title = "Local College Fest & Temple Jatre Rush!",
-            description = "A major local festival near your town is bringing thousands of visitors over the weekend.",
+            id = "sc_02",
+            category = "SUPPLY CHAIN",
+            sectorTag = "ALL",
+            title = "Agumbe / Shiradi Ghat Landslide Delays Cargo",
+            description = "Heavy Western Ghats rains have blocked transport trucks for 48 hours. Local wholesale prices just jumped.",
             choices = listOf(
-                EventChoice("Run Extra Shift & Stock Up (₹3,000 prep)", cashDelta = -3_000L, profitBoost = 11_500L, ratingDelta = 0.15, logText = "Captured massive Jatre festival crowd with extra stock!"),
-                EventChoice("Operate Normal Hours", profitBoost = 3_500L, logText = "Enjoyed modest festive footfall during regular hours.")
+                EventChoice("Source Emergency Local Stock (₹3,200)", cashDelta = -3_200L, ratingDelta = 0.12, stressDelta = 4, logText = "Secured local backup inventory during Ghat road blockade; zero stockouts!"),
+                EventChoice("Ration Inventory & Close Early", profitBoost = -2_800L, ratingDelta = -0.15, logText = "Ran out of key items early due to Ghat transport delay.")
             )
         ),
         BusinessEvent(
-            title = "Municipal & GST Compliance Inspection",
-            description = "Local inspectors are checking trade licenses, hygiene, and GST billing records across commercial roads.",
+            id = "sc_03",
+            category = "SUPPLY CHAIN",
+            sectorTag = "FOOD",
+            title = "Tomato, Onion & Coconut Mandi Price Spike",
+            description = "APMC wholesale mandi rates for vegetables and coconuts surged 45% overnight due to unseasonal rain.",
             choices = listOf(
-                EventChoice("Present Clean Registers & CA Audit (₹1,500)", cashDelta = -1_500L, ratingDelta = 0.20, logText = "Passed inspection cleanly with CA-verified GST records."),
-                EventChoice("Ignore & Hope They Skip Your Shop", cashDelta = -6_500L, ratingDelta = -0.20, logText = "Fined ₹6,500 during municipal & billing inspection!")
+                EventChoice("Absorb Cost to Protect Loyal Customers", profitBoost = -2_400L, ratingDelta = 0.18, logText = "Kept menu prices unchanged during mandi spike; customer loyalty surged!"),
+                EventChoice("Add Temporary ₹5 Surcharge", profitBoost = 1_200L, ratingDelta = -0.12, logText = "Added temporary surcharge to offset mandi vegetable price surge.")
             )
         ),
         BusinessEvent(
-            title = "B2B Buyer Requests Bulk Order on 15-Day Udhaar",
-            description = "A reputed local caterer/office wants a ₹18,000 bulk order immediately, payable next week.",
+            id = "sc_04",
+            category = "SUPPLY CHAIN",
+            sectorTag = "ALL",
+            title = "Packaging & Eco-Friendly Paper Bag Upgrade",
+            description = "A Bengaluru packaging startup offers custom-printed biodegradable bags and boxes with your brand logo.",
             choices = listOf(
-                EventChoice("Accept Order (+₹18,000 Udhaar)", cashDelta = -7_000L, udhaarDelta = 18_000L, profitBoost = 4_000L, ratingDelta = 0.10, logText = "Dispatched ₹18,000 B2B credit order; receivable added to ledger."),
-                EventChoice("Decline Credit — Cash Only", ratingDelta = -0.05, logText = "Declined B2B credit order to protect liquid bank cash.")
+                EventChoice("Order Custom Branded Packaging (₹3,500)", cashDelta = -3_500L, profitBoost = 4_800L, ratingDelta = 0.20, reputationDelta = 4, logText = "Upgraded to custom-branded eco packaging; repeat brand recall jumped!"),
+                EventChoice("Continue Plain Generic Packaging", logText = "Stuck with standard plain packaging to save upfront cash.")
             )
         ),
         BusinessEvent(
-            title = "Viral Local Instagram Reel Feature!",
-            description = "A coastal Karnataka food & business vlogger featured your business in a reel that crossed 1.2 lakh views.",
+            id = "sc_05",
+            category = "SUPPLY CHAIN",
+            sectorTag = "AGRI",
+            minNetWorth = 150_000L,
+            title = "Direct Farm-Gate Cooperative Tie-Up",
+            description = "A Malnad growers' cooperative offers to supply graded A-grade produce directly without middleman commission.",
             choices = listOf(
-                EventChoice("Boost Reel & Offer 10% Promo (₹2,000)", cashDelta = -2_000L, profitBoost = 9_500L, ratingDelta = 0.25, logText = "Viral Instagram reel brought a wave of new customers!"),
-                EventChoice("Enjoy Free Organic Reach", profitBoost = 5_000L, ratingDelta = 0.15, logText = "Gained new walk-in customers from viral local reel.")
+                EventChoice("Sign Seasonal Advance Contract (₹25,000)", cashDelta = -25_000L, profitBoost = 38_000L, reputationDelta = 5, logText = "Partnered directly with growers' cooperative; boosted margins significantly!"),
+                EventChoice("Buy Spot Lots at APMC Auction", profitBoost = 4_500L, logText = "Purchased spot lots at APMC mandi.")
+            )
+        ),
+
+        // --- MARKET & DEMAND RUSH ---
+        BusinessEvent(
+            id = "mkt_01",
+            category = "MARKET RUSH",
+            sectorTag = "ALL",
+            title = "Grand Temple Jatre & College Fest Weekend",
+            description = "Thousands of devotees and students are gathering in town for the annual Temple Jatre and inter-college fest.",
+            choices = listOf(
+                EventChoice("Run Extended Shifts & Extra Stock (₹3,000)", cashDelta = -3_000L, profitBoost = 12_000L, ratingDelta = 0.15, stressDelta = 6, logText = "Captured massive Jatre & college fest crowd with extended hours!"),
+                EventChoice("Operate Standard Business Hours", profitBoost = 3_800L, logText = "Enjoyed solid organic festive footfall during normal hours.")
             )
         ),
         BusinessEvent(
-            title = "Power Fluctuation & Equipment Servicing",
-            description = "Voltage surges affected your refrigeration/machinery. Quick servicing prevents breakdown during peak hours.",
+            id = "mkt_02",
+            category = "MARKET RUSH",
+            sectorTag = "RETAIL",
+            title = "Wedding Muhurat & Festive Gifting Surge",
+            description = "A cluster of auspicious wedding dates has triggered heavy family shopping across the district.",
             choices = listOf(
-                EventChoice("Install Heavy Stabilizer & Service (₹3,500)", cashDelta = -3_500L, profitBoost = 1_500L, ratingDelta = 0.10, logText = "Installed stabilizer and serviced equipment; zero downtime!"),
-                EventChoice("Delay Repair Until Next Month", profitBoost = -4_500L, ratingDelta = -0.20, logText = "Equipment slowdown cost you lost orders this week.")
+                EventChoice("Launch VIP Family Combo Hampers (₹6,000)", cashDelta = -6_000L, profitBoost = 19_500L, ratingDelta = 0.18, logText = "Wedding season VIP combo hampers sold out across the showroom!"),
+                EventChoice("Offer Flat 5% Cash Discount", profitBoost = 7_200L, logText = "Drove steady wedding season walk-ins with 5% cash discount.")
+            )
+        ),
+        BusinessEvent(
+            id = "mkt_03",
+            category = "MARKET RUSH",
+            sectorTag = "TECH",
+            title = "Govt Exam Hall Ticket & Scholarship Portal Rush",
+            description = "State recruitment and scholarship deadlines close in 48 hours. Students are lining up outside your counter.",
+            choices = listOf(
+                EventChoice("Open Late Night Express Desk (₹1,200)", cashDelta = -1_200L, profitBoost = 7_800L, ratingDelta = 0.22, stressDelta = 5, logText = "Ran late-night exam portal desk; helped 150+ students beat the deadline!"),
+                EventChoice("Serve Walk-Ins Till Regular Closing", profitBoost = 3_200L, logText = "Processed daytime student applications steadily.")
+            )
+        ),
+        BusinessEvent(
+            id = "mkt_04",
+            category = "MARKET RUSH",
+            sectorTag = "FOOD",
+            title = "Corporate & Wedding Breakfast Catering Contract",
+            description = "A local marriage hall manager wants 450 plates of authentic coastal breakfast delivered by 7:30 AM tomorrow.",
+            choices = listOf(
+                EventChoice("Accept Bulk Catering Order (₹4,500 prep)", cashDelta = -4_500L, profitBoost = 14_500L, ratingDelta = 0.20, stressDelta = 7, logText = "Delivered 450-plate wedding catering flawlessly; earned rave reviews!"),
+                EventChoice("Decline to Protect Regular Counter", ratingDelta = -0.04, logText = "Declined large catering order to focus on daily walk-ins.")
+            )
+        ),
+        BusinessEvent(
+            id = "mkt_05",
+            category = "MARKET RUSH",
+            sectorTag = "ALL",
+            title = "Coastal Heatwave Spikes Beverage & Impulse Demand",
+            description = "Unusually humid coastal heat has doubled afternoon demand for cold drinks, buttermilk, and quick refreshments.",
+            choices = listOf(
+                EventChoice("Add Chiller Display & Summer Specials (₹2,200)", cashDelta = -2_200L, profitBoost = 7_400L, ratingDelta = 0.12, logText = "Added summer refreshment counter during heatwave; high-margin sales boomed!"),
+                EventChoice("Keep Current Inventory Mix", profitBoost = 1_800L, logText = "Saw mild afternoon bump from warm weather.")
+            )
+        ),
+
+        // --- DIGITAL, TECH & VIRAL ---
+        BusinessEvent(
+            id = "dig_01",
+            category = "VIRAL & TECH",
+            sectorTag = "ALL",
+            title = "Kannada Food & Business Vlogger Reel Goes Viral!",
+            description = "A popular coastal Karnataka creator posted a 60-second reel praising your quality—it just crossed 2.5 lakh views!",
+            choices = listOf(
+                EventChoice("Run Geo-Targeted Insta Promo & Offer (₹2,500)", cashDelta = -2_500L, profitBoost = 11_500L, ratingDelta = 0.25, reputationDelta = 5, logText = "Amplified viral reel with geo-ads; weekend queue stretched down the street!"),
+                EventChoice("Enjoy Free Organic Footfall", profitBoost = 5_500L, ratingDelta = 0.15, logText = "Welcomed waves of new customers from organic viral reel.")
+            )
+        ),
+        BusinessEvent(
+            id = "dig_02",
+            category = "VIRAL & TECH",
+            sectorTag = "ALL",
+            title = "UPI Soundbox & Instant Loyalty QR Upgrade",
+            description = "Your bank offers a smart UPI soundbox + automated WhatsApp digital bill & loyalty cashback system.",
+            choices = listOf(
+                EventChoice("Activate Smart POS & WhatsApp CRM (₹2,000)", cashDelta = -2_000L, profitBoost = 5_200L, ratingDelta = 0.14, logText = "Deployed Smart UPI POS & WhatsApp repeat-customer reminders."),
+                EventChoice("Keep Basic Static QR Sticker", logText = "Continued using existing static UPI QR.")
+            )
+        ),
+        BusinessEvent(
+            id = "dig_03",
+            category = "VIRAL & TECH",
+            sectorTag = "FOOD",
+            title = "Swiggy & Zomato Hike Aggregator Commission by 4%",
+            description = "Food delivery apps revised platform fees upward in your zone, squeezing online order margins.",
+            choices = listOf(
+                EventChoice("Insert Direct WhatsApp Order Cards in Bags (₹1,500)", cashDelta = -1_500L, profitBoost = 5_800L, ratingDelta = 0.10, logText = "Converted 35% of app buyers to zero-commission direct WhatsApp orders!"),
+                EventChoice("Raise Online Menu Prices by 8%", profitBoost = 2_400L, ratingDelta = -0.10, logText = "Adjusted online aggregator menu prices to protect margin.")
+            )
+        ),
+        BusinessEvent(
+            id = "dig_04",
+            category = "VIRAL & TECH",
+            sectorTag = "ALL",
+            title = "Fake Supplier Phishing Invoice on WhatsApp",
+            description = "A scammer spoofing your distributor's display picture asks for an urgent ₹15,000 NEFT transfer to a new bank account.",
+            choices = listOf(
+                EventChoice("Verify via Phone Call & Block Fraudster", reputationDelta = 2, logText = "Caught fake supplier phishing attempt before transferring a single rupee!"),
+                EventChoice("Rush Payment Without Verification (-₹15,000)", cashDelta = -15_000L, stressDelta = 12, logText = "Lost ₹15,000 to a spoofed WhatsApp supplier invoice scam!")
+            )
+        ),
+        BusinessEvent(
+            id = "dig_05",
+            category = "VIRAL & TECH",
+            sectorTag = "TECH",
+            title = "Corporate Bulk ID Card & Lamination Tender",
+            description = "A private school group wants 900 employee/student smart ID cards, lanyards, and booklets printed within 5 days.",
+            choices = listOf(
+                EventChoice("Accept Tender & Buy Bulk PVC Cards (₹8,000)", cashDelta = -8_000L, profitBoost = 24_000L, reputationDelta = 4, logText = "Completed 900-card institutional tender ahead of schedule!"),
+                EventChoice("Pass Tender to Focus on Walk-Ins", logText = "Declined institutional print tender.")
+            )
+        ),
+
+        // --- TAX, GST & COMPLIANCE ---
+        BusinessEvent(
+            id = "tax_01",
+            category = "TAX & GST",
+            sectorTag = "ALL",
+            title = "GST Input Tax Credit (ITC) Reconciliation Notice",
+            description = "One of your wholesale suppliers delayed filing GSTR-1, temporarily flagging ₹4,200 of your Input Tax Credit.",
+            choices = listOf(
+                EventChoice("Hire CA to Reconcile & Follow Up (₹1,500)", cashDelta = -1_500L, profitBoost = 5_200L, reputationDelta = 3, logText = "CA reconciled GSTR-2B mismatch and recovered full ₹4,200 ITC!"),
+                EventChoice("Let ITC Lapse & Pay Extra Tax", profitBoost = -4_200L, logText = "Paid ₹4,200 extra GST outflow due to un-reconciled supplier filing.")
+            )
+        ),
+        BusinessEvent(
+            id = "tax_02",
+            category = "TAX & GST",
+            sectorTag = "ALL",
+            title = "Municipal Trade License & Hygiene Drive",
+            description = "Town municipal officers and health inspectors are conducting surprise checks across main commercial roads.",
+            choices = listOf(
+                EventChoice("Display Updated Registers & Deep Clean (₹1,500)", cashDelta = -1_500L, ratingDelta = 0.18, reputationDelta = 4, logText = "Passed municipal & hygiene inspection with zero remarks!"),
+                EventChoice("Ignore & Hope Inspectors Skip Your Lane", cashDelta = -6_500L, ratingDelta = -0.20, reputationDelta = -5, logText = "Fined ₹6,500 during surprise municipal compliance drive!")
+            )
+        ),
+        BusinessEvent(
+            id = "tax_03",
+            category = "TAX & GST",
+            sectorTag = "ALL",
+            title = "Karnataka MSME Electricity Tariff Subsidy Window",
+            description = "The District Industries Centre opened applications for a 3-month power tariff rebate for Udyam-registered businesses.",
+            choices = listOf(
+                EventChoice("File Udyam Power Rebate Dossier (₹1,000)", cashDelta = -1_000L, profitBoost = 6_400L, logText = "Approved for Karnataka MSME electricity tariff subsidy!"),
+                EventChoice("Skip Paperwork", logText = "Skipped MSME power subsidy filing window.")
+            )
+        ),
+        BusinessEvent(
+            id = "tax_04",
+            category = "TAX & GST",
+            sectorTag = "FOOD",
+            title = "FSSAI Hygiene Rating & Water Lab Certification",
+            description = "Displaying an official 5-star FSSAI hygiene audit certificate boosts family and corporate customer trust.",
+            choices = listOf(
+                EventChoice("Complete FSSAI Lab & Hygiene Audit (₹2,800)", cashDelta = -2_800L, profitBoost = 6_500L, ratingDelta = 0.25, reputationDelta = 5, logText = "Earned 5-star FSSAI hygiene badge; family footfall rose sharply!"),
+                EventChoice("Postpone Audit to Next Quarter", logText = "Deferred optional FSSAI hygiene star audit.")
+            )
+        ),
+        BusinessEvent(
+            id = "tax_05",
+            category = "TAX & GST",
+            sectorTag = "INDUSTRIAL",
+            minNetWorth = 500_000L,
+            title = "E-Way Bill & Highway Commercial Checkpost Audit",
+            description = "Commercial tax officers flagged an interstate consignment for E-Way Bill documentation verification.",
+            choices = listOf(
+                EventChoice("Submit Digital E-Way & Weighbridge Logs (₹2,500)", cashDelta = -2_500L, reputationDelta = 3, logText = "Cleared highway commercial tax checkpost within 20 minutes!"),
+                EventChoice("Pay Spot Compounding Penalty (-₹18,000)", cashDelta = -18_000L, reputationDelta = -4, logText = "Paid ₹18,000 compounding fee due to incomplete transit paperwork.")
+            )
+        ),
+
+        // --- FINANCE, BANKING & UDHAAR ---
+        BusinessEvent(
+            id = "fin_01",
+            category = "FINANCE & BANK",
+            sectorTag = "ALL",
+            title = "Pre-Approved Mudra Working Capital Cashback",
+            description = "Impressed by your consistent UPI turnover, your bank offers a ₹15,000 merchant loyalty grant & zero-fee overdraft buffer.",
+            choices = listOf(
+                EventChoice("Activate Merchant Overdraft & Claim Grant (+₹12,000)", cashDelta = 12_000L, reputationDelta = 4, logText = "Bank credited ₹12,000 merchant turnover reward for clean UPI history!"),
+                EventChoice("Keep Current Account Unchanged", cashDelta = 3_000L, logText = "Claimed basic ₹3,000 UPI cashback bonus.")
+            )
+        ),
+        BusinessEvent(
+            id = "fin_02",
+            category = "FINANCE & BANK",
+            sectorTag = "ALL",
+            title = "Bulk B2B Order on 15-Day Credit (Udhaar)",
+            description = "A reputed local college hostel and office wants an ₹20,000 supply order today, payable in 15 days.",
+            choices = listOf(
+                EventChoice("Fulfill Order (+₹20,000 Udhaar, +₹4,500 Profit)", cashDelta = -7_500L, udhaarDelta = 20_000L, profitBoost = 4_500L, ratingDelta = 0.12, logText = "Supplied ₹20,000 institutional order on 15-day credit."),
+                EventChoice("Insist on 100% Advance Cash", ratingDelta = -0.05, logText = "Declined credit terms to preserve immediate bank cash.")
+            )
+        ),
+        BusinessEvent(
+            id = "fin_03",
+            category = "FINANCE & BANK",
+            sectorTag = "ALL",
+            title = "Slow-Paying Khata Customer Offers Early Settlement",
+            description = "A regular credit buyer owing ₹14,000 offers to pay ₹12,500 right now in cash if you waive ₹1,500.",
+            choices = listOf(
+                EventChoice("Accept ₹12,500 Instant Cash Settlement", cashDelta = 12_500L, udhaarDelta = -14_000L, logText = "Settled overdue ₹14,000 Udhaar for ₹12,500 instant bank cash."),
+                EventChoice("Demand Full ₹14,000 Next Month", logText = "Held firm for 100% recovery of pending Udhaar.")
+            )
+        ),
+        BusinessEvent(
+            id = "fin_04",
+            category = "FINANCE & BANK",
+            sectorTag = "ALL",
+            title = "National Banking Server Outage During Peak Hours",
+            description = "UPI payments are failing intermittently across banks for 4 hours during peak evening rush.",
+            choices = listOf(
+                EventChoice("Use Offline UPI Lite & Petty Cash Float", profitBoost = 1_500L, ratingDelta = 0.10, logText = "Handled UPI outage smoothly with cash change & UPI Lite!"),
+                EventChoice("Turn Away Digital-Only Customers", profitBoost = -3_200L, ratingDelta = -0.14, logText = "Lost evening sales during bank UPI server downtime.")
+            )
+        ),
+        BusinessEvent(
+            id = "fin_05",
+            category = "FINANCE & BANK",
+            sectorTag = "ALL",
+            minNetWorth = 1_000_000L,
+            title = "Bengaluru Angel Syndicate Offers Growth Capital",
+            description = "An HNI investor group tracking coastal Karnataka brands wants to co-invest in your next branch expansion.",
+            choices = listOf(
+                EventChoice("Host Investor Pitch & Audit (+₹1,50,000 Grant/Co-Invest)", cashDelta = 150_000L, reputationDelta = 8, stressDelta = 5, logText = "Secured ₹1.50 Lakh strategic co-investment boost from Bengaluru angels!"),
+                EventChoice("Remain 100% Bootstrapped Solo Owner", reputationDelta = 3, logText = "Declined outside investors to retain 100% equity control.")
+            )
+        ),
+
+        // --- STAFF, HR & OPERATIONS ---
+        BusinessEvent(
+            id = "hr_01",
+            category = "STAFF & HR",
+            sectorTag = "ALL",
+            title = "Competitor Tries to Poach Your Best Staff Member",
+            description = "A rival shop down the road offered your most experienced worker ₹1,500/week extra to switch tomorrow.",
+            choices = listOf(
+                EventChoice("Match Pay + Give Performance Bonus (₹3,000)", cashDelta = -3_000L, ratingDelta = 0.12, stressDelta = -5, logText = "Retained key employee with loyalty bonus; team morale soared!"),
+                EventChoice("Let Them Leave & Train Replacement", profitBoost = -2_500L, ratingDelta = -0.15, stressDelta = 8, logText = "Lost key staffer to rival; service speed dipped temporarily.")
+            )
+        ),
+        BusinessEvent(
+            id = "hr_02",
+            category = "STAFF & HR",
+            sectorTag = "ALL",
+            title = "Staff Cross-Training & SOP Checklist Workshop",
+            description = "Training your team to handle multiple stations reduces peak-hour bottlenecks and customer wait times.",
+            choices = listOf(
+                EventChoice("Run Sunday Paid Training Workshop (₹2,000)", cashDelta = -2_000L, profitBoost = 5_500L, ratingDelta = 0.16, stressDelta = -6, logText = "Cross-trained staff on peak-hour SOPs; turnaround speed jumped 20%!"),
+                EventChoice("Learn On The Job", logText = "Skipped formal training session.")
+            )
+        ),
+        BusinessEvent(
+            id = "hr_03",
+            category = "STAFF & HR",
+            sectorTag = "ALL",
+            title = "Festive Diwali / Ayudha Puja Bonus Tradition",
+            description = "Ayudha Puja & Diwali are here. Your staff and helpers are hoping for traditional festive sweets and bonus.",
+            choices = listOf(
+                EventChoice("Distribute Festive Bonus & Sweets (₹3,500)", cashDelta = -3_500L, profitBoost = 4_000L, ratingDelta = 0.15, stressDelta = -8, reputationDelta = 4, logText = "Celebrated Ayudha Puja with staff bonus; team worked with extra pride!"),
+                EventChoice("Give Sweets Only (₹600)", cashDelta = -600L, logText = "Distributed festive sweets box to staff.")
+            )
+        ),
+        BusinessEvent(
+            id = "hr_04",
+            category = "STAFF & HR",
+            sectorTag = "ALL",
+            title = "Key Team Member Takes Urgent Family Leave",
+            description = "One of your core operators had to travel home for a family wedding during a busy week.",
+            choices = listOf(
+                EventChoice("Step In Yourself & Hire Temp Helper (₹1,500)", cashDelta = -1_500L, stressDelta = 7, ratingDelta = 0.05, logText = "Covered shift personally with temp helper; zero customer complaints."),
+                EventChoice("Run Short-Staffed", profitBoost = -2_200L, ratingDelta = -0.12, stressDelta = 5, logText = "Longer queues this week while operating short-staffed.")
+            )
+        ),
+
+        // --- EQUIPMENT & INFRASTRUCTURE ---
+        BusinessEvent(
+            id = "inf_01",
+            category = "INFRA & POWER",
+            sectorTag = "ALL",
+            title = "Monsoon Voltage Surge & Equipment Servicing",
+            description = "Coastal thunderstorm fluctuations tripped your main breaker. Servicing now prevents peak-hour breakdown.",
+            choices = listOf(
+                EventChoice("Install Heavy Servo Stabilizer & Service (₹3,500)", cashDelta = -3_500L, profitBoost = 2_000L, ratingDelta = 0.10, logText = "Installed heavy stabilizer and serviced equipment; zero downtime!"),
+                EventChoice("Reset Breaker & Delay Servicing", profitBoost = -4_800L, ratingDelta = -0.20, logText = "Equipment tripped mid-rush, causing lost orders and refunds!")
+            )
+        ),
+        BusinessEvent(
+            id = "inf_02",
+            category = "INFRA & POWER",
+            sectorTag = "ALL",
+            title = "Solar Rooftop / Inverter Backup Upgrade Offer",
+            description = "Frequent afternoon power cuts are forcing noisy generator usage. A lithium inverter setup cuts utility waste.",
+            choices = listOf(
+                EventChoice("Install Commercial Lithium Backup (₹8,500)", cashDelta = -8_500L, profitBoost = 12_500L, ratingDelta = 0.12, logText = "Installed silent commercial power backup; saved diesel & kept AC/lights running!"),
+                EventChoice("Continue With Existing Power Setup", profitBoost = -1_500L, logText = "Endured brief afternoon power interruptions.")
+            )
+        ),
+        BusinessEvent(
+            id = "inf_03",
+            category = "INFRA & POWER",
+            sectorTag = "ALL",
+            title = "Landlord Offers 3-Year Lease Lock-In",
+            description = "Commercial rents in your area are rising. Your landlord offers a fixed-rent 3-year agreement for a small deposit.",
+            choices = listOf(
+                EventChoice("Sign 3-Year Fixed Rent Lock-In (₹5,000)", cashDelta = -5_000L, profitBoost = 9_500L, reputationDelta = 3, logText = "Locked in below-market commercial rent for 3 full years!"),
+                EventChoice("Stay on Month-to-Month Renewal", logText = "Kept flexible month-to-month lease.")
+            )
+        ),
+
+        // --- COMPETITOR & STRATEGY ---
+        BusinessEvent(
+            id = "cmp_01",
+            category = "COMPETITOR WAR",
+            sectorTag = "ALL",
+            title = "New Discount Competitor Opens 200 Meters Away",
+            description = "A flashier rival just opened nearby with 20% inaugural discounts trying to lure your regular buyers.",
+            choices = listOf(
+                EventChoice("Launch Free Add-On & VIP Card for Regulars (₹2,800)", cashDelta = -2_800L, profitBoost = 6_200L, ratingDelta = 0.22, logText = "Defended turf with VIP loyalty perks; 92% of regulars stayed loyal!"),
+                EventChoice("Slash Prices by 15% Across Board", profitBoost = -3_500L, logText = "Entered price war; margins compressed while matching rival discounts.")
+            )
+        ),
+        BusinessEvent(
+            id = "cmp_02",
+            category = "COMPETITOR WAR",
+            sectorTag = "ALL",
+            title = "Distressed Local Rival Offers Clearance Fixtures",
+            description = "A poorly managed shop in the next town is shutting down and selling near-new counters, racks, and appliances at 40% cost.",
+            choices = listOf(
+                EventChoice("Acquire Discounted Commercial Equipment (₹7,500)", cashDelta = -7_500L, profitBoost = 14_000L, logText = "Bought near-new commercial equipment at 60% discount!"),
+                EventChoice("Pass on Used Equipment", logText = "Declined liquidation auction.")
+            )
+        ),
+        BusinessEvent(
+            id = "cmp_03",
+            category = "COMPETITOR WAR",
+            sectorTag = "INDUSTRIAL",
+            minNetWorth = 800_000L,
+            title = "Super-Stockist Exclusive District Distribution Deal",
+            description = "A major Karnataka distributor wants exclusive rights to carry your brand across 45 retail outlets.",
+            choices = listOf(
+                EventChoice("Sign 45-Outlet Distribution Deal (₹35,000)", cashDelta = -35_000L, profitBoost = 68_000L, reputationDelta = 8, logText = "Rolled out brand across 45 district retail outlets via super-stockist!"),
+                EventChoice("Sell Direct Only", profitBoost = 8_000L, logText = "Kept direct distribution control.")
+            )
+        ),
+
+        // --- B2B, EXPORT & SCALE ---
+        BusinessEvent(
+            id = "b2b_01",
+            category = "B2B & EXPORT",
+            sectorTag = "AGRI",
+            minNetWorth = 250_000L,
+            title = "Dubai & Mangaluru Port Spice Export Inquiry",
+            description = "A merchant exporter at New Mangalore Port needs 2 tons of graded pepper and processed cashews.",
+            choices = listOf(
+                EventChoice("Fulfill Export-Grade Lot (₹45,000)", cashDelta = -45_000L, profitBoost = 82_000L, reputationDelta = 9, logText = "Dispatched export-grade spice consignment to New Mangalore Port!"),
+                EventChoice("Supply Domestic Mandi Only", profitBoost = 12_000L, logText = "Sold inventory to domestic wholesale buyers.")
+            )
+        ),
+        BusinessEvent(
+            id = "b2b_02",
+            category = "B2B & EXPORT",
+            sectorTag = "INDUSTRIAL",
+            minNetWorth = 1_500_000L,
+            title = "NH-66 Industrial Corridor Annual Retainer",
+            description = "Three manufacturing plants along NH-66 want a dedicated annual logistics and supply contract.",
+            choices = listOf(
+                EventChoice("Deploy Dedicated Fleet & SLA (₹60,000)", cashDelta = -60_000L, profitBoost = 115_000L, reputationDelta = 8, logText = "Signed multi-factory NH-66 annual retainer contract!"),
+                EventChoice("Bid for Spot Trips Only", profitBoost = 18_000L, logText = "Continued high-flexibility spot cargo trips.")
+            )
+        ),
+        BusinessEvent(
+            id = "b2b_03",
+            category = "B2B & EXPORT",
+            sectorTag = "RETAIL",
+            minNetWorth = 400_000L,
+            title = "Private-Label House Brand Launch Opportunity",
+            description = "Launching your own house-brand staples/apparel line raises gross margins by 12% over third-party brands.",
+            choices = listOf(
+                EventChoice("Launch Signature House Label (₹22,000)", cashDelta = -22_000L, profitBoost = 39_000L, ratingDelta = 0.18, reputationDelta = 6, logText = "Launched signature house-label products with 45%+ gross margins!"),
+                EventChoice("Stock Third-Party Brands Only", logText = "Kept existing third-party product mix.")
+            )
+        ),
+
+        // --- FOUNDER LIFE & REPUTATION ---
+        BusinessEvent(
+            id = "fnd_01",
+            category = "FOUNDER LIFE",
+            sectorTag = "ALL",
+            title = "Udupi District Chamber of Commerce Young Entrepreneur Award",
+            description = "Local business leaders nominated you to speak at the annual MSME Conclave on building profitable hometown ventures.",
+            choices = listOf(
+                EventChoice("Deliver Keynote & Network (₹2,000)", cashDelta = -2_000L, profitBoost = 7_500L, reputationDelta = 10, stressDelta = -4, logText = "Honored at District MSME Conclave; gained high-value B2B contacts!"),
+                EventChoice("Send Thank-You Note & Stay at Operations", reputationDelta = 3, logText = "Stayed focused on shop-floor execution.")
+            )
+        ),
+        BusinessEvent(
+            id = "fnd_02",
+            category = "FOUNDER LIFE",
+            sectorTag = "ALL",
+            title = "Sponsor Local Floodlight Tennis-Ball Cricket Tournament",
+            description = "Your hometown youth club is organizing a night floodlight cricket cup and wants your company as Title Sponsor.",
+            choices = listOf(
+                EventChoice("Become Title Sponsor with Banner & Stalls (₹4,000)", cashDelta = -4_000L, profitBoost = 9_800L, ratingDelta = 0.20, reputationDelta = 8, stressDelta = -6, logText = "Sponsored local floodlight cricket cup; brand became a household name!"),
+                EventChoice("Donate Trophy Only (₹1,000)", cashDelta = -1_000L, reputationDelta = 3, logText = "Sponsored Best Bowler & Winner trophies for local tournament.")
+            )
+        ),
+        BusinessEvent(
+            id = "fnd_03",
+            category = "FOUNDER LIFE",
+            sectorTag = "ALL",
+            title = "Late-Night Accounting & Founder Burnout Warning",
+            description = "You've been personally checking every bill at midnight. Taking a short coastal reset can sharpen your decision-making.",
+            choices = listOf(
+                EventChoice("Delegate Closing & Take Coastal Sunset Break (₹1,500)", cashDelta = -1_500L, stressDelta = -18, reputationDelta = 2, logText = "Recharged along the coast; returned with crystal-clear focus!"),
+                EventChoice("Push Through With Extra Coffee", profitBoost = 1_500L, stressDelta = 10, logText = "Grinded late nights; squeezed minor extra output at the cost of fatigue.")
+            )
+        ),
+        BusinessEvent(
+            id = "fnd_04",
+            category = "FOUNDER LIFE",
+            sectorTag = "ALL",
+            title = "Senior Mentor Shares Working Capital Formula",
+            description = "A veteran Mangaluru industrialist shares a proven inventory-turnover & credit-control checklist over filter coffee.",
+            choices = listOf(
+                EventChoice("Implement Lean Inventory Checklist Immediately", profitBoost = 6_000L, stressDelta = -5, reputationDelta = 4, logText = "Applied veteran industrialist's working-capital formula; freed up trapped cash!"),
+                EventChoice("File Notes for Later", profitBoost = 1_500L, logText = "Saved mentor's advice for future expansion.")
             )
         )
     )
+
+    fun pickContextualEvent(
+        ownedBizIds: List<String>,
+        netWorth: Long,
+        recentTitles: List<String>
+    ): BusinessEvent {
+        val allowedTags = mutableSetOf("ALL", "FOUNDER LIFE")
+        if (ownedBizIds.any { it == "tiffin_cart" || it == "cloud_kitchen" }) allowedTags.add("FOOD")
+        if (ownedBizIds.any { it == "kirana_store" || it == "apparel_showroom" }) allowedTags.add("RETAIL")
+        if (ownedBizIds.any { it == "digital_hub" }) allowedTags.add("TECH")
+        if (ownedBizIds.any { it == "areca_spice_unit" }) allowedTags.add("AGRI")
+        if (ownedBizIds.any { it == "logistics_fleet" || it == "fmcg_factory" }) allowedTags.add("INDUSTRIAL")
+
+        val eligible = events.filter { evt ->
+            evt.minNetWorth <= netWorth && (evt.sectorTag in allowedTags)
+        }
+        val fresh = eligible.filterNot { it.title in recentTitles }
+        val pool = fresh.ifEmpty { eligible.ifEmpty { events } }
+        return pool.random()
+    }
 }
