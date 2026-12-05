@@ -129,6 +129,77 @@ object GameCatalog {
 
 
 
+
+    val franchiseDeals: List<FranchisePartnerDeal> = listOf(
+        FranchisePartnerDeal(
+            id = "fr_udupi_tiffin",
+            partnerCity = "Manipal & Kundapura",
+            title = "Udupi Tiffin Express Franchise",
+            requiredBizId = "tiffin_cart",
+            upfrontFee = 28_000L,
+            dailyRoyalty = 650L,
+            minReputation = 52
+        ),
+        FranchisePartnerDeal(
+            id = "fr_coastal_kirana",
+            partnerCity = "Brahmavara & Karkala",
+            title = "Bharat Kirana Mini-Mart Franchise",
+            requiredBizId = "kirana_store",
+            upfrontFee = 65_000L,
+            dailyRoyalty = 1_350L,
+            minReputation = 58
+        ),
+        FranchisePartnerDeal(
+            id = "fr_metro_kitchen",
+            partnerCity = "Bengaluru & Mysuru",
+            title = "Quick-Bite Kitchen Partner Model",
+            requiredBizId = "cloud_kitchen",
+            upfrontFee = 140_000L,
+            dailyRoyalty = 2_800L,
+            minReputation = 65
+        )
+    )
+
+    val warehouseTiers: List<WarehouseBufferTier> = listOf(
+        WarehouseBufferTier(
+            id = "wh_local_godown",
+            name = "Taluk Dry Godown & Racks",
+            capacityTag = "-4% Raw Cost",
+            setupCost = 32_000L,
+            weeklyHoldCost = 950L,
+            cogsDiscountPct = 4,
+            description = "Keeps extra dry stock & packaging safe so sudden price spikes hurt less."
+        ),
+        WarehouseBufferTier(
+            id = "wh_regional_hub",
+            name = "Regional Cold & Bulk Depot",
+            capacityTag = "-7% Raw Cost",
+            setupCost = 115_000L,
+            weeklyHoldCost = 2_600L,
+            cogsDiscountPct = 7,
+            description = "Centralized bulk storage with temperature control across coastal/state routes."
+        )
+    )
+
+    val staffWelfarePrograms: List<StaffWelfareProgram> = listOf(
+        StaffWelfareProgram(
+            id = "welf_meals_commute",
+            name = "Free Staff Meals & Bus Pass",
+            weeklyCost = 1_800L,
+            capacityGain = 14,
+            stressDropWeekly = 4,
+            description = "Keeps staff punctual, energetic, and loyal while cutting weekly founder stress."
+        ),
+        StaffWelfareProgram(
+            id = "welf_health_bonus",
+            name = "Medical Cover & Monthly Target Bonus",
+            weeklyCost = 3_400L,
+            capacityGain = 24,
+            stressDropWeekly = 7,
+            description = "Boosts daily order throughput and sharpens team accountability."
+        )
+    )
+
     val govtSchemeGrants: List<GovtSchemeGrant> = listOf(
         GovtSchemeGrant(
             id = "gr_udyam_digital",
