@@ -787,6 +787,124 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser("Collected ${BusinessEngine.formatINR(recovered)} in cash/UPI!")
     }
 
+
+    fun runAuditCheck(isDeepCaAudit: Boolean) {
+        if (state.totalDays - state.lastAuditDay < 2L) {
+            notifyUser("Wait at least 2 game days between audit reviews.")
+            return
+        }
+        val fee = if (isDeepCaAudit) 4_500L else 1_500L
+        if (state.cash < fee) {
+            notifyUser("Need ${BusinessEngine.formatINR(fee)} cash to run this audit.")
+            return
+        }
+        val readiness = BusinessEngine.getAuditReadinessScore(state)
+        val passChance = (readiness / 100.0).coerceIn(0.25, 0.94)
+        val passed = kotlin.random.Random.nextDouble() < passChance
+
+        var nextCash = state.cash - fee
+        var txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "AUDIT FEE",
+            if (isDeepCaAudit) "Chartered Accountant (CA) Audit" else "Internal Books & GST Check",
+            if (isDeepCaAudit) "Full GST, stock & khata verification" else "Quick internal ledger check",
+            -fee, nextCash
+        )
+
+        var nextUdhaar = state.udhaarReceivable
+        var cibilDelta = 0
+        var repDelta = 0
+        val title: String
+        val summary: String
+
+        if (passed) {
+            if (isDeepCaAudit) {
+                val itcRefund = 6_500L
+                nextCash += itcRefund
+                txns = BusinessEngine.recordCashTxn(
+                    txns, state.totalDays, "GST ITC REFUND",
+                    "CA Audit Unblocked GST Credit", "Recovered input tax & clean filing bonus",
+                    itcRefund, nextCash
+                )
+                cibilDelta = 7
+                repDelta = 5
+                title = "Clean CA Audit — ITC Refund & +7 CIBIL"
+                summary = "Zero discrepancies found. Recovered +₹6,500 GST credit, boosted CIBIL +7, and raised reputation +5."
+            } else {
+                val recovered = kotlin.math.min(nextUdhaar, (nextUdhaar * 0.15).toLong())
+                if (recovered > 0L) {
+                    nextUdhaar -= recovered
+                    nextCash += recovered
+                    txns = BusinessEngine.recordCashTxn(
+                        txns, state.totalDays, "KHATA AUDIT",
+                        "Audit Cleared Overdue Khata", "Collected ${BusinessEngine.formatINR(recovered)} overdue customer credit",
+                        recovered, nextCash
+                    )
+                }
+                cibilDelta = 4
+                repDelta = 2
+                title = "Internal Check Passed — Books Clean (+4 CIBIL)"
+                summary = if (recovered > 0L) {
+                    "Books matched cleanly and recovered ${BusinessEngine.formatINR(recovered)} pending Udhaar (+4 CIBIL)."
+                } else {
+                    "All daily cash, stock, and GST entries matched cleanly (+4 CIBIL)."
+                }
+            }
+        } else {
+            val penalty = if (isDeepCaAudit) 9_000L else 4_500L
+            nextCash -= penalty
+            txns = BusinessEngine.recordCashTxn(
+                txns, state.totalDays, "AUDIT NOTICE",
+                if (isDeepCaAudit) "CA Audit Mismatch Adjustment" else "Ledger & Billing Gap Fine",
+                "Corrected unrecorded cash/stock gap & compliance notice",
+                -penalty, nextCash
+            )
+            cibilDelta = if (isDeepCaAudit) -6 else -4
+            repDelta = -3
+            title = "Audit Discrepancy Found (${BusinessEngine.formatINR(penalty)} Cost)"
+            summary = "Found mismatch in stock/Udhaar/GST records. Paid ${BusinessEngine.formatINR(penalty)} adjustment; hire an Accountant or get licenses to raise readiness."
+        }
+
+        val nextCibil = (state.cibilScore + cibilDelta).coerceIn(300, 900)
+        val record = AuditRecord(
+            id = "aud_${state.totalDays}_${state.auditHistory.size}",
+            dayNumber = state.totalDays,
+            auditType = if (isDeepCaAudit) "CA & GST AUDIT" else "INTERNAL AUDIT",
+            outcomeTitle = title,
+            findingsSummary = summary,
+            cashImpact = (nextCash - state.cash),
+            cibilImpact = cibilDelta,
+            complianceImpact = repDelta,
+            passed = passed
+        )
+
+        val logs = listOf(
+            LedgerLog(
+                if (passed) LogType.GOOD else LogType.WARN,
+                "Audit [Day ${state.totalDays}]: $title — $summary"
+            )
+        ) + state.logs
+
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    udhaarReceivable = nextUdhaar,
+                    cibilScore = nextCibil,
+                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    lastAuditDay = state.totalDays,
+                    auditHistory = (listOf(record) + state.auditHistory).take(25),
+                    cashTransactions = txns,
+                    founder = state.founder.copy(
+                        reputation = (state.founder.reputation + repDelta).coerceIn(0, 100)
+                    ),
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser(title)
+    }
+
     fun settleSupplierPayables() {
         if (state.supplierPayable <= 0L) {
             notifyUser("No pending wholesaler bills to settle!")
