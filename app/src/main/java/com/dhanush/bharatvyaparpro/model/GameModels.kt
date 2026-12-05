@@ -174,6 +174,72 @@ data class TimeJumpReport(
 )
 
 @Serializable
+data class SupplyContractTemplate(
+    val id: String,
+    val clientName: String,
+    val title: String,
+    val requiredBizId: String,
+    val minRating: Double,
+    val minCompliance: Int,
+    val durationDays: Int,
+    val dailyPayout: Long,
+    val upfrontDeposit: Long,
+    val completionBonus: Long,
+    val reputationReward: Int
+)
+
+@Serializable
+data class ActiveContract(
+    val templateId: String,
+    val clientName: String,
+    val title: String,
+    val requiredBizId: String,
+    val daysRemaining: Int,
+    val totalDays: Int,
+    val dailyPayout: Long,
+    val completionBonus: Long,
+    val reputationReward: Int
+)
+
+@Serializable
+data class TreasuryStockTemplate(
+    val symbol: String,
+    val name: String,
+    val sector: String,
+    val basePrice: Double,
+    val volatility: Double,
+    val weeklyDividendYield: Double
+)
+
+@Serializable
+data class TreasuryHolding(
+    val symbol: String,
+    val shares: Int,
+    val avgBuyPrice: Double
+)
+
+@Serializable
+data class IpoState(
+    val isListed: Boolean = false,
+    val exchangeTier: String = "Unlisted Private",
+    val tickerSymbol: String = "",
+    val sharePrice: Double = 100.0,
+    val previousSharePrice: Double = 100.0,
+    val totalShares: Long = 100_000L,
+    val promoterOwnershipPct: Double = 100.0,
+    val totalDividendsPaid: Long = 0L
+)
+
+@Serializable
+data class VyaparAchievement(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val cashReward: Long,
+    val reputationReward: Int
+)
+
+@Serializable
 data class GameState(
     val playerName: String = "Dhanush",
     val cityName: String = "Brahmavara, Karnataka",
@@ -198,5 +264,13 @@ data class GameState(
     val activeEvent: BusinessEvent? = null,
     val recentEventTitles: List<String> = emptyList(),
     val lastTimeJumpReport: TimeJumpReport? = null,
+    val activeContracts: List<ActiveContract> = emptyList(),
+    val ipoState: IpoState = IpoState(),
+    val treasuryPrices: Map<String, Double> = emptyMap(),
+    val treasuryHoldings: List<TreasuryHolding> = emptyList(),
+    val unlockedAchievements: List<String> = emptyList(),
+    val latestUnlockedAchievement: VyaparAchievement? = null,
+    val netWorthHistory: List<Long> = emptyList(),
+    val dailyProfitHistory: List<Long> = emptyList(),
     val logs: List<LedgerLog> = emptyList()
 )
