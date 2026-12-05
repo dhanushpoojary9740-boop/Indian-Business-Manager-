@@ -158,7 +158,7 @@ object BusinessEngine {
             val city = GameCatalog.expansionCities.firstOrNull { it.id == cityId }
             if (city != null) bonusPct += city.demandBonusPct
         }
-        return 1.0 + (bonusPct / 100.0)
+        return 1.0 + ((bonusPct + getWorldZoneDemandBonusPct(state)) / 100.0)
     }
 
     fun getCityAssetValue(state: GameState): Long {
@@ -186,7 +186,7 @@ object BusinessEngine {
 
     fun calculateBalanceSheet(state: GameState): BalanceSheetSnapshot {
         val fixedNet = getFixedAssetsNetValue(state)
-        val hubsAndStocks = getCityAssetValue(state) + getTreasuryPortfolioValue(state) + getFixedDepositTotalValue(state) + state.founder.personalAssetsValue
+        val hubsAndStocks = getCityAssetValue(state) + getWorldZoneAssetValue(state) + getTreasuryPortfolioValue(state) + getFixedDepositTotalValue(state) + state.founder.personalAssetsValue
         val totalAssets = state.cash + state.udhaarReceivable + state.inventoryValue + fixedNet + hubsAndStocks
         val totalLiabilities = state.totalDebt + state.supplierPayable + getTotalSupplierCreditOwed(state)
         val ownerEquity = totalAssets - totalLiabilities
@@ -305,6 +305,66 @@ object BusinessEngine {
     }
 
 
+
+
+    fun getWorldZoneDemandBonusPct(state: GameState): Int {
+        return state.unlockedWorldZoneIds.sumOf { zId ->
+            GameCatalog.worldZones.firstOrNull { it.id == zId }?.demandBonusPct ?: 0
+        }
+    }
+
+    fun getWorldZoneDailyPayout(state: GameState): Long {
+        return state.unlockedWorldZoneIds.sumOf { zId ->
+            GameCatalog.worldZones.firstOrNull { it.id == zId }?.dailyGlobalPayout ?: 0L
+        }
+    }
+
+    fun getWorldZoneAssetValue(state: GameState): Long {
+        return state.unlockedWorldZoneIds.sumOf { zId ->
+            GameCatalog.worldZones.firstOrNull { it.id == zId }?.unlockCost ?: 0L
+        }
+    }
+
+    data class WorldEmpireStanding(
+        val worldRank: Int,
+        val rankTitle: String,
+        val globalSharePct: Double,
+        val progressToWorldNo1: Float,
+        val nextMilestoneText: String,
+        val isWorldNo1: Boolean
+    )
+
+    fun getWorldEmpireStanding(state: GameState): WorldEmpireStanding {
+        val nw = getNetWorth(state).coerceAtLeast(0L)
+        val zones = state.unlockedWorldZoneIds.size
+        val scorePoints = (nw / 2_000_000L) + (zones * 18L) + (state.unlockedCities.size * 4L)
+        val rank = max(1, (100L - scorePoints).toInt())
+        val isNo1 = rank == 1 && nw >= 25_000_000L && zones >= 2
+        val effectiveRank = if (isNo1) 1 else max(2, rank)
+        val sharePct = ((nw.toDouble() / 100_000_000.0) * 100.0).coerceIn(0.01, 48.5)
+        val progress = ((nw.toFloat() / 60_000_000f) * 0.65f + (zones.toFloat() / 4f) * 0.35f).coerceIn(0.02f, 1f)
+        val rTitle = when {
+            isNo1 -> "World No. 1 Business Mogul"
+            effectiveRank <= 5 -> "Top 5 Global Tycoon"
+            effectiveRank <= 20 -> "Global Empire Leader"
+            effectiveRank <= 50 -> "International Challenger"
+            else -> "Rising Local Entrepreneur"
+        }
+        val nextTip = when {
+            isNo1 -> "You are ranked #1 in the world! Keep expanding hubs and protecting cash flow."
+            nw < 25_000_000L -> "Grow Net Worth to ₹2.50 Cr+ and unlock Global Hubs to climb into World #1."
+            zones < 2 -> "Unlock at least 2 Global Trade Hubs in the World Empire tab to reach World #1."
+            else -> "One final push in Net Worth & Global Hubs will crown you World No. 1!"
+        }
+        return WorldEmpireStanding(
+            worldRank = if (isNo1) 1 else effectiveRank,
+            rankTitle = rTitle,
+            globalSharePct = sharePct,
+            progressToWorldNo1 = if (isNo1) 1f else progress,
+            nextMilestoneText = nextTip,
+            isWorldNo1 = isNo1
+        )
+    }
 
     fun getFranchiseDailyRoyalty(state: GameState): Long {
         return state.activeFranchiseIds.sumOf { fId ->
@@ -1213,6 +1273,23 @@ object BusinessEngine {
                 }
             }
 
+
+
+            // Global Empire Hubs Daily Payout
+            val worldZoneToday = getWorldZoneDailyPayout(working)
+            if (worldZoneToday > 0L) {
+                curCash += worldZoneToday
+                dayRevenue += worldZoneToday
+                dayProfit += worldZoneToday
+                if (safeDays == 1 || step == safeDays) {
+                    txns = recordCashTxn(
+                        txns, dayNum, "GLOBAL EMPIRE",
+                        "International Hub Income",
+                        "Daily revenue across ${working.unlockedWorldZoneIds.size} world hub(s)",
+                        worldZoneToday, curCash
+                    )
+                }
+            }
 
             // Franchise Partner Daily Royalties
             val franchiseRoyaltyToday = getFranchiseDailyRoyalty(working)
