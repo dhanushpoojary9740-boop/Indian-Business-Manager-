@@ -1,1 +1,406 @@
+package com.dhanush.bharatvyaparpro.viewmodel
 
+import android.app.Application
+import android.content.Context
+import android.util.Base64
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import com.dhanush.bharatvyaparpro.data.GameCatalog
+import com.dhanush.bharatvyaparpro.engine.BusinessEngine
+import com.dhanush.bharatvyaparpro.model.*
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToLong
+
+class GameViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val prefs = application.getSharedPreferences("bharat_vyapar_pro_prefs", Context.MODE_PRIVATE)
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    var isGameStarted by mutableStateOf(false)
+        private set
+
+    var hasExistingSave by mutableStateOf(false)
+        private set
+
+    var state by mutableStateOf(GameState())
+        private set
+
+    var toastMessage by mutableStateOf<String?>(null)
+        private set
+
+    init {
+        hasExistingSave = prefs.contains("saved_state_json")
+    }
+
+    fun clearToast() {
+        toastMessage = null
+    }
+
+    private fun notifyUser(msg: String) {
+        toastMessage = msg
+    }
+
+    private fun persist(newState: GameState) {
+        state = newState
+        val serialized = json.encodeToString(newState)
+        prefs.edit().putString("saved_state_json", serialized).apply()
+        hasExistingSave = true
+    }
+
+    fun startNewCampaign(
+        playerName: String,
+        cityName: String,
+        companyName: String,
+        startCash: Long,
+        startDebt: Long,
+        starterBizId: String
+    ) {
+        val tpl = BusinessEngine.getTemplate(starterBizId)
+        if (startCash < tpl.setupCost) {
+            notifyUser("Need ${BusinessEngine.formatINR(tpl.setupCost)} capital for ${tpl.name}!")
+            return
+        }
+        val created = BusinessEngine.createNewGame(
+            playerName = playerName,
+            cityName = cityName,
+            companyName = companyName,
+            startCash = startCash,
+            startDebt = startDebt,
+            starterBizId = starterBizId
+        )
+        persist(created)
+        isGameStarted = true
+    }
+
+    fun continueSavedCampaign() {
+        val raw = prefs.getString("saved_state_json", null) ?: return
+        runCatching {
+            val loaded = json.decodeFromString<GameState>(raw)
+            state = BusinessEngine.recalculatePreview(loaded)
+            isGameStarted = true
+            notifyUser("Saved empire loaded!")
+        }.onFailure {
+            notifyUser("Could not load saved game.")
+        }
+    }
+
+    fun advanceWeek() {
+        if (state.activeEvent != null) {
+            notifyUser("Resolve the active business decision card first!")
+            return
+        }
+        val next = BusinessEngine.advanceWeek(state)
+        persist(next)
+        val totalProfit = next.ownedBusinesses.sumOf { it.lastPnL?.netProfit ?: 0L }
+        notifyUser("Week ${next.week} complete! Weekly Profit: ${BusinessEngine.formatINR(totalProfit)}")
+    }
+
+    fun resolveEvent(choiceIndex: Int) {
+        val evt = state.activeEvent ?: return
+        val choice = evt.choices.getOrNull(choiceIndex) ?: return
+
+        val updatedBusinesses = state.ownedBusinesses.map { biz ->
+            if (biz.id == state.selectedBizId) {
+                biz.copy(rating = (biz.rating + choice.ratingDelta).coerceIn(2.50, 5.00))
+            } else biz
+        }
+        val logs = listOf(LedgerLog(LogType.GOOD, "Decision: ${choice.logText}")) + state.logs
+        val next = state.copy(
+            cash = state.cash + choice.cashDelta + choice.profitBoost,
+            udhaarReceivable = state.udhaarReceivable + choice.udhaarDelta,
+            ownedBusinesses = updatedBusinesses,
+            activeEvent = null,
+            logs = logs.take(45)
+        )
+        persist(BusinessEngine.recalculatePreview(next))
+    }
+
+    fun selectActiveBusiness(bizId: String) {
+        persist(state.copy(selectedBizId = bizId))
+    }
+
+    fun updateBusinessControls(
+        priceMult: Float? = null,
+        qualityMult: Float? = null,
+        marketing: Long? = null,
+        udhaarPct: Int? = null
+    ) {
+        val updated = state.ownedBusinesses.map { biz ->
+            if (biz.id == state.selectedBizId) {
+                biz.copy(
+                    priceMultiplier = priceMult ?: biz.priceMultiplier,
+                    qualityMultiplier = qualityMult ?: biz.qualityMultiplier,
+                    weeklyMarketing = marketing ?: biz.weeklyMarketing,
+                    udhaarPercent = udhaarPct ?: biz.udhaarPercent
+                )
+            } else biz
+        }
+        persist(BusinessEngine.recalculatePreview(state.copy(ownedBusinesses = updated)))
+    }
+
+    fun collectUdhaarManually() {
+        if (state.udhaarReceivable <= 0L) {
+            notifyUser("No pending customer Udhaar to collect.")
+            return
+        }
+        val recovered = min(state.udhaarReceivable, max(500L, (state.udhaarReceivable * 0.45).roundToLong()))
+        val logs = listOf(LedgerLog(LogType.GOOD, "Collected ${BusinessEngine.formatINR(recovered)} pending Udhaar into bank cash.")) + state.logs
+        persist(
+            state.copy(
+                cash = state.cash + recovered,
+                udhaarReceivable = state.udhaarReceivable - recovered,
+                founder = state.founder.copy(stress = min(100, state.founder.stress + 3)),
+                logs = logs.take(45)
+            )
+        )
+        notifyUser("Collected ${BusinessEngine.formatINR(recovered)} in cash/UPI!")
+    }
+
+    fun upgradeBusinessCapacity() {
+        val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
+        val tpl = BusinessEngine.getTemplate(biz.id)
+        val cost = (tpl.setupCost * 0.65 * biz.level).roundToLong()
+        if (state.cash < cost) {
+            notifyUser("Need ${BusinessEngine.formatINR(cost)} cash to upgrade.")
+            return
+        }
+        val updated = state.ownedBusinesses.map {
+            if (it.id == biz.id) it.copy(level = it.level + 1) else it
+        }
+        val logs = listOf(LedgerLog(LogType.GOOD, "Upgraded ${tpl.name} to Level ${biz.level + 1} for ${BusinessEngine.formatINR(cost)}.")) + state.logs
+        persist(BusinessEngine.recalculatePreview(state.copy(cash = state.cash - cost, ownedBusinesses = updated, logs = logs.take(45))))
+        notifyUser("Upgraded to Level ${biz.level + 1}!")
+    }
+
+    fun buyBulkInventory() {
+        val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
+        if (biz.bulkStockDiscountWeeks > 0) {
+            notifyUser("Bulk stock discount already active!")
+            return
+        }
+        val tpl = BusinessEngine.getTemplate(biz.id)
+        val cost = tpl.baseUnitCost.toLong() * tpl.baseDailyCustomers.toLong() * 14L
+        if (state.cash < cost) {
+            notifyUser("Need ${BusinessEngine.formatINR(cost)} cash for 3-week bulk stock.")
+            return
+        }
+        val updated = state.ownedBusinesses.map {
+            if (it.id == biz.id) it.copy(bulkStockDiscountWeeks = 3) else it
+        }
+        val logs = listOf(LedgerLog(LogType.GOOD, "Bought bulk inventory for ${tpl.name} (${BusinessEngine.formatINR(cost)}) — 10% lower COGS for 3 weeks!")) + state.logs
+        persist(BusinessEngine.recalculatePreview(state.copy(cash = state.cash - cost, ownedBusinesses = updated, logs = logs.take(45))))
+        notifyUser("10% COGS bulk discount active for 3 weeks!")
+    }
+
+    fun launchNewBusiness(bizId: String) {
+        if (state.ownedBusinesses.any { it.id == bizId }) {
+            notifyUser("You already own this venture!")
+            return
+        }
+        val tpl = BusinessEngine.getTemplate(bizId)
+        if (state.cash < tpl.setupCost) {
+            notifyUser("Need ${BusinessEngine.formatINR(tpl.setupCost)} cash to launch.")
+            return
+        }
+        val newBiz = OwnedBusiness(
+            id = tpl.id,
+            udhaarPercent = tpl.defaultUdhaarPct
+        )
+        val logs = listOf(LedgerLog(LogType.GOOD, "Expanded Empire! Launched ${tpl.name} for ${BusinessEngine.formatINR(tpl.setupCost)}.")) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = state.cash - tpl.setupCost,
+                    selectedBizId = tpl.id,
+                    ownedBusinesses = state.ownedBusinesses + newBiz,
+                    logs = logs.take(45)
+                )
+            )
+        )
+        notifyUser("Launched ${tpl.name}!")
+    }
+
+    fun hireStaff(roleId: String) {
+        val role = GameCatalog.staffRoles.firstOrNull { it.id == roleId } ?: return
+        if (state.cash < role.weeklyWage * 2) {
+            notifyUser("Keep at least 2 weeks salary (${BusinessEngine.formatINR(role.weeklyWage * 2)}) in bank.")
+            return
+        }
+        val current = state.staffCounts[roleId] ?: 0
+        val nextMap = state.staffCounts + (roleId to (current + 1))
+        val logs = listOf(LedgerLog(LogType.GOOD, "Hired ${role.title} (${BusinessEngine.formatINR(role.weeklyWage)}/wk).")) + state.logs
+        persist(BusinessEngine.recalculatePreview(state.copy(staffCounts = nextMap, logs = logs.take(45))))
+        notifyUser("Hired ${role.title}!")
+    }
+
+    fun releaseStaff(roleId: String) {
+        val current = state.staffCounts[roleId] ?: 0
+        if (current <= 0) return
+        val nextMap = state.staffCounts + (roleId to (current - 1))
+        persist(BusinessEngine.recalculatePreview(state.copy(staffCounts = nextMap)))
+        notifyUser("Staff member released.")
+    }
+
+    fun obtainLicense(licId: String) {
+        if (state.licenses.contains(licId)) return
+        val lic = GameCatalog.licenses.firstOrNull { it.id == licId } ?: return
+        if (state.cash < lic.cost) {
+            notifyUser("Need ${BusinessEngine.formatINR(lic.cost)} cash.")
+            return
+        }
+        val logs = listOf(LedgerLog(LogType.GOOD, "Registered ${lic.name} (${BusinessEngine.formatINR(lic.cost)}).")) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = state.cash - lic.cost,
+                    licenses = state.licenses + licId,
+                    founder = state.founder.copy(reputation = min(100, state.founder.reputation + 6)),
+                    logs = logs.take(45)
+                )
+            )
+        )
+        notifyUser("${lic.name} approved!")
+    }
+
+    fun takeLoan(amount: Long) {
+        val maxLimit = max(50_000L, (BusinessEngine.getNetWorth(state) * 1.4).roundToLong())
+        if (state.totalDebt + amount > maxLimit) {
+            notifyUser("Bank credit limit is ${BusinessEngine.formatINR(maxLimit)} based on Net Worth.")
+            return
+        }
+        val logs = listOf(LedgerLog(LogType.WARN, "Disbursed bank loan of ${BusinessEngine.formatINR(amount)} @ 11% p.a.")) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = state.cash + amount,
+                    totalDebt = state.totalDebt + amount,
+                    logs = logs.take(45)
+                )
+            )
+        )
+        notifyUser("Credited ${BusinessEngine.formatINR(amount)} loan to bank!")
+    }
+
+    fun repayLoan(amount: Long) {
+        val pay = minOf(amount, state.totalDebt, max(0L, state.cash))
+        if (pay <= 0L) {
+            notifyUser("Insufficient cash or no active loan.")
+            return
+        }
+        val logs = listOf(LedgerLog(LogType.GOOD, "Repaid ${BusinessEngine.formatINR(pay)} toward loan principal.")) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = state.cash - pay,
+                    totalDebt = state.totalDebt - pay,
+                    logs = logs.take(45)
+                )
+            )
+        )
+        notifyUser("Repaid ${BusinessEngine.formatINR(pay)}!")
+    }
+
+    fun acquireRival(index: Int) {
+        val rival = state.rivals.getOrNull(index) ?: return
+        if (rival.acquired) return
+        val buyout = (rival.netWorth * 1.25).roundToLong()
+        if (state.cash < buyout) {
+            notifyUser("Need ${BusinessEngine.formatINR(buyout)} liquid cash for buyout.")
+            return
+        }
+        val updatedRivals = state.rivals.mapIndexed { i, r -> if (i == index) r.copy(acquired = true) else r }
+        val logs = listOf(LedgerLog(LogType.GOOD, "ACQUISITION: Bought out ${rival.name} for ${BusinessEngine.formatINR(buyout)}!")) + state.logs
+        persist(
+            state.copy(
+                cash = state.cash - buyout,
+                rivals = updatedRivals,
+                founder = state.founder.copy(
+                    personalAssetsValue = state.founder.personalAssetsValue + rival.netWorth,
+                    reputation = min(100, state.founder.reputation + 10)
+                ),
+                logs = logs.take(45)
+            )
+        )
+        notifyUser("Acquired ${rival.name}!")
+    }
+
+    fun founderAction(action: String) {
+        when (action) {
+            "rest" -> {
+                if (state.cash < 3_000L) {
+                    notifyUser("Need ₹3,000 for a weekend break.")
+                    return
+                }
+                persist(
+                    state.copy(
+                        cash = state.cash - 3_000L,
+                        founder = state.founder.copy(
+                            stress = max(0, state.founder.stress - 25),
+                            health = min(100, state.founder.health + 10)
+                        )
+                    )
+                )
+                notifyUser("Stress -25, Health +10!")
+            }
+            "gold" -> {
+                if (state.cash < 25_000L) {
+                    notifyUser("Need ₹25,000 cash.")
+                    return
+                }
+                persist(
+                    state.copy(
+                        cash = state.cash - 25_000L,
+                        founder = state.founder.copy(
+                            personalAssetsValue = state.founder.personalAssetsValue + 25_000L,
+                            assetsOwned = state.founder.assetsOwned + "Sovereign Gold / Index Fund (₹25k)"
+                        )
+                    )
+                )
+                notifyUser("Invested ₹25,000 into personal wealth!")
+            }
+            "plot" -> {
+                if (state.cash < 500_000L) {
+                    notifyUser("Need ₹5,00,000 cash.")
+                    return
+                }
+                persist(
+                    state.copy(
+                        cash = state.cash - 500_000L,
+                        founder = state.founder.copy(
+                            personalAssetsValue = state.founder.personalAssetsValue + 520_000L,
+                            assetsOwned = state.founder.assetsOwned + "Commercial Plot in ${state.cityName}"
+                        )
+                    )
+                )
+                notifyUser("Purchased commercial plot in ${state.cityName}!")
+            }
+        }
+    }
+
+    fun exportSaveCode(): String {
+        val raw = json.encodeToString(state)
+        return Base64.encodeToString(raw.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+    }
+
+    fun importSaveCode(code: String) {
+        runCatching {
+            val decoded = String(Base64.decode(code.trim(), Base64.DEFAULT), Charsets.UTF_8)
+            val parsed = json.decodeFromString<GameState>(decoded)
+            persist(BusinessEngine.recalculatePreview(parsed))
+            notifyUser("Save code imported!")
+        }.onFailure {
+            notifyUser("Invalid save code!")
+        }
+    }
+
+    fun resetToSetup() {
+        prefs.edit().remove("saved_state_json").apply()
+        hasExistingSave = false
+        isGameStarted = false
+    }
+}
