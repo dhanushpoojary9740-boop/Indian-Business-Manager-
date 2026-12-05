@@ -361,6 +361,39 @@ data class AdvisorRecommendation(
     val actionHint: String
 )
 
+
+@Serializable
+data class SupplierCreditOffer(
+    val id: String,
+    val supplierName: String,
+    val sectorHint: String,
+    val creditAmount: Long,
+    val dueInDays: Int,
+    val discountIfPaidEarlyPct: Int,
+    val penaltyLatePct: Int
+)
+
+@Serializable
+data class ActiveSupplierCredit(
+    val id: String,
+    val supplierName: String,
+    val principalOwed: Long,
+    val daysRemaining: Int,
+    val totalDays: Int,
+    val earlyDiscountPct: Int,
+    val latePenaltyPct: Int
+)
+
+@Serializable
+data class InsurancePolicy(
+    val id: String,
+    val name: String,
+    val monthlyPremium: Long,
+    val coverageTag: String,
+    val maxClaimPayout: Long,
+    val description: String
+)
+
 @Serializable
 data class GameState(
     val playerName: String = "Dhanush",
@@ -405,6 +438,8 @@ data class GameState(
     val cashTransactions: List<CashTransactionEntry> = emptyList(),
     val auditHistory: List<AuditRecord> = emptyList(),
     val fixedDeposits: List<FixedDepositAccount> = emptyList(),
+    val activeSupplierCredits: List<ActiveSupplierCredit> = emptyList(),
+    val activeInsuranceIds: List<String> = emptyList(),
     val lastAuditDay: Long = 0L,
     val logs: List<LedgerLog> = emptyList()
 )
