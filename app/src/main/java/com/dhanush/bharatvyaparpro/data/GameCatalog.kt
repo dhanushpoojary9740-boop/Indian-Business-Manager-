@@ -1290,7 +1290,7 @@ object GameCatalog {
                 "HIGH_STRESS" -> "Triggered by High Founder Stress"
                 "HIGH_DEBT" -> "Triggered by Active Bank Debt"
                 "HIGH_CIBIL" -> "Triggered by 780+ CIBIL Prime Score"
-                "LOW_STOCK_RUNWAY" -> "Triggered by Thin Stock Runway",
+                "LOW_STOCK_RUNWAY" -> "Triggered by Thin Stock Runway"
                 "STRESSED_MARGINS" -> "Triggered by Tight Profit Margin"
                 "NO_STAFF" -> "Triggered by Solo Workload"
                 "MULTI_BRANCH" -> "Triggered by Multi-Branch Ops"
