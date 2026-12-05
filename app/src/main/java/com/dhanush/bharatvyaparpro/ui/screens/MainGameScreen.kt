@@ -138,18 +138,33 @@ fun MainGameScreen(vm: GameViewModel) {
                             color = GoldAccent,
                             modifier = Modifier.weight(1f)
                         )
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = SkyInfo.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, SkyInfo.copy(alpha = 0.38f))
-                        ) {
-                            Text(
-                                text = BusinessEngine.getEconomy(s).name,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = SkyInfo,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = GoldAccent.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, BorderGold)
+                            ) {
+                                Text(
+                                    text = BusinessEngine.getCurrentSeason(s).name.substringBefore(" ("),
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = GoldChampagne,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = SkyInfo.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, SkyInfo.copy(alpha = 0.38f))
+                            ) {
+                                Text(
+                                    text = BusinessEngine.getEconomy(s).name,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SkyInfo,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                     }
 
@@ -556,6 +571,100 @@ fun MainGameScreen(vm: GameViewModel) {
                                             vm.claimCurrentGoal()
                                         }
                                     )
+                                }
+                            }
+
+                            item(key = "advisor_recommendation_card") {
+                                val rec = BusinessEngine.getAdvisorRecommendation(s)
+                                SectionCard(
+                                    title = "Smart Business Advisor Recommendation",
+                                    badge = rec.priorityBadge,
+                                    badgeColor = GoldAccent,
+                                    subtitle = "Live guidance based on your bank cash, Udhaar, season, capacity, and CIBIL.",
+                                    accentBorder = true
+                                ) {
+                                    Text(
+                                        text = rec.headline,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = EmeraldBright
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(text = rec.reason, fontSize = 12.sp, color = TextPrimary)
+                                    Spacer(modifier = Modifier.height(5.dp))
+                                    Text(
+                                        text = "Recommended Action: ${rec.actionHint}",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = GoldChampagne
+                                    )
+                                }
+                            }
+
+                            item(key = "indian_seasons_card") {
+                                val curSeason = BusinessEngine.getCurrentSeason(s)
+                                val dayInYear = (((s.totalDays - 1L) % 365L) + 1L).toInt()
+                                SectionCard(
+                                    title = "Indian Seasons & Weather Cycle",
+                                    badge = "Day $dayInYear / 365",
+                                    badgeColor = SkyInfo,
+                                    subtitle = "4 real-life Indian business seasons cycle every 365 game days and shift demand & costs."
+                                ) {
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = BgCardElevated,
+                                        border = BorderStroke(1.dp, BorderGold)
+                                    ) {
+                                        Column(modifier = Modifier.padding(10.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text(curSeason.name, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                                                Text(curSeason.weatherTag, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SkyInfo)
+                                            }
+                                            Text(
+                                                String.format(
+                                                    Locale.US,
+                                                    "%s • Demand: %.0f%% • Cost: %.0f%%",
+                                                    curSeason.monthsLabel,
+                                                    curSeason.demandMult * 100.0,
+                                                    curSeason.costMult * 100.0
+                                                ),
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = EmeraldBright
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(curSeason.description, fontSize = 11.5.sp, color = TextMuted)
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text("Tip: ${curSeason.businessTip}", fontSize = 11.5.sp, color = TextPrimary)
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    GameCatalog.indianSeasons.forEach { sn ->
+                                        val isNow = sn.id == curSeason.id
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = if (isNow) "▶ ${sn.name}" else sn.name,
+                                                fontSize = 11.5.sp,
+                                                fontWeight = if (isNow) FontWeight.ExtraBold else FontWeight.Normal,
+                                                color = if (isNow) GoldAccent else TextMuted,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Text(
+                                                text = String.format(Locale.US, "Dem %.0f%% • Cost %.0f%%", sn.demandMult * 100.0, sn.costMult * 100.0),
+                                                fontSize = 11.sp,
+                                                color = if (isNow) EmeraldBright else TextMuted
+                                            )
+                                        }
+                                    }
                                 }
                             }
 
@@ -1533,6 +1642,78 @@ fun MainGameScreen(vm: GameViewModel) {
                                         }
                                         OutlinedButton(onClick = { vm.repayLoan(Long.MAX_VALUE) }, modifier = Modifier.weight(1f)) {
                                             Text("Pay Full", fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                            }
+
+                            item(key = "bank_fixed_deposits_card") {
+                                val fdTotal = BusinessEngine.getFixedDepositTotalValue(s)
+                                SectionCard(
+                                    title = "Bank Fixed Deposits (Safe Interest Reserve)",
+                                    badge = "FDs: ${BusinessEngine.formatINR(fdTotal)}",
+                                    badgeColor = EmeraldBright,
+                                    subtitle = "Lock idle bank cash into short-term FDs for guaranteed daily interest until maturity.",
+                                    accentBorder = true
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                vm.bookFixedDeposit(25_000L, 14)
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(9.dp)
+                                        ) {
+                                            Text("₹25K • 14d (7.0%)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        Button(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                vm.bookFixedDeposit(100_000L, 30)
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(9.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                                        ) {
+                                            Text("₹1L • 30d (7.75%)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                                        }
+                                    }
+                                    if (s.fixedDeposits.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                        s.fixedDeposits.forEach { fd ->
+                                            val daysLeft = max(0L, fd.maturityDay - s.totalDays)
+                                            Surface(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 3.dp),
+                                                shape = RoundedCornerShape(9.dp),
+                                                color = BgCard,
+                                                border = BorderStroke(1.dp, BorderSlate)
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(10.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(fd.label, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                                        Text(
+                                                            "Principal: ${BusinessEngine.formatINR(fd.principal)} • Interest Earned: +${BusinessEngine.formatINR(fd.weeklyInterestEarned)} • Matures in ${daysLeft}d",
+                                                            fontSize = 11.sp,
+                                                            color = EmeraldBright
+                                                        )
+                                                    }
+                                                    OutlinedButton(
+                                                        onClick = {
+                                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                            vm.breakFixedDepositEarly(fd.id)
+                                                        },
+                                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                                    ) {
+                                                        Text("Break", fontSize = 11.sp, color = GoldAccent)
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
