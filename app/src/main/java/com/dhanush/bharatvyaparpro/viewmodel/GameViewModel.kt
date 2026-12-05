@@ -1357,6 +1357,114 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser("Shop rating +0.08 & stress -4!")
     }
 
+
+    fun unlockWorldZone(zoneId: String) {
+        if (zoneId in state.unlockedWorldZoneIds) {
+            notifyUser("This global hub is already part of your empire!")
+            return
+        }
+        val zone = GameCatalog.worldZones.firstOrNull { it.id == zoneId } ?: return
+        if (state.cash < zone.unlockCost) {
+            notifyUser("Need ${BusinessEngine.formatINR(zone.unlockCost)} cash to enter ${zone.name}.")
+            return
+        }
+        val nextCash = state.cash - zone.unlockCost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "WORLD HUB",
+            "Expanded to ${zone.name}", "+${zone.demandBonusPct}% demand & +${BusinessEngine.formatINR(zone.dailyGlobalPayout)}/day",
+            -zone.unlockCost, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Global Expansion: Entered ${zone.name} (+${zone.demandBonusPct}% demand, +${BusinessEngine.formatINR(zone.dailyGlobalPayout)}/day).")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    unlockedWorldZoneIds = state.unlockedWorldZoneIds + zoneId,
+                    founder = state.founder.copy(reputation = min(100, state.founder.reputation + 6)),
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Unlocked ${zone.name}!")
+    }
+
+    fun executeEmpireDirective(directiveId: String) {
+        if (directiveId in state.completedDirectiveIds) {
+            notifyUser("This empire directive is already completed!")
+            return
+        }
+        val dir = GameCatalog.empireDirectives.firstOrNull { it.id == directiveId } ?: return
+        val nw = BusinessEngine.getNetWorth(state)
+        if (nw < dir.minNetWorth) {
+            notifyUser("Need ${BusinessEngine.formatINR(dir.minNetWorth)} Net Worth for this directive.")
+            return
+        }
+        val nextCash = state.cash + dir.cashImpact
+        val nextCibil = (state.cibilScore + dir.cibilGain).coerceIn(300, 900)
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "EMPIRE DIRECTIVE",
+            dir.title, "+${dir.repGain} Rep & +${dir.cibilGain} CIBIL",
+            dir.cashImpact, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Empire Move: '${dir.title}' (+${BusinessEngine.formatINR(dir.cashImpact)} cash, +${dir.repGain} Rep).")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    cibilScore = nextCibil,
+                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    founder = state.founder.copy(reputation = min(100, state.founder.reputation + dir.repGain)),
+                    completedDirectiveIds = state.completedDirectiveIds + directiveId,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Directive executed! +${BusinessEngine.formatINR(dir.cashImpact)}")
+    }
+
+    fun claimWorldNo1Crown() {
+        val standing = BusinessEngine.getWorldEmpireStanding(state)
+        if (!standing.isWorldNo1) {
+            notifyUser("Reach World No. 1 rank first!")
+            return
+        }
+        if (state.worldCrownClaimed) {
+            notifyUser("You already hold the World No. 1 Business Mogul crown!")
+            return
+        }
+        val bonus = 5_000_000L
+        val nextCash = state.cash + bonus
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "WORLD NO. 1 CROWN",
+            "World No. 1 Business Mogul Bonus", "Built a global business empire from the ground up",
+            bonus, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "WORLD NO. 1 TYCOON! ${state.playerName} built a global empire with ${state.companyName} (+${BusinessEngine.formatINR(bonus)} bonus)!")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    worldCrownClaimed = true,
+                    founder = state.founder.copy(reputation = 100),
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("World No. 1 Crown Claimed! +${BusinessEngine.formatINR(bonus)}")
+    }
+
     fun settleSupplierPayables() {
         if (state.supplierPayable <= 0L) {
             notifyUser("No pending wholesaler bills to settle!")
