@@ -668,6 +668,41 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
+                            item(key = "advance_tax_bundle_card") {
+                                val tt = s.taxTracker
+                                val daysSinceTax = s.totalDays - tt.lastAdvanceTaxDay
+                                val canFileTax = tt.lastAdvanceTaxDay == 0L || daysSinceTax >= 14L
+                                SectionCard(
+                                    title = "Advance Tax & Clean Filing Streak",
+                                    badge = "Streak ${tt.cleanFilingStreakWeeks}",
+                                    badgeColor = EmeraldBright,
+                                    subtitle = "Pay advance tax installments on time to build creditworthiness and boost CIBIL.",
+                                    accentBorder = true
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        StatTile("Paid So Far", BusinessEngine.formatINR(tt.advanceTaxPaidQuarter), EmeraldBright, Modifier.weight(1f))
+                                        StatTile("Clean Streak", "${tt.cleanFilingStreakWeeks} Filings", GoldAccent, Modifier.weight(1f))
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Button(
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            vm.payAdvanceTaxBundle()
+                                        },
+                                        enabled = canFileTax,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(9.dp)
+                                    ) {
+                                        Text(
+                                            if (canFileTax) "File Advance Tax (₹15,000 • +6 CIBIL)"
+                                            else "Next Advance Tax Window in ${14L - daysSinceTax}d",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+
                             item(key = "audit_readiness_card") {
                                 val readiness = BusinessEngine.getAuditReadinessScore(s)
                                 val auditRisk = BusinessEngine.getAuditRiskScore(s)
@@ -1461,6 +1496,102 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
+                            item(key = "warehouse_and_franchise_bundle") {
+                                val royToday = BusinessEngine.getFranchiseDailyRoyalty(s)
+                                SectionCard(
+                                    title = "Regional Warehouses & Franchise Royalties",
+                                    badge = "Royalty: +${BusinessEngine.formatINR(royToday)}/d",
+                                    badgeColor = GoldAccent,
+                                    subtitle = "Unlock godown stock hubs for lower material costs and license franchises for daily royalties.",
+                                    accentBorder = true
+                                ) {
+                                    Text("WAREHOUSE & STOCK BUFFERS", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    GameCatalog.warehouseTiers.forEach { wh ->
+                                        val isUnlocked = wh.id in s.unlockedWarehouseIds
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp),
+                                            shape = RoundedCornerShape(9.dp),
+                                            color = if (isUnlocked) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                                            border = BorderStroke(1.dp, if (isUnlocked) EmeraldPrimary.copy(alpha = 0.45f) else BorderSlate)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(10.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text("${wh.name} (${wh.capacityTag})", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                                    Text("${wh.description} • Hold: ${BusinessEngine.formatINR(wh.weeklyHoldCost)}/wk", fontSize = 11.sp, color = TextMuted)
+                                                }
+                                                if (isUnlocked) {
+                                                    Text("ACTIVE ✓", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                                } else {
+                                                    Button(
+                                                        onClick = {
+                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            vm.toggleWarehouseTier(wh.id)
+                                                        },
+                                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                                    ) {
+                                                        Text(BusinessEngine.formatINR(wh.setupCost), fontSize = 11.sp)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text("FRANCHISE LICENSING DEALS", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                                    GameCatalog.franchiseDeals.forEach { deal ->
+                                        val signed = deal.id in s.activeFranchiseIds
+                                        val hasBiz = s.ownedBusinesses.any { it.id == deal.requiredBizId }
+                                        val repOk = s.founder.reputation >= deal.minReputation
+                                        val okToSign = !signed && hasBiz && repOk
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp),
+                                            shape = RoundedCornerShape(9.dp),
+                                            color = if (signed) GoldAccent.copy(alpha = 0.12f) else BgCard,
+                                            border = BorderStroke(1.dp, if (signed) BorderGold else BorderSlate)
+                                        ) {
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text(deal.title, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
+                                                    Text("+${BusinessEngine.formatINR(deal.dailyRoyalty)}/d", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                                }
+                                                Text("${deal.partnerCity} • Fee: +${BusinessEngine.formatINR(deal.upfrontFee)} • Needs ${deal.minReputation} Rep", fontSize = 11.sp, color = TextMuted)
+                                                Spacer(modifier = Modifier.height(5.dp))
+                                                Button(
+                                                    onClick = {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        vm.launchFranchisePartner(deal.id)
+                                                    },
+                                                    enabled = okToSign,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) {
+                                                    Text(
+                                                        when {
+                                                            signed -> "Franchise Active (+${BusinessEngine.formatINR(deal.dailyRoyalty)}/day)"
+                                                            !hasBiz -> "Own ${BusinessEngine.getTemplate(deal.requiredBizId).name} First"
+                                                            !repOk -> "Need ${deal.minReputation} Reputation"
+                                                            else -> "Sign Franchise (+${BusinessEngine.formatINR(deal.upfrontFee)} Fee)"
+                                                        },
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             itemsIndexed(GameCatalog.businesses) { _, tpl ->
                                 val owned = s.ownedBusinesses.firstOrNull { it.id == tpl.id }
                                 SectionCard(
@@ -1549,6 +1680,46 @@ fun MainGameScreen(vm: GameViewModel) {
                                                             Text("-", fontSize = 12.sp)
                                                         }
                                                     }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            item(key = "staff_welfare_bundle_card") {
+                                SectionCard(
+                                    title = "Team Welfare & Productivity Perks",
+                                    badge = "${s.activeWelfareIds.size} Active",
+                                    badgeColor = SkyInfo,
+                                    subtitle = "Support your staff with meals, transit, or health cover to boost shop capacity and cut stress."
+                                ) {
+                                    GameCatalog.staffWelfarePrograms.forEach { wp ->
+                                        val isOn = wp.id in s.activeWelfareIds
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp),
+                                            shape = RoundedCornerShape(9.dp),
+                                            color = if (isOn) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                                            border = BorderStroke(1.dp, if (isOn) EmeraldPrimary.copy(alpha = 0.45f) else BorderSlate)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(10.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(wp.name, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                                    Text("${wp.description} (+${wp.capacityGain} cap, -${wp.stressDropWeekly} stress/wk, ${BusinessEngine.formatINR(wp.weeklyCost)}/wk)", fontSize = 11.sp, color = TextMuted)
+                                                }
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        vm.toggleWelfareProgram(wp.id)
+                                                    },
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                                ) {
+                                                    Text(if (isOn) "Active ✓" else "Enable", fontSize = 11.sp, color = if (isOn) EmeraldBright else GoldAccent)
                                                 }
                                             }
                                         }
