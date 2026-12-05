@@ -54,7 +54,7 @@ fun MainGameScreen(vm: GameViewModel) {
     val haptics = LocalHapticFeedback.current
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(
-        "Profit & Balance Sheet",
+        "Profit, Cash & Balance",
         "How It Works & Ops",
         "Cities & Ventures",
         "Staff & Licenses",
@@ -559,6 +559,27 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
+                            item(key = "cash_runway_health") {
+                                val runwayDays = BusinessEngine.getCashRunwayDays(s)
+                                val wcScore = BusinessEngine.getWorkingCapitalHealthScore(s)
+                                SectionCard(
+                                    title = "Cash Runway & Working Capital Health",
+                                    badge = "$runwayDays Days Cash Runway",
+                                    badgeColor = if (runwayDays >= 10) EmeraldBright else GoldAccent,
+                                    subtitle = "How many days your current bank cash covers net daily expenses & bills."
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        StatTile("Cash Runway", "$runwayDays Days", if (runwayDays >= 10) EmeraldBright else GoldAccent, Modifier.weight(1f))
+                                        StatTile("Working Capital Score", "$wcScore / 100", SkyInfo, Modifier.weight(1f))
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    AnimatedMetricBar(
+                                        progress = wcScore / 100f,
+                                        barColor = if (wcScore >= 65) EmeraldBright else GoldAccent
+                                    )
+                                }
+                            }
+
                             item {
                                 SectionCard(
                                     title = "Company Net Worth & Daily Profit",
@@ -707,6 +728,96 @@ fun MainGameScreen(vm: GameViewModel) {
                                             shape = RoundedCornerShape(10.dp)
                                         ) {
                                             Text("Pay Wholesaler Bills Early (${BusinessEngine.formatINR(s.supplierPayable)} • +4 CIBIL)")
+                                        }
+                                    }
+                                }
+                            }
+
+                            item {
+                                var filterMode by remember { mutableIntStateOf(0) }
+                                val filteredTxns = when (filterMode) {
+                                    1 -> s.cashTransactions.filter { it.isInflow }
+                                    2 -> s.cashTransactions.filter { !it.isInflow }
+                                    else -> s.cashTransactions
+                                }
+                                SectionCard(
+                                    title = "Detailed Cash Transaction Book",
+                                    badge = "${filteredTxns.size} Entries",
+                                    badgeColor = SkyInfo,
+                                    subtitle = "Every cash inflow (+₹) and outflow (-₹) with reason, day, and running bank balance.",
+                                    accentBorder = true
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        FilterChip(
+                                            selected = filterMode == 0,
+                                            onClick = { filterMode = 0 },
+                                            label = { Text("All", fontSize = 11.sp) }
+                                        )
+                                        FilterChip(
+                                            selected = filterMode == 1,
+                                            onClick = { filterMode = 1 },
+                                            label = { Text("Inflows (+₹)", fontSize = 11.sp) }
+                                        )
+                                        FilterChip(
+                                            selected = filterMode == 2,
+                                            onClick = { filterMode = 2 },
+                                            label = { Text("Outflows (-₹)", fontSize = 11.sp) }
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    if (filteredTxns.isEmpty()) {
+                                        Text("Advance time or make a business move to record detailed cash entries.", fontSize = 12.sp, color = TextMuted)
+                                    } else {
+                                        filteredTxns.take(25).forEach { txn ->
+                                            val amtColor = if (txn.isInflow) EmeraldBright else RedLoss
+                                            val signPrefix = if (txn.isInflow) "+" else ""
+                                            Surface(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 3.dp),
+                                                shape = RoundedCornerShape(9.dp),
+                                                color = BgCard,
+                                                border = BorderStroke(1.dp, BorderSlate)
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(10.dp),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = "Day ${txn.dayNumber} • ${txn.category}",
+                                                            fontSize = 10.sp,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            color = GoldAccent
+                                                        )
+                                                        Text(
+                                                            text = txn.title,
+                                                            fontSize = 13.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = TextPrimary
+                                                        )
+                                                        Text(
+                                                            text = txn.detail,
+                                                            fontSize = 11.sp,
+                                                            color = TextMuted
+                                                        )
+                                                        Text(
+                                                            text = "Bank Bal After: ${BusinessEngine.formatINR(txn.balanceAfter)}",
+                                                            fontSize = 10.5.sp,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = SkyInfo
+                                                        )
+                                                    }
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Text(
+                                                        text = "$signPrefix${BusinessEngine.formatINR(txn.amountDelta)}",
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        color = amtColor
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
