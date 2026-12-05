@@ -1237,6 +1237,44 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser("Staff member removed.")
     }
 
+
+    fun claimGovtSchemeGrant(grantId: String) {
+        val grant = GameCatalog.govtSchemeGrants.firstOrNull { it.id == grantId } ?: return
+        val comp = BusinessEngine.getComplianceScore(state)
+        if (comp < grant.minComplianceScore) {
+            notifyUser("Need ${grant.minComplianceScore}% License Compliance for this grant.")
+            return
+        }
+        val lastDay = state.claimedGrantDays[grantId] ?: -999L
+        val daysSince = state.totalDays - lastDay
+        if (daysSince < grant.cooldownDays) {
+            val rem = grant.cooldownDays - daysSince
+            notifyUser("Available again in $rem game day(s).")
+            return
+        }
+        val nextCash = state.cash + grant.grantAmount
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "GOVT GRANT",
+            grant.name, "Disbursed under ${grant.bodyTag}",
+            grant.grantAmount, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Govt Grant Credited: +${BusinessEngine.formatINR(grant.grantAmount)} from '${grant.name}'.")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    claimedGrantDays = state.claimedGrantDays + (grantId to state.totalDays),
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Received +${BusinessEngine.formatINR(grant.grantAmount)} grant!")
+    }
+
     fun obtainLicense(licId: String) {
         if (state.licenses.contains(licId)) return
         val lic = GameCatalog.licenses.firstOrNull { it.id == licId } ?: return
