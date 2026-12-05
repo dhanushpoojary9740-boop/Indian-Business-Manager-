@@ -267,6 +267,24 @@ object BusinessEngine {
         )
     }
 
+
+    fun getAuditRiskScore(state: GameState): Int {
+        val comp = getComplianceScore(state)
+        val hasAcc = (state.staffCounts["accountant"] ?: 0) > 0
+        val hasAutopilot = "upg_ai_autopilot" in state.unlockedUpgrades
+        val udhaarLoad = if (state.cash > 0L) (state.udhaarReceivable.toDouble() / state.cash.toDouble()) else 2.0
+        var risk = 65 - (comp / 2)
+        if (hasAcc) risk -= 14
+        if (hasAutopilot) risk -= 10
+        if (udhaarLoad > 1.2) risk += 12
+        if (state.totalDebt > getNetWorth(state)) risk += 10
+        return risk.coerceIn(5, 95)
+    }
+
+    fun getAuditReadinessScore(state: GameState): Int {
+        return (100 - getAuditRiskScore(state)).coerceIn(5, 95)
+    }
+
     fun getComplianceScore(state: GameState): Int {
         var score = 25
         for (licId in state.licenses) {
