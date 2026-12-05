@@ -118,11 +118,17 @@ data class EventChoice(
     val profitBoost: Long = 0L,
     val udhaarDelta: Long = 0L,
     val ratingDelta: Double = 0.0,
+    val stressDelta: Int = 0,
+    val reputationDelta: Int = 0,
     val logText: String
 )
 
 @Serializable
 data class BusinessEvent(
+    val id: String = "",
+    val category: String = "MARKET",
+    val sectorTag: String = "ALL",
+    val minNetWorth: Long = 0L,
     val title: String,
     val description: String,
     val choices: List<EventChoice>
@@ -157,10 +163,25 @@ data class LedgerLog(
 )
 
 @Serializable
+data class TimeJumpReport(
+    val title: String,
+    val daysAdvanced: Int,
+    val totalRevenue: Long,
+    val totalNetProfit: Long,
+    val udhaarCollected: Long,
+    val netCashDelta: Long,
+    val highlightNote: String
+)
+
+@Serializable
 data class GameState(
     val playerName: String = "Dhanush",
     val cityName: String = "Brahmavara, Karnataka",
     val companyName: String = "Coastal Bharat Enterprises",
+    val totalDays: Long = 1L,
+    val dayProgressMillis: Long = 0L,
+    val lastTickEpochMillis: Long = 0L,
+    val isLiveClockRunning: Boolean = true,
     val week: Int = 1,
     val year: Int = 1,
     val cash: Long = 3000L,
@@ -175,5 +196,7 @@ data class GameState(
     val rivals: List<RivalCompany> = emptyList(),
     val founder: FounderProfile = FounderProfile(),
     val activeEvent: BusinessEvent? = null,
+    val recentEventTitles: List<String> = emptyList(),
+    val lastTimeJumpReport: TimeJumpReport? = null,
     val logs: List<LedgerLog> = emptyList()
 )
