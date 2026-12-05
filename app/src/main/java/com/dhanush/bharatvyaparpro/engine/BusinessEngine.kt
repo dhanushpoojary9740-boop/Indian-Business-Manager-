@@ -180,7 +180,7 @@ object BusinessEngine {
         val fixedNet = getFixedAssetsNetValue(state)
         val hubsAndStocks = getCityAssetValue(state) + getTreasuryPortfolioValue(state) + getFixedDepositTotalValue(state) + state.founder.personalAssetsValue
         val totalAssets = state.cash + state.udhaarReceivable + state.inventoryValue + fixedNet + hubsAndStocks
-        val totalLiabilities = state.totalDebt + state.supplierPayable
+        val totalLiabilities = state.totalDebt + state.supplierPayable + getTotalSupplierCreditOwed(state)
         val ownerEquity = totalAssets - totalLiabilities
 
         return BalanceSheetSnapshot(
@@ -294,6 +294,17 @@ object BusinessEngine {
             dayInYear <= 275 -> GameCatalog.indianSeasons[2]
             else -> GameCatalog.indianSeasons[3]
         }
+    }
+
+
+    fun getMonthlyInsurancePremium(state: GameState): Long {
+        return state.activeInsuranceIds.sumOf { id ->
+            GameCatalog.insurancePolicies.firstOrNull { it.id == id }?.monthlyPremium ?: 0L
+        }
+    }
+
+    fun getTotalSupplierCreditOwed(state: GameState): Long {
+        return state.activeSupplierCredits.sumOf { it.principalOwed }
     }
 
     fun getFixedDepositTotalValue(state: GameState): Long {
@@ -1081,6 +1092,50 @@ object BusinessEngine {
             }
 
 
+
+            // Supplier Credit Lines (Early Discount vs. Late Penalty)
+            var supEarlyOrLateDelta = 0L
+            val nextSupplierCredits = mutableListOf<ActiveSupplierCredit>()
+            for (sc in working.activeSupplierCredits) {
+                val rem = sc.daysRemaining - 1
+                if (rem <= 0) {
+                    val penalty = (sc.principalOwed * (sc.latePenaltyPct / 100.0)).roundToLong()
+                    val totalDue = sc.principalOwed + penalty
+                    curCash -= totalDue
+                    supEarlyOrLateDelta -= penalty
+                    nextCibil = (nextCibil - 5).coerceIn(300, 900)
+                    txns = recordCashTxn(
+                        txns, dayNum, "SUPPLIER DUE",
+                        "Settled Credit: ${sc.supplierName}",
+                        "Paid ${formatINR(sc.principalOwed)} + ${sc.latePenaltyPct}% late fee (${formatINR(penalty)})",
+                        -totalDue, curCash
+                    )
+                    newLogs.add(
+                        0,
+                        LedgerLog(
+                            LogType.BAD,
+                            "Supplier Credit Due: Paid ${formatINR(totalDue)} to ${sc.supplierName} (incl. ${formatINR(penalty)} late fee, -5 CIBIL)."
+                        )
+                    )
+                } else {
+                    nextSupplierCredits.add(sc.copy(daysRemaining = rem))
+                }
+            }
+
+            // Monthly Business Insurance Premiums (every 30 days)
+            if (dayNum % 30L == 0L && working.activeInsuranceIds.isNotEmpty()) {
+                val insCost = getMonthlyInsurancePremium(working)
+                if (insCost > 0L) {
+                    curCash -= insCost
+                    txns = recordCashTxn(
+                        txns, dayNum, "INSURANCE",
+                        "Monthly Business Insurance Premium",
+                        "Active policies: ${working.activeInsuranceIds.size}",
+                        -insCost, curCash
+                    )
+                }
+            }
+
             // Bank Fixed Deposits (FDs) Daily Accrual & Maturity Payout
             var fdMaturedCash = 0L
             val activeFds = mutableListOf<FixedDepositAccount>()
@@ -1250,6 +1305,7 @@ object BusinessEngine {
                 rivals = updatedRivals,
                 activeContracts = remainingContracts,
                 fixedDeposits = activeFds,
+                activeSupplierCredits = nextSupplierCredits,
                 ipoState = nextIpo,
                 treasuryPrices = currentPrices,
                 profitStreakDays = streakDays,
