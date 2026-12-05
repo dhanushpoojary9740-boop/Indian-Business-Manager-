@@ -978,6 +978,103 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser("FD withdrawn: +${BusinessEngine.formatINR(payout)}")
     }
 
+
+    fun takeSupplierCredit(offerId: String) {
+        val offer = GameCatalog.supplierCreditOffers.firstOrNull { it.id == offerId } ?: return
+        if (state.activeSupplierCredits.any { it.id == offerId }) {
+            notifyUser("You already have an active credit line from ${offer.supplierName}.")
+            return
+        }
+        val credit = ActiveSupplierCredit(
+            id = offer.id,
+            supplierName = offer.supplierName,
+            principalOwed = offer.creditAmount,
+            daysRemaining = offer.dueInDays,
+            totalDays = offer.dueInDays,
+            earlyDiscountPct = offer.discountIfPaidEarlyPct,
+            latePenaltyPct = offer.penaltyLatePct
+        )
+        val nextCash = state.cash + offer.creditAmount
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "TRADE CREDIT",
+            "Supplier Credit: ${offer.supplierName}",
+            "Due in ${offer.dueInDays}d • Pay early for ${offer.discountIfPaidEarlyPct}% off",
+            offer.creditAmount, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Took ${BusinessEngine.formatINR(offer.creditAmount)} trade credit from ${offer.supplierName} (${offer.dueInDays} days).")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    activeSupplierCredits = state.activeSupplierCredits + credit,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Added ${BusinessEngine.formatINR(offer.creditAmount)} supplier credit!")
+    }
+
+    fun settleSupplierCreditEarly(creditId: String) {
+        val credit = state.activeSupplierCredits.firstOrNull { it.id == creditId } ?: return
+        val discount = (credit.principalOwed * (credit.earlyDiscountPct / 100.0)).roundToLong()
+        val payAmt = max(0L, credit.principalOwed - discount)
+        if (state.cash < payAmt) {
+            notifyUser("Need ${BusinessEngine.formatINR(payAmt)} bank cash to settle early.")
+            return
+        }
+        val nextCash = state.cash - payAmt
+        val nextCibil = (state.cibilScore + 5).coerceIn(300, 900)
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "EARLY SETTLEMENT",
+            "Early Pay: ${credit.supplierName}",
+            "Saved ${BusinessEngine.formatINR(discount)} (${credit.earlyDiscountPct}% early discount) • +5 CIBIL",
+            -payAmt, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Settled ${credit.supplierName} early for ${BusinessEngine.formatINR(payAmt)} (saved ${BusinessEngine.formatINR(discount)}, +5 CIBIL).")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    cibilScore = nextCibil,
+                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    activeSupplierCredits = state.activeSupplierCredits.filterNot { it.id == creditId },
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Saved ${BusinessEngine.formatINR(discount)} & boosted CIBIL +5!")
+    }
+
+    fun toggleInsurancePolicy(policyId: String) {
+        val policy = GameCatalog.insurancePolicies.firstOrNull { it.id == policyId } ?: return
+        val isActive = policyId in state.activeInsuranceIds
+        val updated = if (isActive) state.activeInsuranceIds - policyId else state.activeInsuranceIds + policyId
+        val logs = listOf(
+            LedgerLog(
+                LogType.GOOD,
+                if (isActive) "Cancelled ${policy.name}." else "Activated ${policy.name} (${BusinessEngine.formatINR(policy.monthlyPremium)}/30d)."
+            )
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    activeInsuranceIds = updated,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = false
+        )
+        notifyUser(if (isActive) "Policy cancelled" else "Policy active!")
+    }
+
     fun settleSupplierPayables() {
         if (state.supplierPayable <= 0L) {
             notifyUser("No pending wholesaler bills to settle!")
