@@ -252,6 +252,27 @@ data class BusinessGoalStep(
 )
 
 @Serializable
+data class ExpansionCity(
+    val id: String,
+    val name: String,
+    val regionTag: String,
+    val unlockCost: Long,
+    val demandBonusPct: Int,
+    val specialty: String,
+    val mapX: Float,
+    val mapY: Float
+)
+
+@Serializable
+data class BusinessUpgrade(
+    val id: String,
+    val title: String,
+    val cost: Long,
+    val benefitBadge: String,
+    val description: String
+)
+
+@Serializable
 data class GameState(
     val playerName: String = "Dhanush",
     val cityName: String = "Brahmavara, Karnataka",
@@ -284,6 +305,9 @@ data class GameState(
     val unlockedAchievements: List<String> = emptyList(),
     val latestUnlockedAchievement: VyaparAchievement? = null,
     val completedGoalIds: List<String> = emptyList(),
+    val unlockedCities: List<String> = emptyList(),
+    val unlockedUpgrades: List<String> = emptyList(),
+    val profitStreakDays: Int = 0,
     val netWorthHistory: List<Long> = emptyList(),
     val dailyProfitHistory: List<Long> = emptyList(),
     val logs: List<LedgerLog> = emptyList()
