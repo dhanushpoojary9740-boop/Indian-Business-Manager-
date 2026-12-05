@@ -242,10 +242,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             stress = (state.founder.stress + choice.stressDelta).coerceIn(0, 100),
             reputation = (state.founder.reputation + choice.reputationDelta).coerceIn(0, 100)
         )
+        val nextCibil = (state.cibilScore + choice.cibilDelta).coerceIn(300, 900)
         val logs = listOf(LedgerLog(LogType.GOOD, "Decision [${evt.category}]: ${choice.logText}")) + state.logs
         val next = state.copy(
             cash = state.cash + choice.cashDelta + choice.profitBoost,
             udhaarReceivable = max(0L, state.udhaarReceivable + choice.udhaarDelta),
+            cibilScore = nextCibil,
+            loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
             ownedBusinesses = updatedBusinesses,
             founder = updatedFounder,
             activeEvent = null,
@@ -514,6 +517,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             totalShares = 125_000L,
             promoterOwnershipPct = 80.0
         )
+        val nextCibil = (state.cibilScore + 25).coerceIn(300, 900)
         val logs = listOf(
             LedgerLog(
                 LogType.GOOD,
@@ -525,6 +529,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             state.copy(
                 cash = state.cash + ipoProceeds,
                 ipoState = nextIpo,
+                cibilScore = nextCibil,
+                loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
                 founder = state.founder.copy(reputation = min(100, state.founder.reputation + 15)),
                 logs = logs.take(55)
             ),
@@ -674,6 +680,33 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser("Collected ${BusinessEngine.formatINR(recovered)} in cash/UPI!")
     }
 
+    fun settleSupplierPayables() {
+        if (state.supplierPayable <= 0L) {
+            notifyUser("No pending wholesaler bills to settle!")
+            return
+        }
+        val pay = min(state.supplierPayable, max(0L, state.cash))
+        if (pay <= 0L) {
+            notifyUser("Not enough bank cash to settle wholesaler bills.")
+            return
+        }
+        val nextCibil = (state.cibilScore + 4).coerceIn(300, 900)
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Paid Wholesaler Bills: Settled ${BusinessEngine.formatINR(pay)} supplier dues early (+4 CIBIL score).")
+        ) + state.logs
+        persist(
+            state.copy(
+                cash = state.cash - pay,
+                supplierPayable = state.supplierPayable - pay,
+                cibilScore = nextCibil,
+                loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Settled ${BusinessEngine.formatINR(pay)} wholesaler dues (+4 CIBIL)!")
+    }
+
     fun upgradeBusinessCapacity() {
         val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
         val tpl = BusinessEngine.getTemplate(biz.id)
@@ -710,7 +743,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         val logs = listOf(LedgerLog(LogType.GOOD, "Bought bulk stock for ${tpl.name} (${BusinessEngine.formatINR(cost)}) — 10% cheaper materials for 3 weeks!")) + state.logs
         persist(
-            BusinessEngine.recalculatePreview(state.copy(cash = state.cash - cost, ownedBusinesses = updated, logs = logs.take(55))),
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = state.cash - cost,
+                    inventoryValue = state.inventoryValue + cost,
+                    ownedBusinesses = updated,
+                    logs = logs.take(55)
+                )
+            ),
             recordCashDelta = true
         )
         notifyUser("10% cheaper material cost for 3 weeks!")
@@ -730,11 +770,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             id = tpl.id,
             udhaarPercent = tpl.defaultUdhaarPct
         )
+        val initialStock = tpl.baseUnitCost.toLong() * tpl.baseDailyCustomers.toLong() * 2L
         val logs = listOf(LedgerLog(LogType.GOOD, "New Business Launched: Started ${tpl.name} for ${BusinessEngine.formatINR(tpl.setupCost)}.")) + state.logs
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
                     cash = state.cash - tpl.setupCost,
+                    inventoryValue = state.inventoryValue + initialStock,
                     selectedBizId = tpl.id,
                     ownedBusinesses = state.ownedBusinesses + newBiz,
                     logs = logs.take(55)
@@ -773,12 +815,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(lic.cost)} cash.")
             return
         }
+        val nextCibil = (state.cibilScore + 6).coerceIn(300, 900)
         val logs = listOf(LedgerLog(LogType.GOOD, "Got License: ${lic.name} (${BusinessEngine.formatINR(lic.cost)}).")) + state.logs
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
                     cash = state.cash - lic.cost,
                     licenses = state.licenses + licId,
+                    cibilScore = nextCibil,
+                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
                     founder = state.founder.copy(reputation = min(100, state.founder.reputation + 6)),
                     logs = logs.take(55)
                 )
@@ -794,18 +839,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Bank loan limit is ${BusinessEngine.formatINR(maxLimit)} based on your Net Worth.")
             return
         }
-        val logs = listOf(LedgerLog(LogType.WARN, "Took Bank Loan of ${BusinessEngine.formatINR(amount)} @ 11% yearly interest.")) + state.logs
+        val rate = BusinessEngine.getInterestRateForCibil(state.cibilScore)
+        val ratePctText = String.format(java.util.Locale.US, "%.2f%%", rate * 100.0)
+        val nextCibil = (state.cibilScore - 4).coerceIn(300, 900)
+        val logs = listOf(LedgerLog(LogType.WARN, "Took Bank Loan of ${BusinessEngine.formatINR(amount)} @ $ratePctText yearly interest.")) + state.logs
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
                     cash = state.cash + amount,
                     totalDebt = state.totalDebt + amount,
+                    cibilScore = nextCibil,
+                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
                     logs = logs.take(55)
                 )
             ),
             recordCashDelta = true
         )
-        notifyUser("Added ${BusinessEngine.formatINR(amount)} loan to bank!")
+        notifyUser("Added ${BusinessEngine.formatINR(amount)} loan @ $ratePctText!")
     }
 
     fun repayLoan(amount: Long) {
@@ -814,18 +864,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Not enough cash or no active loan.")
             return
         }
-        val logs = listOf(LedgerLog(LogType.GOOD, "Repaid ${BusinessEngine.formatINR(pay)} of bank loan.")) + state.logs
+        val remaining = state.totalDebt - pay
+        val cibilBoost = if (remaining == 0L) 16 else 7
+        val nextCibil = (state.cibilScore + cibilBoost).coerceIn(300, 900)
+        val logs = listOf(LedgerLog(LogType.GOOD, "Repaid ${BusinessEngine.formatINR(pay)} of bank loan (+$cibilBoost CIBIL score).")) + state.logs
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
                     cash = state.cash - pay,
-                    totalDebt = state.totalDebt - pay,
+                    totalDebt = remaining,
+                    cibilScore = nextCibil,
+                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
                     logs = logs.take(55)
                 )
             ),
             recordCashDelta = true
         )
-        notifyUser("Repaid ${BusinessEngine.formatINR(pay)}!")
+        notifyUser("Repaid ${BusinessEngine.formatINR(pay)} (+$cibilBoost CIBIL)!")
     }
 
     fun acquireRival(index: Int) {
