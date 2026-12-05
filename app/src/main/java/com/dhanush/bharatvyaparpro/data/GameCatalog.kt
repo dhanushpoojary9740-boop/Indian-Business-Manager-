@@ -20,6 +20,107 @@ object GameCatalog {
         EconomySeason("Easy Loan Boom", 1.14, 0.98, 0.04, "Strong buyer spending and cheaper business credit.")
     )
 
+    val expansionCities: List<ExpansionCity> = listOf(
+        ExpansionCity(
+            id = "city_udupi",
+            name = "Udupi & Manipal",
+            regionTag = "Coastal Hub",
+            unlockCost = 85_000L,
+            demandBonusPct = 10,
+            specialty = "Student & temple town rush (+10% daily buyers across all ventures).",
+            mapX = 0.30f,
+            mapY = 0.68f
+        ),
+        ExpansionCity(
+            id = "city_mangaluru",
+            name = "Mangaluru Port City",
+            regionTag = "Trade & Port",
+            unlockCost = 260_000L,
+            demandBonusPct = 15,
+            specialty = "Busy port & wholesale trade hub (+15% daily buyers across all ventures).",
+            mapX = 0.33f,
+            mapY = 0.78f
+        ),
+        ExpansionCity(
+            id = "city_hubballi",
+            name = "Hubballi-Dharwad",
+            regionTag = "North Karnataka",
+            unlockCost = 650_000L,
+            demandBonusPct = 18,
+            specialty = "Commercial junction connecting North Karnataka (+18% daily buyers).",
+            mapX = 0.36f,
+            mapY = 0.56f
+        ),
+        ExpansionCity(
+            id = "city_bengaluru",
+            name = "Bengaluru Tech Capital",
+            regionTag = "Metro IT Hub",
+            unlockCost = 1_800_000L,
+            demandBonusPct = 25,
+            specialty = "High-spending metro crowd & corporate orders (+25% daily buyers).",
+            mapX = 0.48f,
+            mapY = 0.74f
+        ),
+        ExpansionCity(
+            id = "city_mumbai",
+            name = "Mumbai Financial Hub",
+            regionTag = "West India Metro",
+            unlockCost = 5_500_000L,
+            demandBonusPct = 32,
+            specialty = "India's financial powerhouse & mega retail market (+32% daily buyers).",
+            mapX = 0.25f,
+            mapY = 0.44f
+        ),
+        ExpansionCity(
+            id = "city_delhi",
+            name = "Delhi NCR National Market",
+            regionTag = "North India Metro",
+            unlockCost = 14_000_000L,
+            demandBonusPct = 40,
+            specialty = "Massive North India distribution & national brand reach (+40% daily buyers).",
+            mapX = 0.46f,
+            mapY = 0.20f
+        )
+    )
+
+    val businessUpgrades: List<BusinessUpgrade> = listOf(
+        BusinessUpgrade(
+            id = "upg_pos_billing",
+            title = "Smart UPI Soundbox & Fast POS",
+            cost = 12_000L,
+            benefitBadge = "+12% Speed & Capacity",
+            description = "Instant QR billing and barcode checkout cut queues and boost daily capacity by 12%."
+        ),
+        BusinessUpgrade(
+            id = "upg_whatsapp_crm",
+            title = "WhatsApp Store & Loyalty Club",
+            cost = 24_000L,
+            benefitBadge = "+14% Repeat Buyers",
+            description = "Sends automated WhatsApp bills, festival offers, and repeat-buyer points (+14% customers)."
+        ),
+        BusinessUpgrade(
+            id = "upg_solar_grid",
+            title = "Commercial Solar & Lithium Backup",
+            cost = 55_000L,
+            benefitBadge = "-25% Power Bills",
+            description = "Cuts electricity & diesel generator costs by 25% across every business you own."
+        ),
+        BusinessUpgrade(
+            id = "upg_cold_chain",
+            title = "Smart Storage & Cold-Chain Setup",
+            cost = 95_000L,
+            benefitBadge = "-45% Spoilage Loss",
+            description = "Keeps raw materials fresh longer and cuts spoilage/wastage losses by 45%."
+        ),
+        BusinessUpgrade(
+            id = "upg_ai_autopilot",
+            title = "AI Inventory & GST Auto-Pilot",
+            cost = 220_000L,
+            benefitBadge = "+15% GST Credit • -4 Stress",
+            description = "Automates stock ordering, saves 15% extra GST Input Credit, and reduces founder stress weekly."
+        )
+    )
+
     val businesses: List<BusinessTemplate> = listOf(
         BusinessTemplate(
             id = "tiffin_cart",
@@ -241,12 +342,12 @@ object GameCatalog {
 
     val businessGoals: List<BusinessGoalStep> = listOf(
         BusinessGoalStep("goal_cash_25k", "Build ₹25,000 Cash Reserve", "Keep ₹25,000 liquid cash in your bank account.", 5_000L),
-        BusinessGoalStep("goal_hire_1", "Hire Your First Staff Member", "Go to Staff & Govt tab and hire 1 helper or operator.", 6_500L),
-        BusinessGoalStep("goal_upgrade_1", "Upgrade Business or Open Branch", "Upgrade your business level or open a 2nd branch in Ops.", 12_000L),
-        BusinessGoalStep("goal_contract_1", "Sign a B2B Supply Contract", "Sign any client supply contract in Blueprint & Ops.", 15_000L),
-        BusinessGoalStep("goal_nw_2l", "Reach ₹2.00 Lakh Net Worth", "Grow your total company net worth to ₹2,00,000.", 25_000L),
-        BusinessGoalStep("goal_venture_2", "Launch a Second Business", "Expand into a 2nd venture in the Expand tab.", 40_000L),
-        BusinessGoalStep("goal_nw_15l", "Reach ₹15.00 Lakh & Go Public", "Grow net worth to ₹15 Lakh to unlock SME IPO.", 125_000L)
+        BusinessGoalStep("goal_hire_1", "Hire Your First Staff Member", "Go to Staff & Licenses tab and hire 1 helper or operator.", 6_500L),
+        BusinessGoalStep("goal_upgrade_1", "Upgrade Shop or Open Branch", "Upgrade your business level or open a 2nd branch in Ops.", 12_000L),
+        BusinessGoalStep("goal_tech_1", "Install Your First Tech Upgrade", "Buy Smart UPI POS or WhatsApp Club in How It Works & Ops.", 14_000L),
+        BusinessGoalStep("goal_contract_1", "Sign a Client Supply Contract", "Sign any client supply contract in How It Works & Ops.", 16_000L),
+        BusinessGoalStep("goal_city_1", "Expand to a New Business City", "Unlock Udupi, Mangaluru, or Bengaluru in New Business tab.", 25_000L),
+        BusinessGoalStep("goal_nw_15l", "Reach ₹15.00 Lakh & Go Public", "Grow net worth to ₹15 Lakh to launch your SME IPO.", 125_000L)
     )
 
     val contracts: List<SupplyContractTemplate> = listOf(
@@ -370,8 +471,9 @@ object GameCatalog {
         VyaparAchievement("ach_contract_pro", "Trusted B2B Supplier", "Sign your first client supply contract.", 10_000L, 5),
         VyaparAchievement("ach_multi_venture", "Multi-Business Owner", "Run 2 or more different businesses at once.", 25_000L, 6),
         VyaparAchievement("ach_branch_network", "Regional Chain Builder", "Expand to 3 or more total branches.", 30_000L, 6),
+        VyaparAchievement("ach_city_network", "Multi-City Brand", "Expand your business network into 2 or more cities.", 45_000L, 7),
+        VyaparAchievement("ach_tech_pioneer", "Modern Digital Business", "Install 3 or more business tech & R&D upgrades.", 35_000L, 6),
         VyaparAchievement("ach_govt_compliant", "100% License Compliant", "Get all 5 government licenses & permits.", 35_000L, 8),
-        VyaparAchievement("ach_town_merchant", "Established Town Shopkeeper", "Reach ₹2.00 Lakh total company net worth.", 20_000L, 5),
         VyaparAchievement("ach_district_owner", "District Multi-Branch Leader", "Reach ₹15.00 Lakh total company net worth.", 75_000L, 8),
         VyaparAchievement("ach_rival_buyout", "Competitor Buyout Boss", "Buy out your first rival company.", 100_000L, 10),
         VyaparAchievement("ach_dalal_ipo", "Dalal Street Listed Company", "List your company on NSE/BSE stock exchange.", 250_000L, 15),
@@ -408,7 +510,59 @@ object GameCatalog {
             )
         ),
 
-        // 2. HIGH UDHAAR (PENDING CREDIT)
+        // 2. HIGH CASH SURPLUS
+        BusinessEvent(
+            id = "sit_surplus_01",
+            category = "GROWTH DEAL",
+            sectorTag = "ALL",
+            situationTag = "HIGH_CASH_SURPLUS",
+            title = "Prime Main-Road Corner Spot Available in {CITY}!",
+            description = "{COMPANY} has strong cash reserves! A landlord on the busiest main road offers a discounted billboard + pop-up kiosk spot for 30 days.",
+            choices = listOf(
+                EventChoice("Book Main-Road Billboard & Kiosk (₹18,000 → +₹46,000)", cashDelta = -18_000L, profitBoost = 46_000L, reputationDelta = 5, logText = "Booked prime main-road visibility in {CITY}; walk-in sales surged!"),
+                EventChoice("Keep Cash Safely in Bank", logText = "Held onto surplus cash reserves.")
+            )
+        ),
+        BusinessEvent(
+            id = "sit_surplus_02",
+            category = "BULK BUY",
+            sectorTag = "ALL",
+            situationTag = "HIGH_CASH_SURPLUS",
+            title = "Wholesaler Offers Season-Long Bulk Lock Rate",
+            description = "With plenty of cash in {COMPANY}'s bank account, your supplier lets you pre-buy raw materials at a steep cash discount.",
+            choices = listOf(
+                EventChoice("Pre-Buy Season Stock (₹22,000 → +₹52,000 Return)", cashDelta = -22_000L, profitBoost = 52_000L, logText = "Used surplus cash to lock in wholesale season stock at huge savings!"),
+                EventChoice("Buy Weekly as Usual", logText = "Kept regular weekly stock purchases.")
+            )
+        ),
+
+        // 3. PROFIT STREAK
+        BusinessEvent(
+            id = "sit_streak_01",
+            category = "FRANCHISE OFFER",
+            sectorTag = "ALL",
+            situationTag = "PROFIT_STREAK",
+            title = "Local Entrepreneur Wants a {BIZ} Franchise!",
+            description = "Seeing {BIZ} make steady daily profits, a young investor in {TOP_CITY} offers an upfront franchise fee to copy your setup!",
+            choices = listOf(
+                EventChoice("Sign Franchise Partner (+₹28,000 Fee, +6 Rep)", cashDelta = 28_000L, reputationDelta = 6, stressDelta = 4, logText = "Signed first franchise partner for {BIZ}; earned ₹28,000 franchise fee!"),
+                EventChoice("Keep Full Brand Control For Now (+3 Rep)", reputationDelta = 3, logText = "Declined outside franchise to keep 100% brand quality control.")
+            )
+        ),
+        BusinessEvent(
+            id = "sit_streak_02",
+            category = "MEDIA FEATURE",
+            sectorTag = "ALL",
+            situationTag = "PROFIT_STREAK",
+            title = "Karnataka Business Magazine Profiles {COMPANY}!",
+            description = "Your consistent profit streak caught the eye of regional business reporters covering successful hometown founders.",
+            choices = listOf(
+                EventChoice("Give Founder Interview & Photo Shoot (₹2,500 → +₹12,000)", cashDelta = -2_500L, profitBoost = 12_000L, reputationDelta = 8, logText = "Featured in Karnataka Business Magazine; trust and orders climbed!"),
+                EventChoice("Share Brief Phone Quote (+4 Rep)", reputationDelta = 4, logText = "Shared short quote with business reporters.")
+            )
+        ),
+
+        // 4. HIGH UDHAAR (PENDING CREDIT)
         BusinessEvent(
             id = "sit_udhaar_01",
             category = "UDHAAR RECOVERY",
@@ -436,7 +590,7 @@ object GameCatalog {
             )
         ),
 
-        // 3. OVER CAPACITY / HEAVY RUSH
+        // 5. OVER CAPACITY / HEAVY RUSH
         BusinessEvent(
             id = "sit_cap_01",
             category = "HEAVY RUSH",
@@ -454,7 +608,7 @@ object GameCatalog {
             category = "HEAVY RUSH",
             sectorTag = "ALL",
             situationTag = "OVER_CAPACITY",
-            title = "Peak Hour Bottleneck — Upgrade Workflow?",
+            title = "Peak Hour Bottleneck — Pre-Pack Combos?",
             description = "Your current setup is running at full stretch. Pre-packing top-selling items before rush hour can double counter speed.",
             choices = listOf(
                 EventChoice("Pre-Pack Top Combos (₹1,800 → +₹7,200 Profit)", cashDelta = -1_800L, profitBoost = 7_200L, ratingDelta = 0.12, logText = "Pre-packed peak-hour combos for {BIZ}; queue times dropped by half!"),
@@ -462,7 +616,7 @@ object GameCatalog {
             )
         ),
 
-        // 4. LOW CUSTOMER RATING
+        // 6. LOW CUSTOMER RATING
         BusinessEvent(
             id = "sit_rat_01",
             category = "QUALITY FIX",
@@ -476,7 +630,7 @@ object GameCatalog {
             )
         ),
 
-        // 5. HIGH FOUNDER STRESS
+        // 7. HIGH FOUNDER STRESS
         BusinessEvent(
             id = "sit_str_01",
             category = "FOUNDER HEALTH",
@@ -490,7 +644,7 @@ object GameCatalog {
             )
         ),
 
-        // 6. HIGH DEBT / LOAN PRESSURE
+        // 8. HIGH DEBT / LOAN PRESSURE
         BusinessEvent(
             id = "sit_debt_01",
             category = "LOAN DESK",
@@ -504,7 +658,7 @@ object GameCatalog {
             )
         ),
 
-        // 7. NO STAFF / SOLO OPERATOR
+        // 9. NO STAFF / SOLO OPERATOR
         BusinessEvent(
             id = "sit_staff_01",
             category = "TEAM & HIRING",
@@ -518,7 +672,7 @@ object GameCatalog {
             )
         ),
 
-        // 8. MULTI-BRANCH EXPANSION
+        // 10. MULTI-BRANCH & MULTI-CITY EXPANSION
         BusinessEvent(
             id = "sit_branch_01",
             category = "MULTI-BRANCH",
@@ -531,8 +685,34 @@ object GameCatalog {
                 EventChoice("Let Each Branch Run Independently", profitBoost = 3_000L, logText = "Allowed branch teams to manage locally.")
             )
         ),
+        BusinessEvent(
+            id = "sit_city_01",
+            category = "CITY NETWORK",
+            sectorTag = "ALL",
+            situationTag = "MULTI_CITY",
+            title = "Intercity Supply & Branding Sync ({CITY_COUNT} Cities)",
+            description = "Now that {COMPANY} operates across {CITY_COUNT} cities including {TOP_CITY}, connecting city warehouses cuts transport costs!",
+            choices = listOf(
+                EventChoice("Launch Shared Intercity Supply Route (₹9,000 → +₹24,000)", cashDelta = -9_000L, profitBoost = 24_000L, reputationDelta = 5, logText = "Connected {CITY} and {TOP_CITY} supply routes; saved big on freight!"),
+                EventChoice("Source Separately in Each City", profitBoost = 4_000L, logText = "Kept local city-by-city sourcing.")
+            )
+        ),
 
-        // 9. IPO LISTED COMPANY
+        // 11. NO TECH UPGRADES
+        BusinessEvent(
+            id = "sit_tech_01",
+            category = "DIGITAL BOOST",
+            sectorTag = "ALL",
+            situationTag = "NO_UPGRADES",
+            title = "Customers Ask for Instant Digital Bills & WhatsApp Orders",
+            description = "Competitors in {CITY} are using digital POS and WhatsApp repeat-order reminders. A local tech vendor offers a starter trial!",
+            choices = listOf(
+                EventChoice("Run 7-Day Smart Billing & QR Trial (₹2,200 → +₹6,800)", cashDelta = -2_200L, profitBoost = 6_800L, ratingDelta = 0.14, logText = "Tested digital billing at {BIZ}; repeat orders jumped immediately!"),
+                EventChoice("Stick to Paper Bills for Now", logText = "Continued using manual paper billing.")
+            )
+        ),
+
+        // 12. IPO LISTED COMPANY
         BusinessEvent(
             id = "sit_ipo_01",
             category = "DALAL STREET",
@@ -546,7 +726,7 @@ object GameCatalog {
             )
         ),
 
-        // 10. SEASONAL / ECONOMY-ADAPTIVE SCENARIOS
+        // 13. SEASONAL / ECONOMY-ADAPTIVE SCENARIOS
         BusinessEvent(
             id = "sit_fest_01",
             category = "FESTIVE BOOM",
@@ -966,7 +1146,6 @@ object GameCatalog {
         if (ownedBizIds.any { it == "areca_spice_unit" }) allowedTags.add("AGRI")
         if (ownedBizIds.any { it == "logistics_fleet" || it == "fmcg_factory" }) allowedTags.add("INDUSTRIAL")
 
-        // 1. Prioritize live situation-matched scenarios (65% chance when a live situation is active)
         val situationMatches = events.filter { evt ->
             evt.situationTag != "ANY" &&
                 evt.situationTag in activeSituations &&
@@ -974,10 +1153,12 @@ object GameCatalog {
                 (evt.sectorTag in allowedTags) &&
                 evt.title !in recentTitles
         }
-        if (situationMatches.isNotEmpty() && kotlin.random.Random.nextDouble() < 0.68) {
+        if (situationMatches.isNotEmpty() && kotlin.random.Random.nextDouble() < 0.72) {
             val chosen = situationMatches.random()
             val label = when (chosen.situationTag) {
                 "LOW_CASH" -> "Triggered by Low Bank Cash"
+                "HIGH_CASH_SURPLUS" -> "Triggered by Strong Cash Surplus"
+                "PROFIT_STREAK" -> "Triggered by Profit Winning Streak"
                 "HIGH_UDHAAR" -> "Triggered by High Pending Udhaar"
                 "OVER_CAPACITY" -> "Triggered by Heavy Customer Rush"
                 "LOW_RATING" -> "Triggered by Customer Rating Dip"
@@ -985,6 +1166,8 @@ object GameCatalog {
                 "HIGH_DEBT" -> "Triggered by Active Bank Debt"
                 "NO_STAFF" -> "Triggered by Solo Workload"
                 "MULTI_BRANCH" -> "Triggered by Multi-Branch Ops"
+                "MULTI_CITY" -> "Triggered by Multi-City Network"
+                "NO_UPGRADES" -> "Triggered by Manual Shop Setup"
                 "IPO_LISTED" -> "Triggered by Dalal Street Listing"
                 "FESTIVE_BOOM" -> "Triggered by Festive Rush Season"
                 "MONSOON" -> "Triggered by Coastal Monsoon"
@@ -994,7 +1177,6 @@ object GameCatalog {
             return chosen to label
         }
 
-        // 2. Otherwise pick from eligible sector & net-worth scenarios
         val eligible = events.filter { evt ->
             (evt.situationTag == "ANY" || evt.situationTag in activeSituations) &&
                 evt.minNetWorth <= netWorth &&
