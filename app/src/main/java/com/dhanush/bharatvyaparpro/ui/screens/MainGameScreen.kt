@@ -54,10 +54,10 @@ fun MainGameScreen(vm: GameViewModel) {
     val haptics = LocalHapticFeedback.current
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(
-        "Command Center",
+        "Empire HQ",
         "My Businesses",
+        "World Empire",
         "Accounts & Cash",
-        "Expand & Grow",
         "Team & Permits",
         "Bank, IPO & Founder"
     )
@@ -77,6 +77,7 @@ fun MainGameScreen(vm: GameViewModel) {
     val isNight = BusinessEngine.isNightTimeInGame(s)
     val seasonNow = BusinessEngine.getCurrentSeason(s)
     val econNow = BusinessEngine.getEconomy(s)
+    val standing = BusinessEngine.getWorldEmpireStanding(s)
 
     Box(
         modifier = Modifier
@@ -99,7 +100,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         .statusBarsPadding()
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    // 1. Company & Founder Header
+                    // Header with World Rank & Live Cash Delta
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -113,7 +114,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                 color = TextPrimary
                             )
                             Text(
-                                text = "${s.playerName} • ${s.cityName} • ${s.ownedBusinesses.size} ${if (s.ownedBusinesses.size == 1) "Business" else "Businesses"} • Wk ${s.week}, Yr ${s.year}",
+                                text = "${s.playerName} • World #${standing.worldRank} • ${1 + s.unlockedCities.size} Cities • ${s.unlockedWorldZoneIds.size} Global Hubs • Wk ${s.week}",
                                 fontSize = 11.sp,
                                 color = TextMuted
                             )
@@ -126,14 +127,14 @@ fun MainGameScreen(vm: GameViewModel) {
 
                     Spacer(modifier = Modifier.height(5.dp))
 
-                    // 2. Stage, CIBIL & Season/Market Pills
+                    // Stage, CIBIL & Season/Market Pills
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${BusinessEngine.getStageTitle(s)} • CIBIL ${s.cibilScore}",
+                            text = "${standing.rankTitle} • CIBIL ${s.cibilScore}",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = GoldAccent,
@@ -171,7 +172,7 @@ fun MainGameScreen(vm: GameViewModel) {
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    // 3. Compact Live Clock & Time Controls
+                    // Live Clock Badge
                     LiveGameClockBadge(
                         dayNumber = s.totalDays,
                         timeOfDayText = BusinessEngine.formatInGameTimeOfDay(s),
@@ -188,15 +189,13 @@ fun MainGameScreen(vm: GameViewModel) {
 
                     Spacer(modifier = Modifier.height(6.dp))
 
+                    // Time Controls: +1 Day | +1 Week | +1 Month
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         OutlinedButton(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                vm.advanceDay()
-                            },
+                            onClick = { vm.advanceDay() },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(34.dp),
@@ -210,10 +209,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         Button(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                vm.advanceWeek()
-                            },
+                            onClick = { vm.advanceWeek() },
                             modifier = Modifier
                                 .weight(1.15f)
                                 .height(34.dp),
@@ -227,10 +223,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         Button(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                vm.advanceMonth()
-                            },
+                            onClick = { vm.advanceMonth() },
                             modifier = Modifier
                                 .weight(1.2f)
                                 .height(34.dp),
@@ -246,7 +239,7 @@ fun MainGameScreen(vm: GameViewModel) {
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    // 4. Core Money KPIs
+                    // Core KPI Tiles
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -282,10 +275,7 @@ fun MainGameScreen(vm: GameViewModel) {
                     LiveMarketTickerMarquee(
                         ipoState = s.ipoState,
                         treasuryPrices = s.treasuryPrices,
-                        onClickTicker = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            selectedTab = 5
-                        }
+                        onClickTicker = { selectedTab = 5 }
                     )
 
                     ScrollableTabRow(
@@ -321,7 +311,7 @@ fun MainGameScreen(vm: GameViewModel) {
                 transitionSpec = {
                     fadeIn(animationSpec = tween(250)) togetherWith fadeOut(animationSpec = tween(170))
                 },
-                label = "redesigned_tab_transition",
+                label = "empire_tab_transition",
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
@@ -332,7 +322,6 @@ fun MainGameScreen(vm: GameViewModel) {
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Milestone & Time-Jump Banners
                     item(key = "ach_banner") {
                         AnimatedVisibility(
                             visible = s.latestUnlockedAchievement != null,
@@ -357,7 +346,6 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
                     }
 
-                    // Active Business Situation Decision Card
                     item(key = "active_event_banner") {
                         AnimatedVisibility(
                             visible = s.activeEvent != null,
@@ -395,10 +383,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                         Spacer(modifier = Modifier.height(10.dp))
                                         evt.choices.forEachIndexed { idx, ch ->
                                             Button(
-                                                onClick = {
-                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    vm.resolveEvent(idx)
-                                                },
+                                                onClick = { vm.resolveEvent(idx) },
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .padding(vertical = 3.dp),
@@ -430,39 +415,47 @@ fun MainGameScreen(vm: GameViewModel) {
 
                     when (currentTab) {
                         0 -> {
-                            // TAB 1: COMMAND CENTER (PORTFOLIO RADAR + CHECK-IN + ADVISOR + GOAL + CHARTS)
-                            item(key = "cmd_skyline_and_pulse") {
+                            // TAB 1: EMPIRE HQ (ROAD TO WORLD NO. 1 + PORTFOLIO RADAR + CHECK-IN + ADVISOR + CHARTS)
+                            item(key = "hq_world_rank_card") {
                                 SectionCard(
-                                    title = "Live Business Scene & Cash Flow Pulse",
-                                    badge = if (totalAllProfit >= 0L) "Positive Profit" else "Watch Costs",
-                                    badgeColor = if (totalAllProfit >= 0L) EmeraldBright else RedLoss,
-                                    subtitle = "Shows your active shop skyline and whether weekly cash flow is healthy.",
+                                    title = "Road to World No. 1 Businessman",
+                                    badge = "World Rank #${standing.worldRank}",
+                                    badgeColor = if (standing.isWorldNo1) EmeraldBright else GoldAccent,
+                                    subtitle = "Start small in one town, grow into a multi-city brand, and expand into global hubs to rule the world.",
                                     accentBorder = true
                                 ) {
-                                    LiveCitySkylineBanner(
-                                        cityName = s.cityName,
-                                        activeBizName = activeTpl.name,
-                                        branchCount = activeBiz.branches,
-                                        dailyCustomers = pnl.actualDailyCustomers,
-                                        dayProgress = dayProgress,
-                                        isNight = isNight,
-                                        isFlashSaleActive = activeBiz.flashSaleDaysRemaining > 0
-                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        StatTile("World Rank", "#${standing.worldRank}", if (standing.isWorldNo1) EmeraldBright else GoldAccent, Modifier.weight(1f))
+                                        StatTile("Global Share", String.format(Locale.US, "%.2f%%", standing.globalSharePct), SkyInfo, Modifier.weight(1f))
+                                    }
                                     Spacer(modifier = Modifier.height(8.dp))
-                                    LiveCashflowPulseGraph(
-                                        isProfitable = totalAllProfit >= 0L,
-                                        capacityPct = pnl.capacityPct
+                                    AnimatedMetricBar(
+                                        progress = standing.progressToWorldNo1,
+                                        barColor = if (standing.isWorldNo1) EmeraldBright else GoldAccent
                                     )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(standing.nextMilestoneText, fontSize = 11.5.sp, color = GoldChampagne)
+                                    if (standing.isWorldNo1 && !s.worldCrownClaimed) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Button(
+                                            onClick = { vm.claimWorldNo1Crown() },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(9.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                                        ) {
+                                            Text("Claim World No. 1 Crown Bonus (+₹50,00,000)", fontWeight = FontWeight.ExtraBold)
+                                        }
+                                    }
                                 }
                             }
 
-                            item(key = "cmd_portfolio_health_radar") {
+                            item(key = "hq_portfolio_radar_card") {
                                 val summaries = BusinessEngine.getPortfolioHealthSummaries(s)
                                 SectionCard(
-                                    title = "My Idea: Portfolio Health & Action Radar",
+                                    title = "Portfolio Health & Action Radar",
                                     badge = "${summaries.size} ${if (summaries.size == 1) "Business" else "Businesses"}",
-                                    badgeColor = GoldAccent,
-                                    subtitle = "Compares every business you own side by side so you know what is working and what to fix next.",
+                                    badgeColor = EmeraldBright,
+                                    subtitle = "See how every business you own is performing and what action to take next.",
                                     accentBorder = true
                                 ) {
                                     summaries.forEach { itemSummary ->
@@ -513,14 +506,13 @@ fun MainGameScreen(vm: GameViewModel) {
                                                 Spacer(modifier = Modifier.height(7.dp))
                                                 OutlinedButton(
                                                     onClick = {
-                                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                         vm.selectActiveBusiness(itemSummary.biz.id)
                                                         selectedTab = 1
                                                     },
                                                     modifier = Modifier.fillMaxWidth(),
                                                     shape = RoundedCornerShape(8.dp)
                                                 ) {
-                                                    Text("Manage This Business →", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                                    Text("Open Business Details & Controls →", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                                                 }
                                             }
                                         }
@@ -530,19 +522,19 @@ fun MainGameScreen(vm: GameViewModel) {
 
                             val goalStatus = BusinessEngine.getCurrentBusinessGoal(s)
                             if (goalStatus != null) {
-                                item(key = "cmd_goal_card") {
+                                item(key = "hq_goal_card") {
                                     LiveGoalProgressCard(goalStatus) { vm.claimCurrentGoal() }
                                 }
                             }
 
-                            item(key = "cmd_routine_card") {
+                            item(key = "hq_routine_card") {
                                 val rt = s.routineTracker
                                 val checkedToday = rt.lastCheckinDay == s.totalDays
                                 SectionCard(
                                     title = "Daily Founder Check-In & Tune-Up",
                                     badge = "Streak ${rt.streakDays}d",
                                     badgeColor = EmeraldBright,
-                                    subtitle = "Complete your daily check-in for a cash bonus and lower stress, or service your shop gear."
+                                    subtitle = "Log your daily check-in for a cash bonus and stress relief, or service shop equipment."
                                 ) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(
@@ -568,13 +560,13 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
-                            item(key = "cmd_advisor_card") {
+                            item(key = "hq_advisor_card") {
                                 val rec = BusinessEngine.getAdvisorRecommendation(s)
                                 SectionCard(
                                     title = "Smart Business Advisor",
                                     badge = rec.priorityBadge,
                                     badgeColor = GoldAccent,
-                                    subtitle = "Practical advice based on your cash, Udhaar, season, shop capacity, and CIBIL."
+                                    subtitle = "Live advice based on your bank cash, Udhaar, season, shop capacity, and CIBIL."
                                 ) {
                                     Text(rec.headline, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
                                     Spacer(modifier = Modifier.height(4.dp))
@@ -584,12 +576,12 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
-                            item(key = "cmd_charts_card") {
+                            item(key = "hq_charts_card") {
                                 SectionCard(
                                     title = "Net Worth & Daily Profit Trend",
                                     badge = "${s.profitStreakDays}d Streak",
                                     badgeColor = EmeraldBright,
-                                    subtitle = "Top line: Total Net Worth • Bottom bars: Daily Net Profit"
+                                    subtitle = "Top curve: Total Net Worth • Bottom bars: Daily Net Profit"
                                 ) {
                                     LivePerformanceChart(history = s.netWorthHistory)
                                     Spacer(modifier = Modifier.height(8.dp))
@@ -599,13 +591,13 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         1 -> {
-                            // TAB 2: MY BUSINESSES (SWITCH VENTURE, COMPLETE DETAILS, STEP-BY-STEP WORKING & LIVE CONTROLS)
-                            item(key = "mybiz_picker_card") {
+                            // TAB 2: MY BUSINESSES (FULL DETAILS, STEP-BY-STEP WORKING & LIVE CONTROLS)
+                            item(key = "biz_picker_card") {
                                 SectionCard(
-                                    title = "Select a Business to Inspect & Manage",
-                                    badge = "${s.ownedBusinesses.size} Active",
+                                    title = "Your Active Businesses",
+                                    badge = "${s.ownedBusinesses.size} Owned",
                                     badgeColor = SkyInfo,
-                                    subtitle = "Tap any business you own to see its exact working, numbers, and controls.",
+                                    subtitle = "Select a business to view complete details, step-by-step working, and controls.",
                                     accentBorder = true
                                 ) {
                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -613,10 +605,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                             val bizTpl = BusinessEngine.getTemplate(bizItem.id)
                                             FilterChip(
                                                 selected = bizItem.id == activeBiz.id,
-                                                onClick = {
-                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    vm.selectActiveBusiness(bizItem.id)
-                                                },
+                                                onClick = { vm.selectActiveBusiness(bizItem.id) },
                                                 label = { Text("${bizTpl.name} (Lvl ${bizItem.level})") }
                                             )
                                         }
@@ -624,39 +613,39 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
-                            item(key = "mybiz_live_details_card") {
+                            item(key = "biz_live_status_card") {
                                 val isProfitable = pnl.netProfit >= 0L
                                 val bridge = activeBiz.lastCashBridge
-                                val cityBonusPct = ((BusinessEngine.getCityDemandMultiplier(s) - 1.0) * 100.0).roundToInt()
+                                val totalDemandBonusPct = ((BusinessEngine.getCityDemandMultiplier(s) - 1.0) * 100.0).roundToInt()
                                 val seasonDemPct = (seasonNow.demandMult * 100.0).roundToInt()
                                 val dailyGross = (pnl.grossSales / 7.0).roundToLong()
                                 val dailyNetPat = (pnl.netProfit / 7.0).roundToLong()
 
                                 SectionCard(
-                                    title = "${activeTpl.name} — Live Working",
+                                    title = "${activeTpl.name} — Live Status",
                                     badge = if (isProfitable) "Profitable" else "Loss Making",
                                     badgeColor = if (isProfitable) EmeraldBright else RedLoss,
                                     subtitle = "${activeTpl.sector} • Level ${activeBiz.level} • ${activeBiz.branches} ${if (activeBiz.branches == 1) "Branch" else "Branches"}",
                                     accentBorder = true
                                 ) {
+                                    LiveCitySkylineBanner(
+                                        cityName = s.cityName,
+                                        activeBizName = activeTpl.name,
+                                        branchCount = activeBiz.branches,
+                                        dailyCustomers = pnl.actualDailyCustomers,
+                                        dayProgress = dayProgress,
+                                        isNight = isNight,
+                                        isFlashSaleActive = activeBiz.flashSaleDaysRemaining > 0
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         StatTile("Daily Buyers", "${pnl.actualDailyCustomers} / day", TextPrimary, Modifier.weight(1f))
                                         StatTile("Est. Daily Sales", BusinessEngine.formatINR(dailyGross), SkyInfo, Modifier.weight(1f))
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        StatTile(
-                                            "Est. Daily Profit",
-                                            BusinessEngine.formatINR(dailyNetPat),
-                                            if (dailyNetPat >= 0L) EmeraldBright else RedLoss,
-                                            Modifier.weight(1f)
-                                        )
-                                        StatTile(
-                                            "Weekly Profit",
-                                            BusinessEngine.formatINR(pnl.netProfit),
-                                            if (pnl.netProfit >= 0L) EmeraldBright else RedLoss,
-                                            Modifier.weight(1f)
-                                        )
+                                        StatTile("Est. Daily Profit", BusinessEngine.formatINR(dailyNetPat), if (dailyNetPat >= 0L) EmeraldBright else RedLoss, Modifier.weight(1f))
+                                        StatTile("Weekly Profit", BusinessEngine.formatINR(pnl.netProfit), if (pnl.netProfit >= 0L) EmeraldBright else RedLoss, Modifier.weight(1f))
                                     }
                                     Spacer(modifier = Modifier.height(8.dp))
                                     UnitEconomicsBreakdownBar(pnl = pnl)
@@ -667,30 +656,25 @@ fun MainGameScreen(vm: GameViewModel) {
                                     LedgerRow("Price vs. Unit Cost", "${BusinessEngine.formatINR(pnl.sellingPrice.toLong())} vs. ${BusinessEngine.formatINR(pnl.unitCost.toLong())} (${String.format(Locale.US, "%.1f%%", pnl.grossMarginPct)} GM)", EmeraldBright)
                                     LedgerRow("Break-Even Weekly Sales", "${BusinessEngine.formatINR(pnl.breakEvenWeeklySales)} / wk", GoldAccent)
                                     LedgerRow("Season & Market", "${seasonNow.name.substringBefore(" (")} (${seasonDemPct}% dem) • ${econNow.name}", SkyInfo)
-                                    LedgerRow("City Network Bonus", "+$cityBonusPct% daily buyers", EmeraldBright)
+                                    LedgerRow("City + World Demand Bonus", "+$totalDemandBonusPct% buyers", EmeraldBright)
                                     LedgerRow("Udhaar Credit Share", "${activeBiz.udhaarPercent}% (${BusinessEngine.formatINR(pnl.newUdhaarGiven)}/wk new credit)", GoldAccent)
                                     if (bridge != null) {
-                                        LedgerRow(
-                                            "Net Cash Impact",
-                                            BusinessEngine.formatINR(bridge.netCashImpact),
-                                            if (bridge.netCashImpact >= 0L) EmeraldBright else RedLoss,
-                                            bold = true
-                                        )
+                                        LedgerRow("Net Cash Impact", BusinessEngine.formatINR(bridge.netCashImpact), if (bridge.netCashImpact >= 0L) EmeraldBright else RedLoss, bold = true)
                                     }
                                 }
                             }
 
-                            item(key = "mybiz_controls_card") {
+                            item(key = "biz_controls_card") {
                                 val upgradeCost = (activeTpl.setupCost * 0.65 * activeBiz.level).roundToLong()
                                 val branchCost = (activeTpl.setupCost * 0.85 * activeBiz.branches).roundToLong()
                                 val bulkCost = activeTpl.baseUnitCost.toLong() * activeTpl.baseDailyCustomers.toLong() * 14L
                                 val flashCost = max(1_500L, (activeTpl.setupCost * 0.08).roundToLong())
 
                                 SectionCard(
-                                    title = "Manage Pricing, Quality, Ads & Udhaar",
-                                    badge = "Live Controls",
+                                    title = "Daily Controls & Scaling",
+                                    badge = "Live Effect",
                                     badgeColor = EmeraldBright,
-                                    subtitle = "Adjust how this business runs every day and see numbers update right away."
+                                    subtitle = "Tune price, quality, ads, and Udhaar or expand this business."
                                 ) {
                                     Text("Selling Price: ${BusinessEngine.formatINR(pnl.sellingPrice.toLong())} (${(activeBiz.priceMultiplier * 100).roundToInt()}%)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     Slider(value = activeBiz.priceMultiplier, onValueChange = { vm.updateBusinessControls(priceMult = it) }, valueRange = 0.60f..1.80f)
@@ -704,11 +688,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                     Text("Udhaar Credit Share: ${activeBiz.udhaarPercent}%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     Slider(value = activeBiz.udhaarPercent.toFloat(), onValueChange = { vm.updateBusinessControls(udhaarPct = it.roundToInt()) }, valueRange = 0f..50f)
 
-                                    Button(
-                                        onClick = { vm.upgradeBusinessCapacity() },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
+                                    Button(onClick = { vm.upgradeBusinessCapacity() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
                                         Text("Upgrade to Level ${activeBiz.level + 1} (${BusinessEngine.formatINR(upgradeCost)})")
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
@@ -721,11 +701,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                         Text("Open Branch #${activeBiz.branches + 1} (${BusinessEngine.formatINR(branchCost)})", fontWeight = FontWeight.ExtraBold)
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    OutlinedButton(
-                                        onClick = { vm.startFlashSale() },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
+                                    OutlinedButton(onClick = { vm.startFlashSale() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
                                         Text(
                                             if (activeBiz.flashSaleDaysRemaining > 0)
                                                 "Flash Offer Active (+25% Buyers • ${activeBiz.flashSaleDaysRemaining}d left)"
@@ -734,11 +710,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    OutlinedButton(
-                                        onClick = { vm.buyBulkInventory() },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
+                                    OutlinedButton(onClick = { vm.buyBulkInventory() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
                                         Text(
                                             if (activeBiz.bulkStockDiscountWeeks > 0)
                                                 "Bulk Stock Active (${activeBiz.bulkStockDiscountWeeks} wks left)"
@@ -749,14 +721,14 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
-                            item(key = "mybiz_complete_guide_card") {
+                            item(key = "biz_complete_guide_card") {
                                 SectionCard(
-                                    title = "Complete Business Guide & Step-by-Step Working",
-                                    badge = "Full Details",
+                                    title = "Complete Business Details & Step-by-Step Working",
+                                    badge = "Full Guide",
                                     badgeColor = SkyInfo,
-                                    subtitle = "All real-life details, raw materials, permits, and daily steps for ${activeTpl.name}."
+                                    subtitle = "Working hours, inputs, permits, daily steps, and tips for ${activeTpl.name}."
                                 ) {
-                                    Text("WHAT THIS BUSINESS DOES", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                                    Text("OVERVIEW", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
                                     Text(activeTpl.tagline, fontSize = 12.sp, color = TextPrimary)
                                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -764,7 +736,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                     Text(activeTpl.workingHours, fontSize = 12.sp, color = TextPrimary)
                                     Spacer(modifier = Modifier.height(8.dp))
 
-                                    Text("RAW MATERIALS & SUPPLIES", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    Text("KEY RAW MATERIALS", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
                                     Text(activeTpl.keyRawMaterials, fontSize = 11.5.sp, color = TextMuted)
                                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -772,7 +744,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                     Text(activeTpl.unitBreakdownNote, fontSize = 11.5.sp, color = TextPrimary)
                                     Spacer(modifier = Modifier.height(8.dp))
 
-                                    Text("PERMITS & LICENSES NEEDED", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldChampagne)
+                                    Text("REQUIRED PERMITS", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldChampagne)
                                     Text(activeTpl.requiredPermitsNote, fontSize = 11.5.sp, color = TextMuted)
                                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -806,187 +778,57 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         2 -> {
-                            // TAB 3: ACCOUNTS & CASH (P&L + CASH BRIDGE + BALANCE SHEET + TAX + AUDIT + CASH BOOK)
-                            item(key = "acc_pnl_card") {
+                            // TAB 3: WORLD EMPIRE (GLOBAL HUBS + EMPIRE DIRECTIVES + CITIES + WAREHOUSES + FRANCHISES + NEW BUSINESSES)
+                            item(key = "world_hubs_card") {
+                                val worldDaily = BusinessEngine.getWorldZoneDailyPayout(s)
                                 SectionCard(
-                                    title = "Weekly Profit & Loss Statement (P&L)",
-                                    badge = "${pnl.weeklyUnits} orders/wk",
-                                    subtitle = "Shows sales, costs, rent, wages, GST, loan interest, and net profit for ${activeTpl.name}.",
+                                    title = "Global Trade Hubs (Rule the World)",
+                                    badge = "+${BusinessEngine.formatINR(worldDaily)}/d",
+                                    badgeColor = GoldAccent,
+                                    subtitle = "Expand beyond India into global trade hubs for international buyers and daily global income.",
                                     accentBorder = true
                                 ) {
-                                    Text("1. SALES", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
-                                    LedgerRow("Cash & UPI Sales", BusinessEngine.formatINR(pnl.cashUpiSales), EmeraldBright)
-                                    LedgerRow("Udhaar Credit Sales", BusinessEngine.formatINR(pnl.newUdhaarGiven), GoldAccent)
-                                    LedgerRow("Total Gross Sales", BusinessEngine.formatINR(pnl.grossSales), bold = true)
-
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text("2. DIRECT STOCK & SPOILAGE", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
-                                    LedgerRow("Raw Materials & Stock", "-${BusinessEngine.formatINR(pnl.cogs)}")
-                                    LedgerRow("Spoilage & Wastage", "-${BusinessEngine.formatINR(pnl.spoilage)}")
-                                    LedgerRow(String.format(Locale.US, "Gross Profit (%.1f%%)", pnl.grossMarginPct), BusinessEngine.formatINR(pnl.grossProfit), EmeraldBright, bold = true)
-
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text("3. RUNNING COSTS & GST", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
-                                    LedgerRow("Staff Wages", "-${BusinessEngine.formatINR(pnl.allocatedWages)}")
-                                    if (pnl.staffPfEsic > 0L) {
-                                        LedgerRow("Staff EPF & ESIC", "-${BusinessEngine.formatINR(pnl.staffPfEsic)}")
-                                    }
-                                    LedgerRow("Rent", "-${BusinessEngine.formatINR(pnl.rent)}")
-                                    LedgerRow("Power, Fuel & Utilities", "-${BusinessEngine.formatINR(pnl.utilities)}")
-                                    LedgerRow("Marketing", "-${BusinessEngine.formatINR(pnl.marketing)}")
-                                    LedgerRow("Maintenance & Holding", "-${BusinessEngine.formatINR(pnl.maintenance)}")
-                                    LedgerRow("POS / Payment / App Fees", "-${BusinessEngine.formatINR(pnl.platformAndPosFees)}")
-                                    LedgerRow("Net GST Payable", "-${BusinessEngine.formatINR(pnl.netGstPayable)}")
-                                    LedgerRow("EBITDA", BusinessEngine.formatINR(pnl.ebitda), SkyInfo, bold = true)
-
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text("4. DEPRECIATION, INTEREST & INCOME TAX", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
-                                    LedgerRow("Equipment Depreciation", "-${BusinessEngine.formatINR(pnl.equipmentDepreciation)}")
-                                    LedgerRow("Loan Interest", "-${BusinessEngine.formatINR(pnl.allocatedInterest)}")
-                                    LedgerRow("Profit Before Tax", BusinessEngine.formatINR(pnl.profitBeforeTax), bold = true)
-                                    LedgerRow("Income Tax Provision", "-${BusinessEngine.formatINR(pnl.incomeTaxProvision)}")
-                                    LedgerRow(
-                                        String.format(Locale.US, "NET PROFIT AFTER TAX (₹%.1f/order)", pnl.netProfitPerOrder),
-                                        BusinessEngine.formatINR(pnl.netProfit),
-                                        valueColor = if (pnl.netProfit >= 0) EmeraldBright else RedLoss,
-                                        bold = true,
-                                        highlightBg = true
-                                    )
-                                }
-                            }
-
-                            item(key = "acc_cash_bridge_card") {
-                                val bridge = activeBiz.lastCashBridge
-                                SectionCard(
-                                    title = "Bank Cash vs. Profit Bridge",
-                                    badge = "Cash Flow",
-                                    badgeColor = SkyInfo,
-                                    subtitle = "Explains why bank cash moves differently from accounting profit."
-                                ) {
-                                    if (bridge != null) {
-                                        LedgerRow("Net Profit After Tax", BusinessEngine.formatINR(bridge.netProfit))
-                                        LedgerRow("Add Back Depreciation", "+${BusinessEngine.formatINR(bridge.addBackDepreciation)}", SkyInfo)
-                                        LedgerRow("New Udhaar Given", BusinessEngine.formatINR(bridge.lessNewUdhaar), GoldAccent)
-                                        LedgerRow("Old Udhaar Collected", "+${BusinessEngine.formatINR(bridge.udhaarCollected)}", EmeraldBright)
-                                        LedgerRow(
-                                            "Net Cash Effect",
-                                            BusinessEngine.formatINR(bridge.netCashImpact),
-                                            valueColor = if (bridge.netCashImpact >= 0) EmeraldBright else RedLoss,
-                                            bold = true,
-                                            highlightBg = true
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    OutlinedButton(
-                                        onClick = { vm.collectUdhaarManually() },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
-                                        Text("Collect Pending Udhaar (${BusinessEngine.formatINR(s.udhaarReceivable)})")
-                                    }
-                                }
-                            }
-
-                            item(key = "acc_balance_sheet_card") {
-                                val bs = BusinessEngine.calculateBalanceSheet(s)
-                                val (bLoan, wPay, supCred) = BusinessEngine.getLiabilitiesBreakdown(s)
-                                SectionCard(
-                                    title = "Company Balance Sheet",
-                                    badge = "Net Worth = Assets − Debt",
-                                    badgeColor = GoldAccent,
-                                    subtitle = "Net Worth can be negative if loans and supplier dues are higher than total assets."
-                                ) {
-                                    Text("ASSETS (WHAT YOU OWN)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
-                                    LedgerRow("Bank Cash", BusinessEngine.formatINR(bs.bankCash), if (bs.bankCash >= 0) EmeraldBright else RedLoss)
-                                    LedgerRow("Customer Udhaar", BusinessEngine.formatINR(bs.customerUdhaar), GoldAccent)
-                                    LedgerRow("Stock Inventory", BusinessEngine.formatINR(bs.inventoryOnHand))
-                                    LedgerRow("Shop & Equipment (Net)", BusinessEngine.formatINR(bs.fixedAssetsNet))
-                                    LedgerRow("City Hubs, Stocks & Personal Assets", BusinessEngine.formatINR(bs.cityHubsAndStocks))
-                                    LedgerRow("TOTAL ASSETS", BusinessEngine.formatINR(bs.totalAssets), SkyInfo, bold = true)
-
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text("LIABILITIES (WHAT YOU OWE)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = RedLoss)
-                                    LedgerRow("Bank Loans", "-${BusinessEngine.formatINR(bLoan)}", RedLoss)
-                                    LedgerRow("Unpaid Wholesaler Bills", "-${BusinessEngine.formatINR(wPay)}", GoldAccent)
-                                    LedgerRow("Supplier Credit Lines Owed", "-${BusinessEngine.formatINR(supCred)}", GoldAccent)
-                                    LedgerRow("TOTAL LIABILITIES", "-${BusinessEngine.formatINR(bs.totalLiabilities)}", bold = true)
-                                    LedgerRow(
-                                        "OWNER NET WORTH",
-                                        BusinessEngine.formatINR(bs.ownerNetEquity),
-                                        valueColor = if (bs.ownerNetEquity >= 0) EmeraldBright else RedLoss,
-                                        bold = true,
-                                        highlightBg = true
-                                    )
-                                }
-                            }
-
-                            item(key = "acc_tax_audit_card") {
-                                val tt = s.taxTracker
-                                val daysSinceTax = s.totalDays - tt.lastAdvanceTaxDay
-                                val canFileTax = tt.lastAdvanceTaxDay == 0L || daysSinceTax >= 14L
-                                val readiness = BusinessEngine.getAuditReadinessScore(s)
-                                SectionCard(
-                                    title = "Advance Tax & Books Audit",
-                                    badge = "$readiness% Audit Ready",
-                                    badgeColor = EmeraldBright,
-                                    subtitle = "File advance tax and run audits to keep clean records and raise CIBIL."
-                                ) {
-                                    Button(
-                                        onClick = { vm.payAdvanceTaxBundle() },
-                                        enabled = canFileTax,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(9.dp)
-                                    ) {
-                                        Text(
-                                            if (canFileTax) "File Advance Tax (₹15,000 • +6 CIBIL)"
-                                            else "Next Advance Tax in ${14L - daysSinceTax}d",
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedButton(
-                                            onClick = { vm.runAuditCheck(isDeepCaAudit = false) },
-                                            modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(9.dp)
+                                    GameCatalog.worldZones.forEach { wz ->
+                                        val isUnlocked = wz.id in s.unlockedWorldZoneIds
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = if (isUnlocked) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                                            border = BorderStroke(1.dp, if (isUnlocked) EmeraldPrimary.copy(alpha = 0.5f) else BorderSlate)
                                         ) {
-                                            Text("Quick Check (₹1.5K)", fontSize = 11.5.sp)
-                                        }
-                                        Button(
-                                            onClick = { vm.runAuditCheck(isDeepCaAudit = true) },
-                                            modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(9.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
-                                        ) {
-                                            Text("CA Audit (₹4.5K)", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                    Text("${wz.name} (${wz.regionLabel})", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                                    Text("+${wz.demandBonusPct}% • +${BusinessEngine.formatINR(wz.dailyGlobalPayout)}/d", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                                }
+                                                Text(wz.description, fontSize = 11.5.sp, color = TextMuted)
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                if (isUnlocked) {
+                                                    Text("GLOBAL HUB ACTIVE", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                                } else {
+                                                    Button(onClick = { vm.unlockWorldZone(wz.id) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
+                                                        Text("Unlock ${wz.name} (${BusinessEngine.formatINR(wz.unlockCost)})", fontSize = 11.5.sp)
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
 
-                            item(key = "acc_txn_book_card") {
-                                var filterMode by remember { mutableIntStateOf(0) }
-                                val filteredTxns = when (filterMode) {
-                                    1 -> s.cashTransactions.filter { it.isInflow }
-                                    2 -> s.cashTransactions.filter { !it.isInflow }
-                                    else -> s.cashTransactions
-                                }
+                            item(key = "world_directives_card") {
+                                val nw = BusinessEngine.getNetWorth(s)
                                 SectionCard(
-                                    title = "Cash Transaction Book",
-                                    badge = "${filteredTxns.size} Entries",
+                                    title = "Empire Expansion Moves",
+                                    badge = "${s.completedDirectiveIds.size} / ${GameCatalog.empireDirectives.size} Done",
                                     badgeColor = SkyInfo,
-                                    subtitle = "Every money inflow (+₹) and outflow (-₹) recorded by day."
+                                    subtitle = "Big strategic moves as your net worth grows."
                                 ) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        FilterChip(selected = filterMode == 0, onClick = { filterMode = 0 }, label = { Text("All", fontSize = 11.sp) })
-                                        FilterChip(selected = filterMode == 1, onClick = { filterMode = 1 }, label = { Text("Inflows (+₹)", fontSize = 11.sp) })
-                                        FilterChip(selected = filterMode == 2, onClick = { filterMode = 2 }, label = { Text("Outflows (-₹)", fontSize = 11.sp) })
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    filteredTxns.take(20).forEach { txn ->
-                                        val amtColor = if (txn.isInflow) EmeraldBright else RedLoss
-                                        val signPrefix = if (txn.isInflow) "+" else ""
+                                    GameCatalog.empireDirectives.forEach { dir ->
+                                        val done = dir.id in s.completedDirectiveIds
+                                        val ok = nw >= dir.minNetWorth
                                         Surface(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -995,39 +837,41 @@ fun MainGameScreen(vm: GameViewModel) {
                                             color = BgCard,
                                             border = BorderStroke(1.dp, BorderSlate)
                                         ) {
-                                            Row(
-                                                modifier = Modifier.padding(10.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text("Day ${txn.dayNumber} • ${txn.category}", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
-                                                    Text(txn.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                                                    Text(txn.detail, fontSize = 11.sp, color = TextMuted)
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                    Text(dir.title, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                                    Text("+${BusinessEngine.formatINR(dir.cashImpact)}", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
                                                 }
-                                                Text(
-                                                    "$signPrefix${BusinessEngine.formatINR(txn.amountDelta)}",
-                                                    fontSize = 13.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = amtColor
-                                                )
+                                                Text("${dir.categoryTag} • ${dir.description}", fontSize = 11.sp, color = TextMuted)
+                                                Spacer(modifier = Modifier.height(5.dp))
+                                                Button(
+                                                    onClick = { vm.executeEmpireDirective(dir.id) },
+                                                    enabled = !done && ok,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) {
+                                                    Text(
+                                                        when {
+                                                            done -> "Completed ✓"
+                                                            !ok -> "Needs ${BusinessEngine.formatINR(dir.minNetWorth)} Net Worth"
+                                                            else -> "Execute Move (+${BusinessEngine.formatINR(dir.cashImpact)})"
+                                                        },
+                                                        fontSize = 11.sp
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        3 -> {
-                            // TAB 4: EXPAND & GROW (CITIES + WAREHOUSES + FRANCHISES + NEW BUSINESSES)
-                            item(key = "exp_cities_card") {
+                            item(key = "world_cities_card") {
                                 val bonusPct = ((BusinessEngine.getCityDemandMultiplier(s) - 1.0) * 100.0).roundToInt()
                                 SectionCard(
                                     title = "Expand Into New Cities",
-                                    badge = "+$bonusPct% Buyers",
+                                    badge = "+$bonusPct% Total Demand",
                                     badgeColor = GoldAccent,
-                                    subtitle = "Open hubs in new cities to bring more daily buyers to all your businesses.",
-                                    accentBorder = true
+                                    subtitle = "Open hubs across India to boost daily customer traffic."
                                 ) {
                                     LiveCityNetworkRadar(hqCityName = s.cityName, unlockedCityIds = s.unlockedCities)
                                     Spacer(modifier = Modifier.height(10.dp))
@@ -1061,13 +905,12 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
-                            item(key = "exp_wh_fr_card") {
+                            item(key = "world_wh_fr_card") {
                                 val royToday = BusinessEngine.getFranchiseDailyRoyalty(s)
                                 SectionCard(
                                     title = "Warehouses & Franchise Deals",
                                     badge = "+${BusinessEngine.formatINR(royToday)}/d Royalty",
-                                    badgeColor = GoldAccent,
-                                    subtitle = "Lower raw stock costs with warehouses and earn daily royalty from franchises."
+                                    badgeColor = GoldAccent
                                 ) {
                                     GameCatalog.warehouseTiers.forEach { wh ->
                                         val isUnlocked = wh.id in s.unlockedWarehouseIds
@@ -1094,7 +937,6 @@ fun MainGameScreen(vm: GameViewModel) {
                                             }
                                         }
                                     }
-
                                     Spacer(modifier = Modifier.height(10.dp))
                                     GameCatalog.franchiseDeals.forEach { deal ->
                                         val signed = deal.id in s.activeFranchiseIds
@@ -1169,6 +1011,211 @@ fun MainGameScreen(vm: GameViewModel) {
                                             shape = RoundedCornerShape(10.dp)
                                         ) {
                                             Text("Start Business (${BusinessEngine.formatINR(tpl.setupCost)})")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        3 -> {
+                            // TAB 4: ACCOUNTS & CASH (P&L + CASH BRIDGE + BALANCE SHEET + TAX + AUDIT + CASH BOOK)
+                            item(key = "acc_pnl_card") {
+                                SectionCard(
+                                    title = "Weekly Profit & Loss Statement (P&L)",
+                                    badge = "${pnl.weeklyUnits} orders/wk",
+                                    subtitle = "Shows sales, costs, rent, wages, GST, loan interest, and net profit for ${activeTpl.name}.",
+                                    accentBorder = true
+                                ) {
+                                    Text("1. SALES", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    LedgerRow("Cash & UPI Sales", BusinessEngine.formatINR(pnl.cashUpiSales), EmeraldBright)
+                                    LedgerRow("Udhaar Credit Sales", BusinessEngine.formatINR(pnl.newUdhaarGiven), GoldAccent)
+                                    LedgerRow("Total Gross Sales", BusinessEngine.formatINR(pnl.grossSales), bold = true)
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("2. DIRECT STOCK & SPOILAGE", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    LedgerRow("Raw Materials & Stock", "-${BusinessEngine.formatINR(pnl.cogs)}")
+                                    LedgerRow("Spoilage & Wastage", "-${BusinessEngine.formatINR(pnl.spoilage)}")
+                                    LedgerRow(String.format(Locale.US, "Gross Profit (%.1f%%)", pnl.grossMarginPct), BusinessEngine.formatINR(pnl.grossProfit), EmeraldBright, bold = true)
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("3. RUNNING COSTS & GST", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    LedgerRow("Staff Wages", "-${BusinessEngine.formatINR(pnl.allocatedWages)}")
+                                    if (pnl.staffPfEsic > 0L) {
+                                        LedgerRow("Staff EPF & ESIC", "-${BusinessEngine.formatINR(pnl.staffPfEsic)}")
+                                    }
+                                    LedgerRow("Rent", "-${BusinessEngine.formatINR(pnl.rent)}")
+                                    LedgerRow("Power, Fuel & Utilities", "-${BusinessEngine.formatINR(pnl.utilities)}")
+                                    LedgerRow("Marketing", "-${BusinessEngine.formatINR(pnl.marketing)}")
+                                    LedgerRow("Maintenance & Holding", "-${BusinessEngine.formatINR(pnl.maintenance)}")
+                                    LedgerRow("POS / Payment / App Fees", "-${BusinessEngine.formatINR(pnl.platformAndPosFees)}")
+                                    LedgerRow("Net GST Payable", "-${BusinessEngine.formatINR(pnl.netGstPayable)}")
+                                    LedgerRow("EBITDA", BusinessEngine.formatINR(pnl.ebitda), SkyInfo, bold = true)
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("4. DEPRECIATION, INTEREST & INCOME TAX", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    LedgerRow("Equipment Depreciation", "-${BusinessEngine.formatINR(pnl.equipmentDepreciation)}")
+                                    LedgerRow("Loan Interest", "-${BusinessEngine.formatINR(pnl.allocatedInterest)}")
+                                    LedgerRow("Profit Before Tax", BusinessEngine.formatINR(pnl.profitBeforeTax), bold = true)
+                                    LedgerRow("Income Tax Provision", "-${BusinessEngine.formatINR(pnl.incomeTaxProvision)}")
+                                    LedgerRow(
+                                        String.format(Locale.US, "NET PROFIT AFTER TAX (₹%.1f/order)", pnl.netProfitPerOrder),
+                                        BusinessEngine.formatINR(pnl.netProfit),
+                                        valueColor = if (pnl.netProfit >= 0) EmeraldBright else RedLoss,
+                                        bold = true,
+                                        highlightBg = true
+                                    )
+                                }
+                            }
+
+                            item(key = "acc_cash_bridge_card") {
+                                val bridge = activeBiz.lastCashBridge
+                                SectionCard(
+                                    title = "Bank Cash vs. Profit Bridge",
+                                    badge = "Cash Flow",
+                                    badgeColor = SkyInfo,
+                                    subtitle = "Explains why bank cash moves differently from accounting profit."
+                                ) {
+                                    if (bridge != null) {
+                                        LedgerRow("Net Profit After Tax", BusinessEngine.formatINR(bridge.netProfit))
+                                        LedgerRow("Add Back Depreciation", "+${BusinessEngine.formatINR(bridge.addBackDepreciation)}", SkyInfo)
+                                        LedgerRow("New Udhaar Given", BusinessEngine.formatINR(bridge.lessNewUdhaar), GoldAccent)
+                                        LedgerRow("Old Udhaar Collected", "+${BusinessEngine.formatINR(bridge.udhaarCollected)}", EmeraldBright)
+                                        LedgerRow(
+                                            "Net Cash Effect",
+                                            BusinessEngine.formatINR(bridge.netCashImpact),
+                                            valueColor = if (bridge.netCashImpact >= 0) EmeraldBright else RedLoss,
+                                            bold = true,
+                                            highlightBg = true
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedButton(onClick = { vm.collectUdhaarManually() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
+                                        Text("Collect Pending Udhaar (${BusinessEngine.formatINR(s.udhaarReceivable)})")
+                                    }
+                                }
+                            }
+
+                            item(key = "acc_balance_sheet_card") {
+                                val bs = BusinessEngine.calculateBalanceSheet(s)
+                                val (bLoan, wPay, supCred) = BusinessEngine.getLiabilitiesBreakdown(s)
+                                SectionCard(
+                                    title = "Company Balance Sheet",
+                                    badge = "Net Worth = Assets − Debt",
+                                    badgeColor = GoldAccent,
+                                    subtitle = "Net Worth can be negative if loans and supplier dues are higher than total assets."
+                                ) {
+                                    Text("ASSETS (WHAT YOU OWN)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                    LedgerRow("Bank Cash", BusinessEngine.formatINR(bs.bankCash), if (bs.bankCash >= 0) EmeraldBright else RedLoss)
+                                    LedgerRow("Customer Udhaar", BusinessEngine.formatINR(bs.customerUdhaar), GoldAccent)
+                                    LedgerRow("Stock Inventory", BusinessEngine.formatINR(bs.inventoryOnHand))
+                                    LedgerRow("Shop & Equipment (Net)", BusinessEngine.formatINR(bs.fixedAssetsNet))
+                                    LedgerRow("City, World Hubs, Stocks & Personal Assets", BusinessEngine.formatINR(bs.cityHubsAndStocks))
+                                    LedgerRow("TOTAL ASSETS", BusinessEngine.formatINR(bs.totalAssets), SkyInfo, bold = true)
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("LIABILITIES (WHAT YOU OWE)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = RedLoss)
+                                    LedgerRow("Bank Loans", "-${BusinessEngine.formatINR(bLoan)}", RedLoss)
+                                    LedgerRow("Unpaid Wholesaler Bills", "-${BusinessEngine.formatINR(wPay)}", GoldAccent)
+                                    LedgerRow("Supplier Credit Lines Owed", "-${BusinessEngine.formatINR(supCred)}", GoldAccent)
+                                    LedgerRow("TOTAL LIABILITIES", "-${BusinessEngine.formatINR(bs.totalLiabilities)}", bold = true)
+                                    LedgerRow(
+                                        "OWNER NET WORTH",
+                                        BusinessEngine.formatINR(bs.ownerNetEquity),
+                                        valueColor = if (bs.ownerNetEquity >= 0) EmeraldBright else RedLoss,
+                                        bold = true,
+                                        highlightBg = true
+                                    )
+                                }
+                            }
+
+                            item(key = "acc_tax_audit_card") {
+                                val tt = s.taxTracker
+                                val daysSinceTax = s.totalDays - tt.lastAdvanceTaxDay
+                                val canFileTax = tt.lastAdvanceTaxDay == 0L || daysSinceTax >= 14L
+                                val readiness = BusinessEngine.getAuditReadinessScore(s)
+                                SectionCard(
+                                    title = "Advance Tax & Books Audit",
+                                    badge = "$readiness% Audit Ready",
+                                    badgeColor = EmeraldBright,
+                                    subtitle = "File advance tax and run audits to keep clean records and raise CIBIL."
+                                ) {
+                                    Button(
+                                        onClick = { vm.payAdvanceTaxBundle() },
+                                        enabled = canFileTax,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(9.dp)
+                                    ) {
+                                        Text(
+                                            if (canFileTax) "File Advance Tax (₹15,000 • +6 CIBIL)"
+                                            else "Next Advance Tax in ${14L - daysSinceTax}d",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(onClick = { vm.runAuditCheck(isDeepCaAudit = false) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(9.dp)) {
+                                            Text("Quick Check (₹1.5K)", fontSize = 11.5.sp)
+                                        }
+                                        Button(
+                                            onClick = { vm.runAuditCheck(isDeepCaAudit = true) },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(9.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                                        ) {
+                                            Text("CA Audit (₹4.5K)", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                                        }
+                                    }
+                                }
+                            }
+
+                            item(key = "acc_txn_book_card") {
+                                var filterMode by remember { mutableIntStateOf(0) }
+                                val filteredTxns = when (filterMode) {
+                                    1 -> s.cashTransactions.filter { it.isInflow }
+                                    2 -> s.cashTransactions.filter { !it.isInflow }
+                                    else -> s.cashTransactions
+                                }
+                                SectionCard(
+                                    title = "Cash Transaction Book",
+                                    badge = "${filteredTxns.size} Entries",
+                                    badgeColor = SkyInfo,
+                                    subtitle = "Every money inflow (+₹) and outflow (-₹) recorded by day."
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        FilterChip(selected = filterMode == 0, onClick = { filterMode = 0 }, label = { Text("All", fontSize = 11.sp) })
+                                        FilterChip(selected = filterMode == 1, onClick = { filterMode = 1 }, label = { Text("Inflows (+₹)", fontSize = 11.sp) })
+                                        FilterChip(selected = filterMode == 2, onClick = { filterMode = 2 }, label = { Text("Outflows (-₹)", fontSize = 11.sp) })
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    filteredTxns.take(20).forEach { txn ->
+                                        val amtColor = if (txn.isInflow) EmeraldBright else RedLoss
+                                        val signPrefix = if (txn.isInflow) "+" else ""
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp),
+                                            shape = RoundedCornerShape(9.dp),
+                                            color = BgCard,
+                                            border = BorderStroke(1.dp, BorderSlate)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(10.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text("Day ${txn.dayNumber} • ${txn.category}", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                                                    Text(txn.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                                    Text(txn.detail, fontSize = 11.sp, color = TextMuted)
+                                                }
+                                                Text(
+                                                    "$signPrefix${BusinessEngine.formatINR(txn.amountDelta)}",
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = amtColor
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1335,7 +1382,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         5 -> {
-                            // TAB 6: BANK, IPO & FOUNDER (LOANS + CREDIT/INSURANCE + FDs + PARTNERS + IPO + STOCKS + RIVALS + FOUNDER)
+                            // TAB 6: BANK, IPO & FOUNDER
                             item(key = "bank_loans_card") {
                                 val weeklyInterest = (s.totalDebt * (s.loanInterestRate / 52.0)).roundToLong()
                                 SectionCard(
@@ -1452,7 +1499,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                 val f = s.founder
                                 var saveCodeInput by remember { mutableStateOf("") }
                                 SectionCard(
-                                    title = "Founder Health, Rivals & Save Backup",
+                                    title = "Founder Health & Save Backup",
                                     badge = "Age ${f.age}",
                                     accentBorder = true
                                 ) {
