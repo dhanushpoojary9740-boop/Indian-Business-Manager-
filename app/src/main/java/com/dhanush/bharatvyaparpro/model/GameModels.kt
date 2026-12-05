@@ -73,12 +73,14 @@ data class CashFlowBridge(
 data class OwnedBusiness(
     val id: String,
     val level: Int = 1,
+    val branches: Int = 1,
     val priceMultiplier: Float = 1.0f,
     val qualityMultiplier: Float = 1.0f,
     val weeklyMarketing: Long = 500L,
     val udhaarPercent: Int = 15,
     val rating: Double = 4.10,
     val bulkStockDiscountWeeks: Int = 0,
+    val flashSaleDaysRemaining: Int = 0,
     val lastPnL: WeeklyPnL? = null,
     val lastCashBridge: CashFlowBridge? = null
 )
@@ -128,7 +130,9 @@ data class BusinessEvent(
     val id: String = "",
     val category: String = "MARKET",
     val sectorTag: String = "ALL",
+    val situationTag: String = "ANY",
     val minNetWorth: Long = 0L,
+    val scalableMoney: Boolean = true,
     val title: String,
     val description: String,
     val choices: List<EventChoice>
@@ -221,7 +225,7 @@ data class TreasuryHolding(
 @Serializable
 data class IpoState(
     val isListed: Boolean = false,
-    val exchangeTier: String = "Unlisted Private",
+    val exchangeTier: String = "Private Company",
     val tickerSymbol: String = "",
     val sharePrice: Double = 100.0,
     val previousSharePrice: Double = 100.0,
@@ -237,6 +241,14 @@ data class VyaparAchievement(
     val subtitle: String,
     val cashReward: Long,
     val reputationReward: Int
+)
+
+@Serializable
+data class BusinessGoalStep(
+    val id: String,
+    val title: String,
+    val hint: String,
+    val cashReward: Long
 )
 
 @Serializable
@@ -262,6 +274,7 @@ data class GameState(
     val rivals: List<RivalCompany> = emptyList(),
     val founder: FounderProfile = FounderProfile(),
     val activeEvent: BusinessEvent? = null,
+    val activeEventSituationLabel: String = "",
     val recentEventTitles: List<String> = emptyList(),
     val lastTimeJumpReport: TimeJumpReport? = null,
     val activeContracts: List<ActiveContract> = emptyList(),
@@ -270,6 +283,7 @@ data class GameState(
     val treasuryHoldings: List<TreasuryHolding> = emptyList(),
     val unlockedAchievements: List<String> = emptyList(),
     val latestUnlockedAchievement: VyaparAchievement? = null,
+    val completedGoalIds: List<String> = emptyList(),
     val netWorthHistory: List<Long> = emptyList(),
     val dailyProfitHistory: List<Long> = emptyList(),
     val logs: List<LedgerLog> = emptyList()
