@@ -130,6 +130,70 @@ object GameCatalog {
 
 
 
+
+    val b2bExportOrders: List<B2bExportOrder> = listOf(
+        B2bExportOrder(
+            id = "exp_coastal_spice",
+            buyerTitle = "Coastal Foods & Spice Distributor",
+            corridorTag = "Udupi – Mangaluru Corridor",
+            minStageNetWorth = 50_000L,
+            payoutAmount = 18_500L,
+            cibilBonus = 4,
+            repBonus = 3,
+            description = "Fulfill a verified batch supply order with timely dispatch documentation."
+        ),
+        B2bExportOrder(
+            id = "exp_deccan_retail",
+            buyerTitle = "Deccan Retail & Hostel Chain",
+            corridorTag = "Karnataka – Goa Route",
+            minStageNetWorth = 250_000L,
+            payoutAmount = 52_000L,
+            cibilBonus = 6,
+            repBonus = 5,
+            description = "Supply multi-branch staples, packaging, or service slots under GST billing."
+        ),
+        B2bExportOrder(
+            id = "exp_national_mandi",
+            buyerTitle = "National Trade & Export House",
+            corridorTag = "Pan-India B2B",
+            minStageNetWorth = 1_500_000L,
+            payoutAmount = 165_000L,
+            cibilBonus = 9,
+            repBonus = 8,
+            description = "Large-scale commercial supply fulfillment for scaling enterprises."
+        )
+    )
+
+    val equityPartnerRounds: List<EquityPartnerRound> = listOf(
+        EquityPartnerRound(
+            id = "eq_angel_hometown",
+            investorName = "Karavali Business Angels",
+            focusTag = "Seed & Working Capital",
+            minNetWorth = 100_000L,
+            capitalInjection = 45_000L,
+            cibilBoost = 5,
+            stressRelief = 6
+        ),
+        EquityPartnerRound(
+            id = "eq_growth_fund",
+            investorName = "Sahyadri Growth Partners",
+            focusTag = "Multi-Branch Scale",
+            minNetWorth = 750_000L,
+            capitalInjection = 180_000L,
+            cibilBoost = 8,
+            stressRelief = 10
+        ),
+        EquityPartnerRound(
+            id = "eq_pre_ipo_syndicate",
+            investorName = "Dalal Street Pre-IPO Syndicate",
+            focusTag = "Pre-Listing Expansion",
+            minNetWorth = 2_500_000L,
+            capitalInjection = 600_000L,
+            cibilBoost = 12,
+            stressRelief = 14
+        )
+    )
+
     val franchiseDeals: List<FranchisePartnerDeal> = listOf(
         FranchisePartnerDeal(
             id = "fr_udupi_tiffin",
