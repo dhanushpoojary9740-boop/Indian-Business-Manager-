@@ -394,6 +394,18 @@ data class InsurancePolicy(
     val description: String
 )
 
+
+@Serializable
+data class GovtSchemeGrant(
+    val id: String,
+    val name: String,
+    val bodyTag: String,
+    val minComplianceScore: Int,
+    val grantAmount: Long,
+    val cooldownDays: Int,
+    val description: String
+)
+
 @Serializable
 data class GameState(
     val playerName: String = "Dhanush",
@@ -440,6 +452,7 @@ data class GameState(
     val fixedDeposits: List<FixedDepositAccount> = emptyList(),
     val activeSupplierCredits: List<ActiveSupplierCredit> = emptyList(),
     val activeInsuranceIds: List<String> = emptyList(),
+    val claimedGrantDays: Map<String, Long> = emptyMap(),
     val lastAuditDay: Long = 0L,
     val logs: List<LedgerLog> = emptyList()
 )
