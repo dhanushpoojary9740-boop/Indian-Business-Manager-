@@ -215,13 +215,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val goalStatus = BusinessEngine.getCurrentBusinessGoal(state) ?: return
         if (!goalStatus.isReadyToClaim) return
         val goal = goalStatus.goal
+        val nextCash = state.cash + goal.cashReward
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "GOAL REWARD",
+            "Goal Completed: ${goal.title}", "Claimed milestone cash reward",
+            goal.cashReward, nextCash
+        )
         val logs = listOf(
             LedgerLog(LogType.GOOD, "Goal Completed: '${goal.title}' — Claimed +${BusinessEngine.formatINR(goal.cashReward)} reward!")
         ) + state.logs
         persist(
             state.copy(
-                cash = state.cash + goal.cashReward,
+                cash = nextCash,
                 completedGoalIds = state.completedGoalIds + goal.id,
+                cashTransactions = txns,
                 logs = logs.take(55)
             ),
             recordCashDelta = true
@@ -243,9 +250,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             reputation = (state.founder.reputation + choice.reputationDelta).coerceIn(0, 100)
         )
         val nextCibil = (state.cibilScore + choice.cibilDelta).coerceIn(300, 900)
+        val cashImpact = choice.cashDelta + choice.profitBoost
+        val nextCash = state.cash + cashImpact
+        val txns = if (cashImpact != 0L) {
+            BusinessEngine.recordCashTxn(
+                state.cashTransactions, state.totalDays, "SCENARIO CASH",
+                evt.title, choice.label, cashImpact, nextCash
+            )
+        } else {
+            state.cashTransactions
+        }
         val logs = listOf(LedgerLog(LogType.GOOD, "Decision [${evt.category}]: ${choice.logText}")) + state.logs
         val next = state.copy(
-            cash = state.cash + choice.cashDelta + choice.profitBoost,
+            cash = nextCash,
             udhaarReceivable = max(0L, state.udhaarReceivable + choice.udhaarDelta),
             cibilScore = nextCibil,
             loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
@@ -253,6 +270,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             founder = updatedFounder,
             activeEvent = null,
             activeEventSituationLabel = "",
+            cashTransactions = txns,
             logs = logs.take(55)
         )
         persist(BusinessEngine.recalculatePreview(next), recordCashDelta = true)
@@ -265,6 +283,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ₹1,000 cash to consult your business advisor.")
             return
         }
+        val nextCash = state.cash - fee
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "ADVISOR FEE",
+            "Business Advisor Reroll", "Requested alternative situation-matched option",
+            -fee, nextCash
+        )
         val situations = BusinessEngine.detectActiveSituations(state)
         val excludeList = (state.recentEventTitles + currentEvt.title).distinct()
         val (rawPicked, sitLabel) = GameCatalog.pickContextualEvent(
@@ -273,16 +297,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             activeSituations = situations,
             recentTitles = excludeList
         )
-        val adapted = BusinessEngine.adaptScenarioToState(rawPicked, state)
+        val adapted = BusinessEngine.adaptScenarioToState(rawPicked, state.copy(cash = nextCash))
         val logs = listOf(
             LedgerLog(LogType.WARN, "Advisor Consulted (₹1,000): Evaluated new business option '${adapted.title}'.")
         ) + state.logs
         persist(
             state.copy(
-                cash = state.cash - fee,
+                cash = nextCash,
                 activeEvent = adapted,
                 activeEventSituationLabel = sitLabel,
                 recentEventTitles = (listOf(rawPicked.title) + state.recentEventTitles).take(16),
+                cashTransactions = txns,
                 logs = logs.take(55)
             ),
             recordCashDelta = true
@@ -323,6 +348,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(city.unlockCost)} cash to enter ${city.name}!")
             return
         }
+        val nextCash = state.cash - city.unlockCost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "CITY HUB",
+            "Expanded to ${city.name}", "+${city.demandBonusPct}% buyer demand across ventures",
+            -city.unlockCost, nextCash
+        )
         val logs = listOf(
             LedgerLog(
                 LogType.GOOD,
@@ -332,9 +363,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
-                    cash = state.cash - city.unlockCost,
+                    cash = nextCash,
                     unlockedCities = state.unlockedCities + cityId,
                     founder = state.founder.copy(reputation = min(100, state.founder.reputation + 5)),
+                    cashTransactions = txns,
                     logs = logs.take(55)
                 )
             ),
@@ -353,6 +385,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(upg.cost)} cash to install ${upg.title}!")
             return
         }
+        val nextCash = state.cash - upg.cost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "TECH UPGRADE",
+            upg.title, upg.benefitBadge,
+            -upg.cost, nextCash
+        )
         val logs = listOf(
             LedgerLog(
                 LogType.GOOD,
@@ -362,8 +400,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
-                    cash = state.cash - upg.cost,
+                    cash = nextCash,
                     unlockedUpgrades = state.unlockedUpgrades + upgradeId,
+                    cashTransactions = txns,
                     logs = logs.take(55)
                 )
             ),
@@ -380,6 +419,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(branchCost)} cash to open Branch #${biz.branches + 1}.")
             return
         }
+        val nextCash = state.cash - branchCost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "NEW BRANCH",
+            "Opened Branch #${biz.branches + 1} (${tpl.name})", "Expanded local branch capacity in ${state.cityName}",
+            -branchCost, nextCash
+        )
         val updated = state.ownedBusinesses.map {
             if (it.id == biz.id) it.copy(branches = it.branches + 1) else it
         }
@@ -389,8 +434,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
-                    cash = state.cash - branchCost,
+                    cash = nextCash,
                     ownedBusinesses = updated,
+                    cashTransactions = txns,
                     logs = logs.take(55)
                 )
             ),
@@ -411,6 +457,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(promoCost)} cash to run a 3-Day Flash Offer.")
             return
         }
+        val nextCash = state.cash - promoCost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "FLASH OFFER",
+            "3-Day Promo Offer (${tpl.name})", "+25% customer rush for 3 days",
+            -promoCost, nextCash
+        )
         val updated = state.ownedBusinesses.map {
             if (it.id == biz.id) it.copy(flashSaleDaysRemaining = 3) else it
         }
@@ -420,8 +472,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
-                    cash = state.cash - promoCost,
+                    cash = nextCash,
                     ownedBusinesses = updated,
+                    cashTransactions = txns,
                     logs = logs.take(55)
                 )
             ),
@@ -456,6 +509,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
+        val nextCash = state.cash - tpl.upfrontDeposit
+        val txns = if (tpl.upfrontDeposit > 0L) {
+            BusinessEngine.recordCashTxn(
+                state.cashTransactions, state.totalDays, "CONTRACT DEPOSIT",
+                "Deposit: ${tpl.clientName}", "Mobilization deposit for ${tpl.title}",
+                -tpl.upfrontDeposit, nextCash
+            )
+        } else {
+            state.cashTransactions
+        }
+
         val active = ActiveContract(
             templateId = tpl.id,
             clientName = tpl.clientName,
@@ -475,8 +539,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         ) + state.logs
         persist(
             state.copy(
-                cash = state.cash - tpl.upfrontDeposit,
+                cash = nextCash,
                 activeContracts = state.activeContracts + active,
+                cashTransactions = txns,
                 logs = logs.take(55)
             ),
             recordCashDelta = true
@@ -507,6 +572,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val newSharesIssued = 25_000L
         val ipoProceeds = (newSharesIssued * baseSharePrice * 0.96).roundToLong()
         val ticker = BusinessEngine.generateTickerSymbol(state.companyName)
+        val nextCash = state.cash + ipoProceeds
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "IPO PROCEEDS",
+            "IPO Listing: $ticker ($tierName)", "Net equity raised after 4% issue expense",
+            ipoProceeds, nextCash
+        )
 
         val nextIpo = IpoState(
             isListed = true,
@@ -527,11 +598,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         persist(
             state.copy(
-                cash = state.cash + ipoProceeds,
+                cash = nextCash,
                 ipoState = nextIpo,
                 cibilScore = nextCibil,
                 loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
                 founder = state.founder.copy(reputation = min(100, state.founder.reputation + 15)),
+                cashTransactions = txns,
                 logs = logs.take(55)
             ),
             recordCashDelta = true
@@ -548,6 +620,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         val newShares = 10_000L
         val raised = (newShares * ipo.sharePrice * 0.97).roundToLong()
+        val nextCash = state.cash + raised
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "EQUITY ISSUE",
+            "Issued 10,000 Shares (${ipo.tickerSymbol})", "Raised public equity capital",
+            raised, nextCash
+        )
         val updatedTotal = ipo.totalShares + newShares
         val nextPromoterPct = (ipo.promoterOwnershipPct * ipo.totalShares.toDouble()) / updatedTotal.toDouble()
         val nextIpo = ipo.copy(
@@ -561,8 +639,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         ) + state.logs
         persist(
             state.copy(
-                cash = state.cash + raised,
+                cash = nextCash,
                 ipoState = nextIpo,
+                cashTransactions = txns,
                 logs = logs.take(55)
             ),
             recordCashDelta = true
@@ -583,6 +662,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(cost)} cash to buy back shares!")
             return
         }
+        val nextCash = state.cash - cost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "SHARE BUYBACK",
+            "Bought Back 5,000 Shares (${ipo.tickerSymbol})", "Increased owner stake & share price +5%",
+            -cost, nextCash
+        )
         val updatedTotal = max(50_000L, ipo.totalShares - buybackShares)
         val nextPromoterPct = min(90.0, (ipo.promoterOwnershipPct * ipo.totalShares.toDouble()) / updatedTotal.toDouble())
         val nextIpo = ipo.copy(
@@ -596,8 +681,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         ) + state.logs
         persist(
             state.copy(
-                cash = state.cash - cost,
+                cash = nextCash,
                 ipoState = nextIpo,
+                cashTransactions = txns,
                 logs = logs.take(55)
             ),
             recordCashDelta = true
@@ -617,6 +703,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(totalCost)} bank cash.")
             return
         }
+        val nextCash = state.cash - totalCost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "STOCK BUY",
+            "Bought $qty $symbol @ ${BusinessEngine.formatPrice(price)}", "Company treasury stock investment",
+            -totalCost, nextCash
+        )
         val existing = state.treasuryHoldings.firstOrNull { it.symbol == symbol }
         val updatedHoldings = if (existing == null) {
             state.treasuryHoldings + TreasuryHolding(symbol = symbol, shares = qty, avgBuyPrice = price)
@@ -632,8 +724,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         ) + state.logs
         persist(
             state.copy(
-                cash = state.cash - totalCost,
+                cash = nextCash,
                 treasuryHoldings = updatedHoldings,
+                cashTransactions = txns,
                 logs = logs.take(55)
             ),
             recordCashDelta = true
@@ -646,14 +739,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (existing.shares <= 0) return
         val price = BusinessEngine.getStockPrice(state, symbol)
         val proceeds = (existing.shares * price).roundToLong()
+        val nextCash = state.cash + proceeds
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "STOCK SELL",
+            "Sold ${existing.shares} $symbol @ ${BusinessEngine.formatPrice(price)}", "Booked treasury stock sale proceeds",
+            proceeds, nextCash
+        )
         val updatedHoldings = state.treasuryHoldings.filterNot { it.symbol == symbol }
         val logs = listOf(
             LedgerLog(LogType.GOOD, "Stock Sale: Sold ${existing.shares} shares of $symbol for ${BusinessEngine.formatINR(proceeds)}.")
         ) + state.logs
         persist(
             state.copy(
-                cash = state.cash + proceeds,
+                cash = nextCash,
                 treasuryHoldings = updatedHoldings,
+                cashTransactions = txns,
                 logs = logs.take(55)
             ),
             recordCashDelta = true
@@ -667,12 +767,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val recovered = min(state.udhaarReceivable, max(500L, (state.udhaarReceivable * 0.45).roundToLong()))
+        val nextCash = state.cash + recovered
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "UDHAAR FOLLOW-UP",
+            "Collected Customer Udhaar", "Followed up pending Khata receivables into bank",
+            recovered, nextCash
+        )
         val logs = listOf(LedgerLog(LogType.GOOD, "Collected ${BusinessEngine.formatINR(recovered)} pending Udhaar into bank cash.")) + state.logs
         persist(
             state.copy(
-                cash = state.cash + recovered,
+                cash = nextCash,
                 udhaarReceivable = state.udhaarReceivable - recovered,
                 founder = state.founder.copy(stress = min(100, state.founder.stress + 3)),
+                cashTransactions = txns,
                 logs = logs.take(55)
             ),
             recordCashDelta = true
@@ -690,16 +797,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Not enough bank cash to settle wholesaler bills.")
             return
         }
+        val nextCash = state.cash - pay
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "WHOLESALER BILL",
+            "Early Wholesaler Bill Payment", "Cleared supplier dues (+4 CIBIL score)",
+            -pay, nextCash
+        )
         val nextCibil = (state.cibilScore + 4).coerceIn(300, 900)
         val logs = listOf(
             LedgerLog(LogType.GOOD, "Paid Wholesaler Bills: Settled ${BusinessEngine.formatINR(pay)} supplier dues early (+4 CIBIL score).")
         ) + state.logs
         persist(
             state.copy(
-                cash = state.cash - pay,
+                cash = nextCash,
                 supplierPayable = state.supplierPayable - pay,
                 cibilScore = nextCibil,
                 loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                cashTransactions = txns,
                 logs = logs.take(55)
             ),
             recordCashDelta = true
@@ -715,12 +829,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(cost)} cash to upgrade.")
             return
         }
+        val nextCash = state.cash - cost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "SHOP UPGRADE",
+            "Upgraded ${tpl.name} to Level ${biz.level + 1}", "Higher customer demand & capacity",
+            -cost, nextCash
+        )
         val updated = state.ownedBusinesses.map {
             if (it.id == biz.id) it.copy(level = it.level + 1) else it
         }
         val logs = listOf(LedgerLog(LogType.GOOD, "Upgraded ${tpl.name} to Level ${biz.level + 1} for ${BusinessEngine.formatINR(cost)}.")) + state.logs
         persist(
-            BusinessEngine.recalculatePreview(state.copy(cash = state.cash - cost, ownedBusinesses = updated, logs = logs.take(55))),
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    ownedBusinesses = updated,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
             recordCashDelta = true
         )
         notifyUser("Upgraded to Level ${biz.level + 1}!")
@@ -738,6 +865,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(cost)} cash for bulk stock.")
             return
         }
+        val nextCash = state.cash - cost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "BULK STOCK",
+            "Bulk Stock Purchase (${tpl.name})", "10% lower material cost for 3 weeks",
+            -cost, nextCash
+        )
         val updated = state.ownedBusinesses.map {
             if (it.id == biz.id) it.copy(bulkStockDiscountWeeks = 3) else it
         }
@@ -745,9 +878,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
-                    cash = state.cash - cost,
+                    cash = nextCash,
                     inventoryValue = state.inventoryValue + cost,
                     ownedBusinesses = updated,
+                    cashTransactions = txns,
                     logs = logs.take(55)
                 )
             ),
@@ -766,6 +900,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(tpl.setupCost)} cash to start.")
             return
         }
+        val nextCash = state.cash - tpl.setupCost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "NEW VENTURE",
+            "Launched ${tpl.name}", "Initial setup capital & equipment",
+            -tpl.setupCost, nextCash
+        )
         val newBiz = OwnedBusiness(
             id = tpl.id,
             udhaarPercent = tpl.defaultUdhaarPct
@@ -775,10 +915,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
-                    cash = state.cash - tpl.setupCost,
+                    cash = nextCash,
                     inventoryValue = state.inventoryValue + initialStock,
                     selectedBizId = tpl.id,
                     ownedBusinesses = state.ownedBusinesses + newBiz,
+                    cashTransactions = txns,
                     logs = logs.take(55)
                 )
             ),
@@ -815,16 +956,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(lic.cost)} cash.")
             return
         }
+        val nextCash = state.cash - lic.cost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "LICENSE FEE",
+            lic.name, "Official business registration & compliance",
+            -lic.cost, nextCash
+        )
         val nextCibil = (state.cibilScore + 6).coerceIn(300, 900)
         val logs = listOf(LedgerLog(LogType.GOOD, "Got License: ${lic.name} (${BusinessEngine.formatINR(lic.cost)}).")) + state.logs
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
-                    cash = state.cash - lic.cost,
+                    cash = nextCash,
                     licenses = state.licenses + licId,
                     cibilScore = nextCibil,
                     loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
                     founder = state.founder.copy(reputation = min(100, state.founder.reputation + 6)),
+                    cashTransactions = txns,
                     logs = logs.take(55)
                 )
             ),
@@ -842,14 +990,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val rate = BusinessEngine.getInterestRateForCibil(state.cibilScore)
         val ratePctText = String.format(java.util.Locale.US, "%.2f%%", rate * 100.0)
         val nextCibil = (state.cibilScore - 4).coerceIn(300, 900)
+        val nextCash = state.cash + amount
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "BANK LOAN",
+            "Disbursed Bank Loan (${BusinessEngine.formatINR(amount)})", "Interest rate: $ratePctText p.a.",
+            amount, nextCash
+        )
         val logs = listOf(LedgerLog(LogType.WARN, "Took Bank Loan of ${BusinessEngine.formatINR(amount)} @ $ratePctText yearly interest.")) + state.logs
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
-                    cash = state.cash + amount,
+                    cash = nextCash,
                     totalDebt = state.totalDebt + amount,
                     cibilScore = nextCibil,
                     loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    cashTransactions = txns,
                     logs = logs.take(55)
                 )
             ),
@@ -867,14 +1022,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val remaining = state.totalDebt - pay
         val cibilBoost = if (remaining == 0L) 16 else 7
         val nextCibil = (state.cibilScore + cibilBoost).coerceIn(300, 900)
+        val nextCash = state.cash - pay
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "LOAN REPAY",
+            "Repaid Bank Loan Principal", "+$cibilBoost CIBIL credit score boost",
+            -pay, nextCash
+        )
         val logs = listOf(LedgerLog(LogType.GOOD, "Repaid ${BusinessEngine.formatINR(pay)} of bank loan (+$cibilBoost CIBIL score).")) + state.logs
         persist(
             BusinessEngine.recalculatePreview(
                 state.copy(
-                    cash = state.cash - pay,
+                    cash = nextCash,
                     totalDebt = remaining,
                     cibilScore = nextCibil,
                     loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    cashTransactions = txns,
                     logs = logs.take(55)
                 )
             ),
@@ -891,16 +1053,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(buyout)} cash to buy out this rival.")
             return
         }
+        val nextCash = state.cash - buyout
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "M&A BUYOUT",
+            "Acquired ${rival.name}", "Added ${BusinessEngine.formatINR(rival.netWorth)} asset value",
+            -buyout, nextCash
+        )
         val updatedRivals = state.rivals.mapIndexed { i, r -> if (i == index) r.copy(acquired = true) else r }
         val logs = listOf(LedgerLog(LogType.GOOD, "Rival Buyout: Bought ${rival.name} for ${BusinessEngine.formatINR(buyout)}!")) + state.logs
         persist(
             state.copy(
-                cash = state.cash - buyout,
+                cash = nextCash,
                 rivals = updatedRivals,
                 founder = state.founder.copy(
                     personalAssetsValue = state.founder.personalAssetsValue + rival.netWorth,
                     reputation = min(100, state.founder.reputation + 10)
                 ),
+                cashTransactions = txns,
                 logs = logs.take(55)
             ),
             recordCashDelta = true
@@ -915,13 +1084,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     notifyUser("Need ₹3,000 for a weekend break.")
                     return
                 }
+                val nextCash = state.cash - 3_000L
+                val txns = BusinessEngine.recordCashTxn(
+                    state.cashTransactions, state.totalDays, "FOUNDER REST",
+                    "Weekend Coastal Break", "Reduced stress -25, improved health +10",
+                    -3_000L, nextCash
+                )
                 persist(
                     state.copy(
-                        cash = state.cash - 3_000L,
+                        cash = nextCash,
                         founder = state.founder.copy(
                             stress = max(0, state.founder.stress - 25),
                             health = min(100, state.founder.health + 10)
-                        )
+                        ),
+                        cashTransactions = txns
                     ),
                     recordCashDelta = true
                 )
@@ -932,13 +1108,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     notifyUser("Need ₹25,000 cash.")
                     return
                 }
+                val nextCash = state.cash - 25_000L
+                val txns = BusinessEngine.recordCashTxn(
+                    state.cashTransactions, state.totalDays, "PERSONAL WEALTH",
+                    "Bought Gold / Index Savings", "Added ₹25,000 to personal assets",
+                    -25_000L, nextCash
+                )
                 persist(
                     state.copy(
-                        cash = state.cash - 25_000L,
+                        cash = nextCash,
                         founder = state.founder.copy(
                             personalAssetsValue = state.founder.personalAssetsValue + 25_000L,
                             assetsOwned = state.founder.assetsOwned + "Gold / Index Savings (₹25k)"
-                        )
+                        ),
+                        cashTransactions = txns
                     ),
                     recordCashDelta = true
                 )
@@ -949,13 +1132,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     notifyUser("Need ₹5,00,000 cash.")
                     return
                 }
+                val nextCash = state.cash - 500_000L
+                val txns = BusinessEngine.recordCashTxn(
+                    state.cashTransactions, state.totalDays, "LAND ASSET",
+                    "Commercial Land in ${state.cityName}", "Added ₹5,20,000 real-estate asset value",
+                    -500_000L, nextCash
+                )
                 persist(
                     state.copy(
-                        cash = state.cash - 500_000L,
+                        cash = nextCash,
                         founder = state.founder.copy(
                             personalAssetsValue = state.founder.personalAssetsValue + 520_000L,
                             assetsOwned = state.founder.assetsOwned + "Commercial Land in ${state.cityName}"
-                        )
+                        ),
+                        cashTransactions = txns
                     ),
                     recordCashDelta = true
                 )
