@@ -406,6 +406,46 @@ data class GovtSchemeGrant(
     val description: String
 )
 
+
+@Serializable
+data class FranchisePartnerDeal(
+    val id: String,
+    val partnerCity: String,
+    val title: String,
+    val requiredBizId: String,
+    val upfrontFee: Long,
+    val dailyRoyalty: Long,
+    val minReputation: Int
+)
+
+@Serializable
+data class WarehouseBufferTier(
+    val id: String,
+    val name: String,
+    val capacityTag: String,
+    val setupCost: Long,
+    val weeklyHoldCost: Long,
+    val cogsDiscountPct: Int,
+    val description: String
+)
+
+@Serializable
+data class StaffWelfareProgram(
+    val id: String,
+    val name: String,
+    val weeklyCost: Long,
+    val capacityGain: Int,
+    val stressDropWeekly: Int,
+    val description: String
+)
+
+@Serializable
+data class TaxComplianceTracker(
+    val advanceTaxPaidQuarter: Long = 0L,
+    val cleanFilingStreakWeeks: Int = 0,
+    val lastAdvanceTaxDay: Long = 0L
+)
+
 @Serializable
 data class GameState(
     val playerName: String = "Dhanush",
@@ -453,6 +493,10 @@ data class GameState(
     val activeSupplierCredits: List<ActiveSupplierCredit> = emptyList(),
     val activeInsuranceIds: List<String> = emptyList(),
     val claimedGrantDays: Map<String, Long> = emptyMap(),
+    val activeFranchiseIds: List<String> = emptyList(),
+    val unlockedWarehouseIds: List<String> = emptyList(),
+    val activeWelfareIds: List<String> = emptyList(),
+    val taxTracker: TaxComplianceTracker = TaxComplianceTracker(),
     val lastAuditDay: Long = 0L,
     val logs: List<LedgerLog> = emptyList()
 )
