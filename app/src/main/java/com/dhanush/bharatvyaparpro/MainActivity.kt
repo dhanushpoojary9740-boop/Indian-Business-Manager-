@@ -5,8 +5,17 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dhanush.bharatvyaparpro.ui.screens.MainGameScreen
 import com.dhanush.bharatvyaparpro.ui.screens.SetupScreen
@@ -21,6 +30,21 @@ class MainActivity : ComponentActivity() {
             BharatVyaparTheme {
                 val vm: GameViewModel = viewModel()
                 val context = LocalContext.current
+                val lifecycleOwner = LocalLifecycleOwner.current
+
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        when (event) {
+                            Lifecycle.Event.ON_RESUME -> vm.onAppResumed()
+                            Lifecycle.Event.ON_PAUSE -> vm.onAppPaused()
+                            else -> Unit
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose {
+                        lifecycleOwner.lifecycle.removeObserver(observer)
+                    }
+                }
 
                 LaunchedEffect(vm.toastMessage) {
                     vm.toastMessage?.let { msg ->
@@ -29,10 +53,18 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                if (vm.isGameStarted) {
-                    MainGameScreen(vm = vm)
-                } else {
-                    SetupScreen(vm = vm)
+                AnimatedContent(
+                    targetState = vm.isGameStarted,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(420)) togetherWith fadeOut(animationSpec = tween(280))
+                    },
+                    label = "root_screen_transition"
+                ) { started ->
+                    if (started) {
+                        MainGameScreen(vm = vm)
+                    } else {
+                        SetupScreen(vm = vm)
+                    }
                 }
             }
         }
