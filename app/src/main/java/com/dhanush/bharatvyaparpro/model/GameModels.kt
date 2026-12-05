@@ -1,1 +1,179 @@
+package com.dhanush.bharatvyaparpro.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class BlueprintStep(
+    val stepLabel: String,
+    val title: String,
+    val description: String
+)
+
+@Serializable
+data class BusinessTemplate(
+    val id: String,
+    val name: String,
+    val sector: String,
+    val isStarter: Boolean,
+    val setupCost: Long,
+    val baseDailyCustomers: Int,
+    val basePrice: Int,
+    val baseUnitCost: Int,
+    val gstRate: Double,
+    val weeklyRent: Long,
+    val weeklyUtilities: Long,
+    val weeklyMaintenance: Long,
+    val spoilageRate: Double,
+    val defaultUdhaarPct: Int,
+    val maxDailyCapacity: Int,
+    val tagline: String,
+    val blueprint: List<BlueprintStep>
+)
+
+@Serializable
+data class WeeklyPnL(
+    val businessId: String,
+    val businessName: String,
+    val sellingPrice: Int,
+    val unitCost: Int,
+    val actualDailyCustomers: Int,
+    val maxCapacity: Int,
+    val capacityPct: Int,
+    val weeklyUnits: Int,
+    val grossSales: Long,
+    val cashUpiSales: Long,
+    val newUdhaarGiven: Long,
+    val cogs: Long,
+    val spoilage: Long,
+    val grossProfit: Long,
+    val grossMarginPct: Double,
+    val allocatedWages: Long,
+    val rent: Long,
+    val utilities: Long,
+    val marketing: Long,
+    val maintenance: Long,
+    val allocatedInterest: Long,
+    val outputGst: Long,
+    val inputTaxCredit: Long,
+    val netGstPayable: Long,
+    val totalOperatingExpenses: Long,
+    val netProfit: Long,
+    val breakEvenWeeklySales: Long
+)
+
+@Serializable
+data class CashFlowBridge(
+    val netProfit: Long,
+    val lessNewUdhaar: Long,
+    val udhaarCollected: Long,
+    val netCashImpact: Long
+)
+
+@Serializable
+data class OwnedBusiness(
+    val id: String,
+    val level: Int = 1,
+    val priceMultiplier: Float = 1.0f,
+    val qualityMultiplier: Float = 1.0f,
+    val weeklyMarketing: Long = 500L,
+    val udhaarPercent: Int = 15,
+    val rating: Double = 4.10,
+    val bulkStockDiscountWeeks: Int = 0,
+    val lastPnL: WeeklyPnL? = null,
+    val lastCashBridge: CashFlowBridge? = null
+)
+
+@Serializable
+data class StaffRole(
+    val id: String,
+    val title: String,
+    val weeklyWage: Long,
+    val capacityBonus: Int,
+    val stressReduction: Int,
+    val description: String
+)
+
+@Serializable
+data class BusinessLicense(
+    val id: String,
+    val name: String,
+    val cost: Long,
+    val trustBonus: Int,
+    val description: String
+)
+
+@Serializable
+data class RivalCompany(
+    val name: String,
+    val style: String,
+    val netWorth: Long,
+    val growthRate: Double,
+    val acquired: Boolean = false
+)
+
+@Serializable
+data class EventChoice(
+    val label: String,
+    val cashDelta: Long = 0L,
+    val profitBoost: Long = 0L,
+    val udhaarDelta: Long = 0L,
+    val ratingDelta: Double = 0.0,
+    val logText: String
+)
+
+@Serializable
+data class BusinessEvent(
+    val title: String,
+    val description: String,
+    val choices: List<EventChoice>
+)
+
+@Serializable
+data class EconomySeason(
+    val name: String,
+    val demandMult: Double,
+    val costMult: Double,
+    val creditRisk: Double,
+    val description: String
+)
+
+@Serializable
+data class FounderProfile(
+    val age: Int = 27,
+    val health: Int = 92,
+    val stress: Int = 18,
+    val reputation: Int = 55,
+    val personalAssetsValue: Long = 0L,
+    val assetsOwned: List<String> = emptyList()
+)
+
+@Serializable
+enum class LogType { GOOD, WARN, BAD }
+
+@Serializable
+data class LedgerLog(
+    val type: LogType,
+    val text: String
+)
+
+@Serializable
+data class GameState(
+    val playerName: String = "Dhanush",
+    val cityName: String = "Brahmavara, Karnataka",
+    val companyName: String = "Coastal Bharat Enterprises",
+    val week: Int = 1,
+    val year: Int = 1,
+    val cash: Long = 3000L,
+    val udhaarReceivable: Long = 0L,
+    val totalDebt: Long = 0L,
+    val loanInterestRate: Double = 0.11,
+    val economyIndex: Int = 0,
+    val selectedBizId: String = "tiffin_cart",
+    val ownedBusinesses: List<OwnedBusiness> = emptyList(),
+    val staffCounts: Map<String, Int> = emptyMap(),
+    val licenses: List<String> = listOf("udyam"),
+    val rivals: List<RivalCompany> = emptyList(),
+    val founder: FounderProfile = FounderProfile(),
+    val activeEvent: BusinessEvent? = null,
+    val logs: List<LedgerLog> = emptyList()
+)
