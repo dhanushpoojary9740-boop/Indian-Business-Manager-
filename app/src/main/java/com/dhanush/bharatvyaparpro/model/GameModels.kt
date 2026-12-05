@@ -27,7 +27,14 @@ data class BusinessTemplate(
     val defaultUdhaarPct: Int,
     val maxDailyCapacity: Int,
     val tagline: String,
-    val blueprint: List<BlueprintStep>
+    val blueprint: List<BlueprintStep>,
+    val workingHours: String = "08:00 AM – 09:30 PM",
+    val keyRawMaterials: String = "",
+    val unitBreakdownNote: String = "",
+    val requiredPermitsNote: String = "",
+    val realLifeTips: List<String> = emptyList(),
+    val equipmentDepreciationRate: Double = 0.004,
+    val platformFeeRate: Double = 0.015
 )
 
 @Serializable
@@ -48,25 +55,47 @@ data class WeeklyPnL(
     val grossProfit: Long,
     val grossMarginPct: Double,
     val allocatedWages: Long,
+    val staffPfEsic: Long = 0L,
     val rent: Long,
     val utilities: Long,
     val marketing: Long,
     val maintenance: Long,
+    val platformAndPosFees: Long = 0L,
     val allocatedInterest: Long,
     val outputGst: Long,
     val inputTaxCredit: Long,
     val netGstPayable: Long,
+    val ebitda: Long = 0L,
+    val equipmentDepreciation: Long = 0L,
+    val profitBeforeTax: Long = 0L,
+    val incomeTaxProvision: Long = 0L,
     val totalOperatingExpenses: Long,
     val netProfit: Long,
+    val netProfitPerOrder: Double = 0.0,
     val breakEvenWeeklySales: Long
 )
 
 @Serializable
 data class CashFlowBridge(
     val netProfit: Long,
+    val addBackDepreciation: Long = 0L,
     val lessNewUdhaar: Long,
     val udhaarCollected: Long,
     val netCashImpact: Long
+)
+
+@Serializable
+data class BalanceSheetSnapshot(
+    val bankCash: Long,
+    val customerUdhaar: Long,
+    val inventoryOnHand: Long,
+    val fixedAssetsNet: Long,
+    val cityHubsAndStocks: Long,
+    val totalAssets: Long,
+    val bankLoans: Long,
+    val supplierPayables: Long,
+    val totalLiabilities: Long,
+    val ownerNetEquity: Long
 )
 
 @Serializable
@@ -81,6 +110,7 @@ data class OwnedBusiness(
     val rating: Double = 4.10,
     val bulkStockDiscountWeeks: Int = 0,
     val flashSaleDaysRemaining: Int = 0,
+    val accumulatedDepreciation: Long = 0L,
     val lastPnL: WeeklyPnL? = null,
     val lastCashBridge: CashFlowBridge? = null
 )
@@ -122,6 +152,7 @@ data class EventChoice(
     val ratingDelta: Double = 0.0,
     val stressDelta: Int = 0,
     val reputationDelta: Int = 0,
+    val cibilDelta: Int = 0,
     val logText: String
 )
 
@@ -285,6 +316,9 @@ data class GameState(
     val year: Int = 1,
     val cash: Long = 3000L,
     val udhaarReceivable: Long = 0L,
+    val supplierPayable: Long = 0L,
+    val inventoryValue: Long = 2_500L,
+    val cibilScore: Int = 725,
     val totalDebt: Long = 0L,
     val loanInterestRate: Double = 0.11,
     val economyIndex: Int = 0,
