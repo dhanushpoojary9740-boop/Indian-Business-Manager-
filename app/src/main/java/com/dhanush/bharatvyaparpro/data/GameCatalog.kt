@@ -1289,7 +1289,7 @@ object GameCatalog {
                 "LOW_RATING" -> "Triggered by Customer Rating Dip"
                 "HIGH_STRESS" -> "Triggered by High Founder Stress"
                 "HIGH_DEBT" -> "Triggered by Active Bank Debt"
-                "HIGH_CIBIL" -> "Triggered by 780+ CIBIL Prime Score",
+                "HIGH_CIBIL" -> "Triggered by 780+ CIBIL Prime Score"
                 "LOW_STOCK_RUNWAY" -> "Triggered by Thin Stock Runway",
                 "STRESSED_MARGINS" -> "Triggered by Tight Profit Margin"
                 "NO_STAFF" -> "Triggered by Solo Workload"
