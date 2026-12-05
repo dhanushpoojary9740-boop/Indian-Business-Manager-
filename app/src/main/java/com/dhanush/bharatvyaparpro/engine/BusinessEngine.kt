@@ -890,9 +890,11 @@ object BusinessEngine {
         val nwHist = working.netWorthHistory.toMutableList()
         val profitHist = working.dailyProfitHistory.toMutableList()
         var streakDays = working.profitStreakDays
+        var supplierLateCibilPenalty = 0
 
         for (step in 1..safeDays) {
             val dayNum = working.totalDays + 1L
+            supplierLateCibilPenalty = 0
             val econ = getEconomy(working)
             val hasAccountant = (working.staffCounts["accountant"] ?: 0) > 0
             val dailyCollectionRate = if (hasAccountant) 0.22 else 0.15
@@ -1103,7 +1105,7 @@ object BusinessEngine {
                     val totalDue = sc.principalOwed + penalty
                     curCash -= totalDue
                     supEarlyOrLateDelta -= penalty
-                    working.cibilScore = (working.cibilScore - 5).coerceIn(300, 900)
+                    supplierLateCibilPenalty += 5
                     txns = recordCashTxn(
                         txns, dayNum, "SUPPLIER DUE",
                         "Settled Credit: ${sc.supplierName}",
@@ -1184,7 +1186,7 @@ object BusinessEngine {
             streakDays = if (dayProfit > 0L) streakDays + 1 else 0
 
             // Weekly CIBIL Score & Overdraft Update
-            var nextCibil = working.cibilScore
+            var nextCibil = (working.cibilScore - supplierLateCibilPenalty).coerceIn(300, 900)
             if (nextCash < 0L && isWeekBoundary) {
                 val overdraftFee = (abs(nextCash) * 0.025).roundToLong() + 400L
                 nextCash -= overdraftFee
