@@ -8,10 +8,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dhanush.bharatvyaparpro.engine.BusinessEngine
+import com.dhanush.bharatvyaparpro.model.TimeJumpReport
 import com.dhanush.bharatvyaparpro.ui.theme.*
 
 @Composable
@@ -20,15 +23,30 @@ fun SectionCard(
     badge: String? = null,
     badgeColor: Color = EmeraldPrimary,
     subtitle: String? = null,
+    accentBorder: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = BgPanel),
-        border = BorderStroke(1.dp, BorderSlate)
+        border = BorderStroke(
+            width = if (accentBorder) 1.3.dp else 1.dp,
+            color = if (accentBorder) BorderGold else BorderSlate
+        )
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(
+            modifier = Modifier
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            BgCardElevated.copy(alpha = 0.45f),
+                            BgPanel
+                        )
+                    )
+                )
+                .padding(14.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -36,23 +54,24 @@ fun SectionCard(
             ) {
                 Text(
                     text = title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     color = TextPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 if (badge != null) {
+                    Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = badgeColor.copy(alpha = 0.15f),
-                        border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.4f))
+                        color = badgeColor.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.45f))
                     ) {
                         Text(
                             text = badge,
                             color = badgeColor,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                         )
                     }
                 }
@@ -78,7 +97,10 @@ fun LedgerRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (highlightBg) EmeraldPrimary.copy(alpha = 0.10f) else Color.Transparent)
+            .background(
+                if (highlightBg) EmeraldPrimary.copy(alpha = 0.12f) else Color.Transparent,
+                shape = RoundedCornerShape(6.dp)
+            )
             .padding(vertical = 6.dp, horizontal = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -97,7 +119,7 @@ fun LedgerRow(
             color = valueColor
         )
     }
-    HorizontalDivider(color = BorderSlate.copy(alpha = 0.6f), thickness = 0.7.dp)
+    HorizontalDivider(color = BorderSlate.copy(alpha = 0.55f), thickness = 0.7.dp)
 }
 
 @Composable
@@ -109,14 +131,124 @@ fun StatTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(10.dp),
         color = BgCard,
         border = BorderStroke(1.dp, BorderSlate)
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            Text(text = label, fontSize = 11.sp, color = TextMuted)
+        Column(modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp)) {
+            Text(text = label, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = TextMuted)
             Spacer(modifier = Modifier.height(2.dp))
-            Text(text = value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = valueColor)
+            Text(text = value, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = valueColor)
+        }
+    }
+}
+
+@Composable
+fun AnimatedStatTile(
+    label: String,
+    amount: Long,
+    valueColor: Color = TextPrimary,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(10.dp),
+        color = BgCard,
+        border = BorderStroke(1.dp, BorderSlate)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp)) {
+            Text(text = label, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = TextMuted)
+            Spacer(modifier = Modifier.height(2.dp))
+            AnimatedCurrencyText(
+                targetValue = amount,
+                color = valueColor,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+    }
+}
+
+@Composable
+fun TimeJumpReportCard(
+    report: TimeJumpReport,
+    onDismiss: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF101C26)),
+        border = BorderStroke(1.5.dp, SkyInfo.copy(alpha = 0.75f))
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = report.title,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = SkyInfo,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = SkyInfo.copy(alpha = 0.16f)
+                ) {
+                    Text(
+                        text = "+${report.daysAdvanced} DAYS",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = SkyInfo,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile(
+                    label = "Gross Sales",
+                    value = BusinessEngine.formatINR(report.totalRevenue),
+                    valueColor = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                StatTile(
+                    label = "Net Profit",
+                    value = BusinessEngine.formatINR(report.totalNetProfit),
+                    valueColor = if (report.totalNetProfit >= 0) EmeraldBright else RedLoss,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile(
+                    label = "Udhaar Recovered",
+                    value = "+${BusinessEngine.formatINR(report.udhaarCollected)}",
+                    valueColor = GoldAccent,
+                    modifier = Modifier.weight(1f)
+                )
+                StatTile(
+                    label = "Net Cash Delta",
+                    value = "${if (report.netCashDelta >= 0) "+" else ""}${BusinessEngine.formatINR(report.netCashDelta)}",
+                    valueColor = if (report.netCashDelta >= 0) EmeraldBright else RedLoss,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = report.highlightNote, fontSize = 12.sp, color = TextMuted)
+            Spacer(modifier = Modifier.height(10.dp))
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = SkyInfo, contentColor = BgDark)
+            ) {
+                Text("Acknowledge Statement", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+            }
         }
     }
 }
