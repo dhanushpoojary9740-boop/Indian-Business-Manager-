@@ -574,6 +574,46 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
+                            item(key = "daily_routine_tuneup_bundle") {
+                                val rt = s.routineTracker
+                                val checkedToday = rt.lastCheckinDay == s.totalDays
+                                SectionCard(
+                                    title = "Daily Founder Check-In & Equipment Tune-Up",
+                                    badge = "Streak ${rt.streakDays}d",
+                                    badgeColor = EmeraldBright,
+                                    subtitle = "Log your daily discipline check-in and run preventive equipment servicing.",
+                                    accentBorder = true
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                vm.performDailyRoutineCheckin()
+                                            },
+                                            enabled = !checkedToday,
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(9.dp)
+                                        ) {
+                                            Text(
+                                                if (checkedToday) "Checked In Today ✓" else "Check-In (+₹2K, -3 Stress)",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                vm.runEquipmentServiceTuneup()
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(9.dp)
+                                        ) {
+                                            Text("Tune-Up (₹3.5K • +0.08★)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GoldAccent)
+                                        }
+                                    }
+                                }
+                            }
+
                             item(key = "advisor_recommendation_card") {
                                 val rec = BusinessEngine.getAdvisorRecommendation(s)
                                 SectionCard(
@@ -1203,6 +1243,60 @@ fun MainGameScreen(vm: GameViewModel) {
                             }
 
                             // Client Supply Contracts
+                            item(key = "b2b_export_orders_bundle") {
+                                val nw = BusinessEngine.getNetWorth(s)
+                                SectionCard(
+                                    title = "B2B Corridor & Export Supply Orders",
+                                    badge = "${s.completedExportOrderIds.size} / ${GameCatalog.b2bExportOrders.size} Done",
+                                    badgeColor = GoldAccent,
+                                    subtitle = "Complete high-value B2B trade dispatches to boost cash, CIBIL score, and reputation."
+                                ) {
+                                    GameCatalog.b2bExportOrders.forEach { ord ->
+                                        val done = ord.id in s.completedExportOrderIds
+                                        val unlocked = nw >= ord.minStageNetWorth
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp),
+                                            shape = RoundedCornerShape(9.dp),
+                                            color = if (done) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                                            border = BorderStroke(1.dp, if (done) EmeraldPrimary.copy(alpha = 0.45f) else BorderSlate)
+                                        ) {
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text(ord.buyerTitle, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
+                                                    Text("+${BusinessEngine.formatINR(ord.payoutAmount)}", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                                }
+                                                Text("${ord.corridorTag} • ${ord.description}", fontSize = 11.sp, color = TextMuted)
+                                                Spacer(modifier = Modifier.height(5.dp))
+                                                Button(
+                                                    onClick = {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        vm.fulfillB2bExportOrder(ord.id)
+                                                    },
+                                                    enabled = !done && unlocked,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) {
+                                                    Text(
+                                                        when {
+                                                            done -> "Order Fulfilled ✓"
+                                                            !unlocked -> "Needs ${BusinessEngine.formatINR(ord.minStageNetWorth)} Net Worth"
+                                                            else -> "Fulfill B2B Order (+${BusinessEngine.formatINR(ord.payoutAmount)})"
+                                                        },
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             item {
                                 SectionCard(
                                     title = "Client Supply Contracts",
@@ -2049,6 +2143,61 @@ fun MainGameScreen(vm: GameViewModel) {
                                                     ) {
                                                         Text("Break", fontSize = 11.sp, color = GoldAccent)
                                                     }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            item(key = "equity_partner_rounds_bundle") {
+                                val nw = BusinessEngine.getNetWorth(s)
+                                SectionCard(
+                                    title = "Investor & Equity Partner Rounds",
+                                    badge = "${s.completedPartnerRoundIds.size} / ${GameCatalog.equityPartnerRounds.size} Closed",
+                                    badgeColor = SkyInfo,
+                                    subtitle = "Raise structured partner capital as your net worth scales toward SME & Mainboard IPO.",
+                                    accentBorder = true
+                                ) {
+                                    GameCatalog.equityPartnerRounds.forEach { rd ->
+                                        val closed = rd.id in s.completedPartnerRoundIds
+                                        val eligible = nw >= rd.minNetWorth
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp),
+                                            shape = RoundedCornerShape(9.dp),
+                                            color = if (closed) GoldAccent.copy(alpha = 0.12f) else BgCard,
+                                            border = BorderStroke(1.dp, if (closed) BorderGold else BorderSlate)
+                                        ) {
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text(rd.investorName, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
+                                                    Text("+${BusinessEngine.formatINR(rd.capitalInjection)}", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                                }
+                                                Text("${rd.focusTag} • +${rd.cibilBoost} CIBIL • -${rd.stressRelief} Stress • Needs ${BusinessEngine.formatINR(rd.minNetWorth)} NW", fontSize = 11.sp, color = TextMuted)
+                                                Spacer(modifier = Modifier.height(5.dp))
+                                                Button(
+                                                    onClick = {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        vm.closeEquityPartnerRound(rd.id)
+                                                    },
+                                                    enabled = !closed && eligible,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) {
+                                                    Text(
+                                                        when {
+                                                            closed -> "Round Closed ✓"
+                                                            !eligible -> "Needs ${BusinessEngine.formatINR(rd.minNetWorth)} Net Worth"
+                                                            else -> "Close Round (+${BusinessEngine.formatINR(rd.capitalInjection)})"
+                                                        },
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
                                                 }
                                             }
                                         }
