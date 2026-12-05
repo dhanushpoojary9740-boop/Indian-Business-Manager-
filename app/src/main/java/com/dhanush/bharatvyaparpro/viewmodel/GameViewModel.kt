@@ -255,6 +255,38 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist(BusinessEngine.recalculatePreview(next), recordCashDelta = true)
     }
 
+    fun consultAdvisorForNewScenario() {
+        val currentEvt = state.activeEvent ?: return
+        val fee = 1_000L
+        if (state.cash < fee) {
+            notifyUser("Need ₹1,000 cash to consult your business advisor.")
+            return
+        }
+        val situations = BusinessEngine.detectActiveSituations(state)
+        val excludeList = (state.recentEventTitles + currentEvt.title).distinct()
+        val (rawPicked, sitLabel) = GameCatalog.pickContextualEvent(
+            ownedBizIds = state.ownedBusinesses.map { it.id },
+            netWorth = BusinessEngine.getNetWorth(state),
+            activeSituations = situations,
+            recentTitles = excludeList
+        )
+        val adapted = BusinessEngine.adaptScenarioToState(rawPicked, state)
+        val logs = listOf(
+            LedgerLog(LogType.WARN, "Advisor Consulted (₹1,000): Evaluated new business option '${adapted.title}'.")
+        ) + state.logs
+        persist(
+            state.copy(
+                cash = state.cash - fee,
+                activeEvent = adapted,
+                activeEventSituationLabel = sitLabel,
+                recentEventTitles = (listOf(rawPicked.title) + state.recentEventTitles).take(16),
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Advisor found a new option!")
+    }
+
     fun selectActiveBusiness(bizId: String) {
         persist(state.copy(selectedBizId = bizId), recordCashDelta = false)
     }
@@ -276,6 +308,65 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             } else biz
         }
         persist(BusinessEngine.recalculatePreview(state.copy(ownedBusinesses = updated)), recordCashDelta = false)
+    }
+
+    fun unlockExpansionCity(cityId: String) {
+        if (cityId in state.unlockedCities) {
+            notifyUser("You already operate in this city!")
+            return
+        }
+        val city = GameCatalog.expansionCities.firstOrNull { it.id == cityId } ?: return
+        if (state.cash < city.unlockCost) {
+            notifyUser("Need ${BusinessEngine.formatINR(city.unlockCost)} cash to enter ${city.name}!")
+            return
+        }
+        val logs = listOf(
+            LedgerLog(
+                LogType.GOOD,
+                "City Expansion: Entered ${city.name} (${BusinessEngine.formatINR(city.unlockCost)}) — +${city.demandBonusPct}% daily customers across all businesses!"
+            )
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = state.cash - city.unlockCost,
+                    unlockedCities = state.unlockedCities + cityId,
+                    founder = state.founder.copy(reputation = min(100, state.founder.reputation + 5)),
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Expanded into ${city.name}! (+${city.demandBonusPct}% demand)")
+    }
+
+    fun buyBusinessUpgrade(upgradeId: String) {
+        if (upgradeId in state.unlockedUpgrades) {
+            notifyUser("Upgrade already installed!")
+            return
+        }
+        val upg = GameCatalog.businessUpgrades.firstOrNull { it.id == upgradeId } ?: return
+        if (state.cash < upg.cost) {
+            notifyUser("Need ${BusinessEngine.formatINR(upg.cost)} cash to install ${upg.title}!")
+            return
+        }
+        val logs = listOf(
+            LedgerLog(
+                LogType.GOOD,
+                "Tech Upgrade Installed: ${upg.title} (${BusinessEngine.formatINR(upg.cost)}) — ${upg.benefitBadge}!"
+            )
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = state.cash - upg.cost,
+                    unlockedUpgrades = state.unlockedUpgrades + upgradeId,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Installed ${upg.title}!")
     }
 
     fun openNewBranch() {
