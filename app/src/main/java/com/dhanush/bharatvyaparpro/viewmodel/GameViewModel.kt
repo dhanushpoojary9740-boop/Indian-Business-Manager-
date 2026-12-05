@@ -56,14 +56,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun persist(newState: GameState, recordCashDelta: Boolean = true) {
+        val evaluated = BusinessEngine.evaluateAchievements(newState)
         val oldCash = state.cash
-        val cashDiff = newState.cash - oldCash
+        val cashDiff = evaluated.cash - oldCash
         if (recordCashDelta && cashDiff != 0L) {
             lastCashDelta = cashDiff
             deltaSequence += 1
         }
-        state = newState
-        val serialized = json.encodeToString(newState)
+        state = evaluated
+        val serialized = json.encodeToString(evaluated)
         prefs.edit().putString("saved_state_json", serialized).apply()
         hasExistingSave = true
         secondsSinceLastDiskSave = 0
@@ -206,6 +207,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist(state.copy(lastTimeJumpReport = null), recordCashDelta = false)
     }
 
+    fun dismissAchievementBanner() {
+        persist(state.copy(latestUnlockedAchievement = null), recordCashDelta = false)
+    }
+
     fun resolveEvent(choiceIndex: Int) {
         val evt = state.activeEvent ?: return
         val choice = evt.choices.getOrNull(choiceIndex) ?: return
@@ -252,6 +257,234 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             } else biz
         }
         persist(BusinessEngine.recalculatePreview(state.copy(ownedBusinesses = updated)), recordCashDelta = false)
+    }
+
+    fun signSupplyContract(contractId: String) {
+        val tpl = GameCatalog.contracts.firstOrNull { it.id == contractId } ?: return
+        if (state.activeContracts.any { it.templateId == contractId }) {
+            notifyUser("This B2B contract is already active!")
+            return
+        }
+        val ownedBiz = state.ownedBusinesses.firstOrNull { it.id == tpl.requiredBizId }
+        if (ownedBiz == null) {
+            val reqName = BusinessEngine.getTemplate(tpl.requiredBizId).name
+            notifyUser("Requires owning $reqName first!")
+            return
+        }
+        if (ownedBiz.rating < tpl.minRating) {
+            notifyUser("Need ★ ${tpl.minRating} rating on this business!")
+            return
+        }
+        val compliance = BusinessEngine.getComplianceScore(state)
+        if (compliance < tpl.minCompliance) {
+            notifyUser("Need ${tpl.minCompliance}% Govt Compliance score!")
+            return
+        }
+        if (state.cash < tpl.upfrontDeposit) {
+            notifyUser("Need ${BusinessEngine.formatINR(tpl.upfrontDeposit)} mobilization deposit!")
+            return
+        }
+
+        val active = ActiveContract(
+            templateId = tpl.id,
+            clientName = tpl.clientName,
+            title = tpl.title,
+            requiredBizId = tpl.requiredBizId,
+            daysRemaining = tpl.durationDays,
+            totalDays = tpl.durationDays,
+            dailyPayout = tpl.dailyPayout,
+            completionBonus = tpl.completionBonus,
+            reputationReward = tpl.reputationReward
+        )
+        val logs = listOf(
+            LedgerLog(
+                LogType.GOOD,
+                "Signed B2B Contract: '${tpl.title}' with ${tpl.clientName} (+${BusinessEngine.formatINR(tpl.dailyPayout)}/day for ${tpl.durationDays}d)."
+            )
+        ) + state.logs
+        persist(
+            state.copy(
+                cash = state.cash - tpl.upfrontDeposit,
+                activeContracts = state.activeContracts + active,
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Contract signed! Earning +${BusinessEngine.formatINR(tpl.dailyPayout)}/day.")
+    }
+
+    fun launchIpo(isMainboard: Boolean) {
+        if (state.ipoState.isListed) {
+            notifyUser("Your company is already listed on Dalal Street!")
+            return
+        }
+        val netWorth = BusinessEngine.getNetWorth(state)
+        val minRequiredNw = if (isMainboard) 5_000_000L else 1_500_000L
+        val tierName = if (isMainboard) "NSE / BSE Mainboard" else "NSE Emerge SME"
+        if (netWorth < minRequiredNw) {
+            notifyUser("Need ${BusinessEngine.formatINR(minRequiredNw)} Net Worth for $tierName IPO!")
+            return
+        }
+        val compliance = BusinessEngine.getComplianceScore(state)
+        val minComp = if (isMainboard) 75 else 55
+        if (compliance < minComp) {
+            notifyUser("Need at least $minComp% Govt Compliance for IPO audit!")
+            return
+        }
+
+        val baseSharePrice = max(85.0, (netWorth / 100_000.0) * (if (isMainboard) 1.35 else 1.20))
+        val newSharesIssued = 25_000L
+        val ipoProceeds = (newSharesIssued * baseSharePrice * 0.96).roundToLong() // net of 4% merchant banker fee
+        val ticker = BusinessEngine.generateTickerSymbol(state.companyName)
+
+        val nextIpo = IpoState(
+            isListed = true,
+            exchangeTier = tierName,
+            tickerSymbol = ticker,
+            sharePrice = baseSharePrice,
+            previousSharePrice = baseSharePrice,
+            totalShares = 125_000L,
+            promoterOwnershipPct = 80.0
+        )
+        val logs = listOf(
+            LedgerLog(
+                LogType.GOOD,
+                "DALAL STREET BELL RUNG! ${state.companyName} ($ticker) listed on $tierName @ ${BusinessEngine.formatPrice(baseSharePrice)}/sh — Raised +${BusinessEngine.formatINR(ipoProceeds)}!"
+            )
+        ) + state.logs
+
+        persist(
+            state.copy(
+                cash = state.cash + ipoProceeds,
+                ipoState = nextIpo,
+                founder = state.founder.copy(reputation = min(100, state.founder.reputation + 15)),
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("IPO Listed ($ticker)! Raised ${BusinessEngine.formatINR(ipoProceeds)}.")
+    }
+
+    fun issueSecondaryShares() {
+        val ipo = state.ipoState
+        if (!ipo.isListed) return
+        if (ipo.promoterOwnershipPct <= 52.0) {
+            notifyUser("Cannot dilute promoter stake below 51% control!")
+            return
+        }
+        val newShares = 10_000L
+        val raised = (newShares * ipo.sharePrice * 0.97).roundToLong()
+        val updatedTotal = ipo.totalShares + newShares
+        val nextPromoterPct = (ipo.promoterOwnershipPct * ipo.totalShares.toDouble()) / updatedTotal.toDouble()
+        val nextIpo = ipo.copy(
+            totalShares = updatedTotal,
+            promoterOwnershipPct = nextPromoterPct,
+            previousSharePrice = ipo.sharePrice,
+            sharePrice = ipo.sharePrice * 0.96 // slight dilution dip
+        )
+        val logs = listOf(
+            LedgerLog(LogType.WARN, "QIP Share Issue (${ipo.tickerSymbol}): Raised +${BusinessEngine.formatINR(raised)} fresh equity capital.")
+        ) + state.logs
+        persist(
+            state.copy(
+                cash = state.cash + raised,
+                ipoState = nextIpo,
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Raised ${BusinessEngine.formatINR(raised)} via QIP!")
+    }
+
+    fun buyBackShares() {
+        val ipo = state.ipoState
+        if (!ipo.isListed) return
+        if (ipo.promoterOwnershipPct >= 90.0) {
+            notifyUser("Maximum promoter holding (90%) reached!")
+            return
+        }
+        val buybackShares = 5_000L
+        val cost = (buybackShares * ipo.sharePrice).roundToLong()
+        if (state.cash < cost) {
+            notifyUser("Need ${BusinessEngine.formatINR(cost)} cash for share buyback!")
+            return
+        }
+        val updatedTotal = max(50_000L, ipo.totalShares - buybackShares)
+        val nextPromoterPct = min(90.0, (ipo.promoterOwnershipPct * ipo.totalShares.toDouble()) / updatedTotal.toDouble())
+        val nextIpo = ipo.copy(
+            totalShares = updatedTotal,
+            promoterOwnershipPct = nextPromoterPct,
+            previousSharePrice = ipo.sharePrice,
+            sharePrice = ipo.sharePrice * 1.05 // buyback boosts EPS & share price
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Share Buyback (${ipo.tickerSymbol}): Repurchased 5,000 shares for ${BusinessEngine.formatINR(cost)} — Share price surged +5%!")
+        ) + state.logs
+        persist(
+            state.copy(
+                cash = state.cash - cost,
+                ipoState = nextIpo,
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Share buyback complete! Stock price +5%.")
+    }
+
+    fun buyTreasuryStock(symbol: String, spendBudget: Long = 25_000L) {
+        val price = BusinessEngine.getStockPrice(state, symbol)
+        val qty = (spendBudget / price).toInt()
+        if (qty <= 0) {
+            notifyUser("Insufficient budget for 1 share.")
+            return
+        }
+        val totalCost = (qty * price).roundToLong()
+        if (state.cash < totalCost) {
+            notifyUser("Need ${BusinessEngine.formatINR(totalCost)} cash in treasury.")
+            return
+        }
+        val existing = state.treasuryHoldings.firstOrNull { it.symbol == symbol }
+        val updatedHoldings = if (existing == null) {
+            state.treasuryHoldings + TreasuryHolding(symbol = symbol, shares = qty, avgBuyPrice = price)
+        } else {
+            val newShares = existing.shares + qty
+            val newAvg = ((existing.shares * existing.avgBuyPrice) + (qty * price)) / newShares.toDouble()
+            state.treasuryHoldings.map {
+                if (it.symbol == symbol) it.copy(shares = newShares, avgBuyPrice = newAvg) else it
+            }
+        }
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Treasury Desk: Bought $qty shares of $symbol @ ${BusinessEngine.formatPrice(price)} (${BusinessEngine.formatINR(totalCost)}).")
+        ) + state.logs
+        persist(
+            state.copy(
+                cash = state.cash - totalCost,
+                treasuryHoldings = updatedHoldings,
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Bought $qty $symbol shares!")
+    }
+
+    fun sellTreasuryStock(symbol: String) {
+        val existing = state.treasuryHoldings.firstOrNull { it.symbol == symbol } ?: return
+        if (existing.shares <= 0) return
+        val price = BusinessEngine.getStockPrice(state, symbol)
+        val proceeds = (existing.shares * price).roundToLong()
+        val updatedHoldings = state.treasuryHoldings.filterNot { it.symbol == symbol }
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Treasury Desk: Sold ${existing.shares} shares of $symbol for ${BusinessEngine.formatINR(proceeds)}.")
+        ) + state.logs
+        persist(
+            state.copy(
+                cash = state.cash + proceeds,
+                treasuryHoldings = updatedHoldings,
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Sold $symbol position for ${BusinessEngine.formatINR(proceeds)}!")
     }
 
     fun collectUdhaarManually() {
