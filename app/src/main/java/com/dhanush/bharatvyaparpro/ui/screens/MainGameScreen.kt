@@ -559,6 +559,75 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
+                            item(key = "audit_readiness_card") {
+                                val readiness = BusinessEngine.getAuditReadinessScore(s)
+                                val auditRisk = BusinessEngine.getAuditRiskScore(s)
+                                SectionCard(
+                                    title = "Books Audit & Compliance Readiness",
+                                    badge = "$readiness% Audit Ready",
+                                    badgeColor = if (readiness >= 65) EmeraldBright else GoldAccent,
+                                    subtitle = "Run internal checks or CA audits to catch Udhaar/GST gaps early and boost CIBIL.",
+                                    accentBorder = true
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        StatTile("Audit Readiness", "$readiness / 100", if (readiness >= 65) EmeraldBright else GoldAccent, Modifier.weight(1f))
+                                        StatTile("Mismatch Risk", "$auditRisk%", if (auditRisk <= 35) EmeraldBright else RedLoss, Modifier.weight(1f))
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    AnimatedMetricBar(
+                                        progress = readiness / 100f,
+                                        barColor = if (readiness >= 65) EmeraldBright else GoldAccent
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                vm.runAuditCheck(isDeepCaAudit = false)
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(9.dp)
+                                        ) {
+                                            Text("Quick Check (₹1.5K)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        Button(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                vm.runAuditCheck(isDeepCaAudit = true)
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(9.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                                        ) {
+                                            Text("CA Full Audit (₹4.5K)", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                                        }
+                                    }
+                                    if (s.auditHistory.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                        s.auditHistory.take(4).forEach { aud ->
+                                            Surface(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 3.dp),
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = BgCard,
+                                                border = BorderStroke(1.dp, if (aud.passed) EmeraldPrimary.copy(alpha = 0.4f) else RedLoss.copy(alpha = 0.4f))
+                                            ) {
+                                                Column(modifier = Modifier.padding(9.dp)) {
+                                                    Text(
+                                                        text = "Day ${aud.dayNumber} • ${aud.auditType} • ${aud.outcomeTitle}",
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (aud.passed) EmeraldBright else GoldAccent
+                                                    )
+                                                    Text(text = aud.findingsSummary, fontSize = 11.sp, color = TextMuted)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             item(key = "cash_runway_health") {
                                 val runwayDays = BusinessEngine.getCashRunwayDays(s)
                                 val wcScore = BusinessEngine.getWorkingCapitalHealthScore(s)
