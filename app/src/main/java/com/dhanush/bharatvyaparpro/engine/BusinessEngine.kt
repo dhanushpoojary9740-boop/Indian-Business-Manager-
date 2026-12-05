@@ -35,6 +35,48 @@ object BusinessEngine {
         return String.format(Locale.US, "₹%.2f", price)
     }
 
+    fun recordCashTxn(
+        list: List<CashTransactionEntry>,
+        dayNumber: Long,
+        category: String,
+        title: String,
+        detail: String,
+        amountDelta: Long,
+        balanceAfter: Long
+    ): List<CashTransactionEntry> {
+        if (amountDelta == 0L) return list
+        val entry = CashTransactionEntry(
+            id = "${dayNumber}_${list.size}_${abs(title.hashCode())}",
+            dayNumber = dayNumber,
+            category = category,
+            title = title,
+            detail = detail,
+            amountDelta = amountDelta,
+            balanceAfter = balanceAfter,
+            isInflow = amountDelta > 0L
+        )
+        return (listOf(entry) + list).take(120)
+    }
+
+    fun getCashRunwayDays(state: GameState): Int {
+        val dailyBurn = max(
+            1L,
+            state.ownedBusinesses.sumOf { biz ->
+                val pnl = biz.lastPnL ?: calculateBusinessWeek(state, biz, applyVariance = false)
+                ((pnl.totalOperatingExpenses - pnl.cashUpiSales).coerceAtLeast(0L) / 7.0).roundToLong()
+            } + 320L
+        )
+        return if (state.cash <= 0L) 0 else min(999, (state.cash / dailyBurn).toInt())
+    }
+
+    fun getWorkingCapitalHealthScore(state: GameState): Int {
+        val netWorth = max(1L, getNetWorth(state))
+        val cashRatio = (state.cash.coerceAtLeast(0L).toDouble() / (netWorth * 0.35)) * 45.0
+        val debtRatio = (1.0 - (state.totalDebt.toDouble() / (netWorth * 1.2)).coerceIn(0.0, 1.0)) * 30.0
+        val cibilPart = ((state.cibilScore - 300).coerceIn(0, 600).toDouble() / 600.0) * 25.0
+        return (cashRatio + debtRatio + cibilPart).roundToInt().coerceIn(0, 100)
+    }
+
     fun getDayProgressFraction(state: GameState): Float {
         return (state.dayProgressMillis.toDouble() / REAL_MILLIS_PER_GAME_DAY.toDouble())
             .toFloat()
@@ -299,6 +341,11 @@ object BusinessEngine {
         if (state.unlockedCities.isNotEmpty()) tags.add("MULTI_CITY")
         if (state.unlockedUpgrades.isEmpty() && state.totalDays >= 5L) tags.add("NO_UPGRADES")
         if (state.ipoState.isListed) tags.add("IPO_LISTED")
+        if (getCashRunwayDays(state) < 7 && state.totalDays >= 3L) tags.add("LOW_STOCK_RUNWAY")
+        if (state.ownedBusinesses.any {
+                val p = it.lastPnL
+                p != null && p.grossSales > 0L && (p.netProfit.toDouble() / p.grossSales.toDouble()) < 0.08
+            }) tags.add("STRESSED_MARGINS")
 
         val econName = getEconomy(state).name
         if (econName.contains("Festive")) tags.add("FESTIVE_BOOM")
@@ -396,6 +443,16 @@ object BusinessEngine {
             rating = 4.10
         )
 
+        val initTxns = recordCashTxn(
+            list = emptyList(),
+            dayNumber = 1L,
+            category = "CAPITAL",
+            title = "Initial Setup (${starter.name})",
+            detail = "Started ${starter.name} in $cleanCity from ${formatINR(startCash)} seed cash",
+            amountDelta = -starter.setupCost,
+            balanceAfter = remainingCash
+        )
+
         val baseState = GameState(
             playerName = cleanPlayer,
             cityName = cleanCity,
@@ -418,6 +475,7 @@ object BusinessEngine {
             rivals = GameCatalog.initialRivals,
             treasuryPrices = initialPrices,
             ipoState = IpoState(tickerSymbol = generateTickerSymbol(cleanCompany)),
+            cashTransactions = initTxns,
             logs = listOf(
                 LedgerLog(
                     LogType.GOOD,
@@ -499,7 +557,6 @@ object BusinessEngine {
         val maintenance = (tpl.weeklyMaintenance * (1.0 + (biz.level - 1) * 0.20 + (biz.branches - 1) * 0.60)).roundToLong()
         val marketing = biz.weeklyMarketing
         val allocatedWages = staff.totalWages / bizCount
-        // Employer EPF/ESIC & welfare applies once total staff reaches 4+
         val staffPfEsic = if (staff.count >= 4) (allocatedWages * 0.12).roundToLong() else 0L
         val platformAndPosFees = (cashUpiSales * tpl.platformFeeRate).roundToLong()
         val effectiveRate = getInterestRateForCibil(state.cibilScore)
@@ -512,20 +569,14 @@ object BusinessEngine {
         val totalItc = rawItc + itcBonus
         val netGstPayable = max(0L, outputGst - totalItc)
 
-        // EBITDA = Gross Profit - Cash Operating Expenses - Net GST
         val cashOpex = allocatedWages + staffPfEsic + rent + utilities + marketing + maintenance + platformAndPosFees + netGstPayable
         val ebitda = grossProfit - cashOpex
 
-        // Non-cash depreciation on shop equipment & fit-outs
         val grossAssetBase = (tpl.setupCost * biz.level) + (tpl.setupCost * 0.75 * max(0, biz.branches - 1)).roundToLong()
         val equipmentDepreciation = (grossAssetBase * tpl.equipmentDepreciationRate).roundToLong()
 
         val profitBeforeTax = ebitda - equipmentDepreciation - allocatedInterest
 
-        // Real-life Indian Tax Slabs:
-        // Below ₹5,000/wk (~₹2.5L/yr) = 0% tax-free slab
-        // Listed / Large Company (>₹15L NW) = 25.17% Corporate Tax (u/s 115BAA)
-        // MSME / Proprietorship = 12% Effective Presumptive Tax (u/s 44AD)
         val incomeTaxRate = when {
             profitBeforeTax <= 5_000L -> 0.0
             state.ipoState.isListed || getNetWorth(state) >= 1_500_000L -> 0.2517
@@ -617,6 +668,8 @@ object BusinessEngine {
         var bonusCash = 0L
         var bonusRep = 0
         val logs = state.logs.toMutableList()
+        var txns = state.cashTransactions
+        var runningCash = state.cash
         val netWorth = getNetWorth(state)
         val totalBranches = state.ownedBusinesses.sumOf { it.branches }
 
@@ -642,6 +695,16 @@ object BusinessEngine {
                 newlyUnlocked = ach
                 bonusCash += ach.cashReward
                 bonusRep += ach.reputationReward
+                runningCash += ach.cashReward
+                txns = recordCashTxn(
+                    list = txns,
+                    dayNumber = state.totalDays,
+                    category = "MILESTONE GRANT",
+                    title = "Milestone Reward: ${ach.title}",
+                    detail = ach.subtitle,
+                    amountDelta = ach.cashReward,
+                    balanceAfter = runningCash
+                )
                 logs.add(
                     0,
                     LedgerLog(
@@ -655,10 +718,11 @@ object BusinessEngine {
         if (bonusCash == 0L && bonusRep == 0) return state
 
         return state.copy(
-            cash = state.cash + bonusCash,
+            cash = runningCash,
             founder = state.founder.copy(reputation = min(100, state.founder.reputation + bonusRep)),
             unlockedAchievements = unlocked.toList(),
             latestUnlockedAchievement = newlyUnlocked,
+            cashTransactions = txns,
             logs = logs.take(55)
         )
     }
@@ -714,6 +778,7 @@ object BusinessEngine {
         var batchUdhaarCollected = 0L
         val startingCash = state.cash
         val newLogs = state.logs.toMutableList()
+        var txns = state.cashTransactions
         var triggeredEvent = working.activeEvent
         var triggeredSituationLabel = working.activeEventSituationLabel
         val recentTitles = working.recentEventTitles.toMutableList()
@@ -722,6 +787,7 @@ object BusinessEngine {
         var streakDays = working.profitStreakDays
 
         for (step in 1..safeDays) {
+            val dayNum = working.totalDays + 1L
             val econ = getEconomy(working)
             val hasAccountant = (working.staffCounts["accountant"] ?: 0) > 0
             val dailyCollectionRate = if (hasAccountant) 0.22 else 0.15
@@ -732,14 +798,21 @@ object BusinessEngine {
             var dayRevenue = 0L
             var dayProfit = 0L
             var dayNewUdhaar = 0L
-            var dayCashDelta = 0L
             var totalWeeklyCogs = 0L
+            var curCash = working.cash
 
-            val isWeekBoundary = ((working.totalDays + 1L) % 7L == 0L)
+            val isWeekBoundary = (dayNum % 7L == 0L)
 
             val updatedBusinesses = working.ownedBusinesses.mapIndexed { idx, biz ->
+                val tpl = getTemplate(biz.id)
                 val weeklyPnl = calculateBusinessWeek(working, biz, applyVariance = true)
                 val dailySales = (weeklyPnl.grossSales / 7.0).roundToLong()
+                val dailyCashSales = (weeklyPnl.cashUpiSales / 7.0).roundToLong()
+                val dailyCogsCash = (weeklyPnl.cogs / 7.0).roundToLong()
+                val dailyOpexCash = ((weeklyPnl.allocatedWages + weeklyPnl.staffPfEsic + weeklyPnl.rent +
+                    weeklyPnl.utilities + weeklyPnl.marketing + weeklyPnl.maintenance +
+                    weeklyPnl.platformAndPosFees + weeklyPnl.netGstPayable + weeklyPnl.incomeTaxProvision) / 7.0).roundToLong()
+                val dailyInterestCash = (weeklyPnl.allocatedInterest / 7.0).roundToLong()
                 val dailyProfit = (weeklyPnl.netProfit / 7.0).roundToLong()
                 val dailyDep = (weeklyPnl.equipmentDepreciation / 7.0).roundToLong()
                 val dailyNewCredit = (weeklyPnl.newUdhaarGiven / 7.0).roundToLong()
@@ -749,14 +822,62 @@ object BusinessEngine {
                 val nextRating = (biz.rating + ratingShift).coerceIn(2.50, 5.00)
                 val nextBulkWeeks = if (isWeekBoundary) max(0, biz.bulkStockDiscountWeeks - 1) else biz.bulkStockDiscountWeeks
                 val nextFlashDays = max(0, biz.flashSaleDaysRemaining - 1)
-                val shareCollected = if (idx == 0) collectedToday else 0L
-                // Non-cash depreciation is added back to real bank cash!
-                val cashImpact = dailyProfit + dailyDep - dailyNewCredit + shareCollected
+
+                // Record detailed cash flow steps for single-day or final day of batch
+                if (safeDays == 1 || step == safeDays) {
+                    if (dailyCashSales > 0L) {
+                        curCash += dailyCashSales
+                        txns = recordCashTxn(
+                            txns, dayNum, "SALES INFLOW",
+                            "${tpl.name} Cash & UPI Sales",
+                            "${weeklyPnl.actualDailyCustomers} buyers × ${formatPrice(weeklyPnl.sellingPrice.toDouble())} (after ${biz.udhaarPercent}% Udhaar)",
+                            dailyCashSales, curCash
+                        )
+                    }
+                    if (dailyCogsCash > 0L) {
+                        curCash -= dailyCogsCash
+                        txns = recordCashTxn(
+                            txns, dayNum, "STOCK / COGS",
+                            "${tpl.name} Raw Materials & Stock",
+                            "Daily materials @ ${formatPrice(weeklyPnl.unitCost.toDouble())}/unit (${econ.name})",
+                            -dailyCogsCash, curCash
+                        )
+                    }
+                    if (dailyOpexCash > 0L) {
+                        curCash -= dailyOpexCash
+                        txns = recordCashTxn(
+                            txns, dayNum, "SHOP & GST",
+                            "${tpl.name} Rent, Staff, Power & GST/Tax",
+                            "Daily wages, rent, utilities, marketing, POS fees & tax share",
+                            -dailyOpexCash, curCash
+                        )
+                    }
+                    if (dailyInterestCash > 0L) {
+                        curCash -= dailyInterestCash
+                        txns = recordCashTxn(
+                            txns, dayNum, "LOAN INTEREST",
+                            "Bank Loan Interest (${String.format(Locale.US, "%.2f%%", working.loanInterestRate * 100.0)} p.a.)",
+                            "Daily interest cost on ${formatINR(working.totalDebt)} debt",
+                            -dailyInterestCash, curCash
+                        )
+                    }
+                    if (idx == 0 && collectedToday > 0L) {
+                        curCash += collectedToday
+                        txns = recordCashTxn(
+                            txns, dayNum, "UDHAAR COLLECTED",
+                            "Customer Khata / Udhaar Recovery",
+                            "Collected ${if (hasAccountant) "22%" else "15%"} of pending Udhaar into bank",
+                            collectedToday, curCash
+                        )
+                    }
+                } else {
+                    val shareCollected = if (idx == 0) collectedToday else 0L
+                    curCash += (dailyProfit + dailyDep - dailyNewCredit + shareCollected)
+                }
 
                 dayRevenue += dailySales
                 dayProfit += dailyProfit
                 dayNewUdhaar += dailyNewCredit
-                dayCashDelta += cashImpact
                 totalWeeklyCogs += weeklyPnl.cogs
 
                 biz.copy(
@@ -769,8 +890,8 @@ object BusinessEngine {
                         netProfit = weeklyPnl.netProfit,
                         addBackDepreciation = weeklyPnl.equipmentDepreciation,
                         lessNewUdhaar = -weeklyPnl.newUdhaarGiven,
-                        udhaarCollected = shareCollected * 7L,
-                        netCashImpact = weeklyPnl.netProfit + weeklyPnl.equipmentDepreciation - weeklyPnl.newUdhaarGiven + (shareCollected * 7L)
+                        udhaarCollected = if (idx == 0) collectedToday * 7L else 0L,
+                        netCashImpact = weeklyPnl.netProfit + weeklyPnl.equipmentDepreciation - weeklyPnl.newUdhaarGiven + (if (idx == 0) collectedToday * 7L else 0L)
                     )
                 )
             }
@@ -781,7 +902,17 @@ object BusinessEngine {
             val dailyWholesaleCredit = (totalWeeklyCogs / 7.0 * 0.18).roundToLong()
             val supplierPaidToday = (working.supplierPayable * 0.25).roundToLong()
             val nextSupplierPayable = max(0L, working.supplierPayable + dailyWholesaleCredit - supplierPaidToday)
-            dayCashDelta += (dailyWholesaleCredit - supplierPaidToday)
+            if (supplierPaidToday > 0L) {
+                curCash -= supplierPaidToday
+                if (safeDays == 1 || step == safeDays) {
+                    txns = recordCashTxn(
+                        txns, dayNum, "WHOLESALER BILL",
+                        "Paid Supplier Credit Payable",
+                        "Settled 25% of pending wholesale credit balance",
+                        -supplierPaidToday, curCash
+                    )
+                }
+            }
 
             // Active Supply Contracts
             var contractDailyIncome = 0L
@@ -790,10 +921,26 @@ object BusinessEngine {
             val remainingContracts = mutableListOf<ActiveContract>()
             for (cnt in working.activeContracts) {
                 contractDailyIncome += cnt.dailyPayout
+                curCash += cnt.dailyPayout
+                if (safeDays == 1 || step == safeDays) {
+                    txns = recordCashTxn(
+                        txns, dayNum, "B2B CONTRACT",
+                        "Contract Payout: ${cnt.clientName}",
+                        "${cnt.title} (${max(0, cnt.daysRemaining - 1)} days remaining)",
+                        cnt.dailyPayout, curCash
+                    )
+                }
                 val nextDaysRem = cnt.daysRemaining - 1
                 if (nextDaysRem <= 0) {
                     contractBonusIncome += cnt.completionBonus
                     contractRepGain += cnt.reputationReward
+                    curCash += cnt.completionBonus
+                    txns = recordCashTxn(
+                        txns, dayNum, "CONTRACT BONUS",
+                        "Completed: ${cnt.clientName}",
+                        "On-time completion bonus +${cnt.reputationReward} Reputation",
+                        cnt.completionBonus, curCash
+                    )
                     newLogs.add(
                         0,
                         LedgerLog(
@@ -807,7 +954,6 @@ object BusinessEngine {
             }
             dayRevenue += contractDailyIncome
             dayProfit += contractDailyIncome + contractBonusIncome
-            dayCashDelta += contractDailyIncome + contractBonusIncome
 
             // Treasury Stock Prices & Weekly Dividends
             val currentPrices = ensureDefaultTreasuryPrices(working).toMutableMap()
@@ -828,17 +974,32 @@ object BusinessEngine {
                     }
                 }
                 if (treasuryDividend > 0L) {
-                    dayCashDelta += treasuryDividend
+                    curCash += treasuryDividend
                     dayProfit += treasuryDividend
+                    txns = recordCashTxn(
+                        txns, dayNum, "STOCK DIVIDEND",
+                        "Weekly Treasury Dividend Payout",
+                        "Dividend earned across ${working.treasuryHoldings.size} stock position(s)",
+                        treasuryDividend, curCash
+                    )
                     newLogs.add(0, LedgerLog(LogType.GOOD, "Stock Dividend Received: +${formatINR(treasuryDividend)} added to bank cash."))
                 }
             }
 
+            // Founder Personal Living Expense
             val dailyLivingCost = 320L + ((working.founder.personalAssetsValue * 0.002) / 7.0).roundToLong()
-            dayCashDelta -= dailyLivingCost
-            var nextCash = working.cash + dayCashDelta
-            nextUdhaar += dayNewUdhaar
+            curCash -= dailyLivingCost
+            if (safeDays == 1 || step == safeDays) {
+                txns = recordCashTxn(
+                    txns, dayNum, "FOUNDER LIVING",
+                    "Personal Living & Household Draw",
+                    "Daily founder draw (includes 0.2%/yr asset upkeep)",
+                    -dailyLivingCost, curCash
+                )
+            }
 
+            var nextCash = curCash
+            nextUdhaar += dayNewUdhaar
             streakDays = if (dayProfit > 0L) streakDays + 1 else 0
 
             // Weekly CIBIL Score & Overdraft Update
@@ -847,6 +1008,12 @@ object BusinessEngine {
                 val overdraftFee = (abs(nextCash) * 0.025).roundToLong() + 400L
                 nextCash -= overdraftFee
                 nextCibil = (nextCibil - 10).coerceIn(300, 900)
+                txns = recordCashTxn(
+                    txns, dayNum, "BANK PENALTY",
+                    "Negative Cash Overdraft Fee",
+                    "2.5% overdraft charge + ₹400 fee (-10 CIBIL score)",
+                    -overdraftFee, nextCash
+                )
                 newLogs.add(0, LedgerLog(LogType.BAD, "Overdraft Alert: Bank charged ${formatINR(overdraftFee)} fee (-10 CIBIL score)."))
             } else if (isWeekBoundary && nextCash > 0L) {
                 val cibilGain = if (working.totalDebt > 0L) 3 else 1
@@ -855,7 +1022,7 @@ object BusinessEngine {
             val nextLoanRate = getInterestRateForCibil(nextCibil)
 
             val staff = getStaffSummary(working)
-            val nextTotalDays = working.totalDays + 1L
+            val nextTotalDays = dayNum
             val nextWeek = ((nextTotalDays - 1L) / 7L).toInt() + 1
             val nextYear = ((nextTotalDays - 1L) / 365L).toInt() + 1
             val yearRolled = nextYear > working.year
@@ -904,14 +1071,22 @@ object BusinessEngine {
 
             // Dynamic Situation-Adaptive Scenario Trigger (~22% daily chance)
             if (triggeredEvent == null && Random.nextDouble() < 0.22) {
-                val situations = detectActiveSituations(working.copy(profitStreakDays = streakDays, cibilScore = nextCibil))
+                val situations = detectActiveSituations(
+                    working.copy(
+                        cash = nextCash,
+                        udhaarReceivable = nextUdhaar,
+                        inventoryValue = nextInventory,
+                        cibilScore = nextCibil,
+                        profitStreakDays = streakDays
+                    )
+                )
                 val (rawPicked, sitLabel) = GameCatalog.pickContextualEvent(
                     ownedBizIds = working.ownedBusinesses.map { it.id },
-                    netWorth = getNetWorth(working),
+                    netWorth = getNetWorth(working.copy(cash = nextCash, udhaarReceivable = nextUdhaar, inventoryValue = nextInventory)),
                     activeSituations = situations,
                     recentTitles = recentTitles
                 )
-                val adapted = adaptScenarioToState(rawPicked, working.copy(cibilScore = nextCibil))
+                val adapted = adaptScenarioToState(rawPicked, working.copy(cash = nextCash, cibilScore = nextCibil))
                 triggeredEvent = adapted
                 triggeredSituationLabel = sitLabel
                 recentTitles.add(0, rawPicked.title)
@@ -951,6 +1126,7 @@ object BusinessEngine {
                 ipoState = nextIpo,
                 treasuryPrices = currentPrices,
                 profitStreakDays = streakDays,
+                cashTransactions = txns,
                 founder = working.founder.copy(
                     age = nextAge,
                     health = nextHealth,
