@@ -959,9 +959,17 @@ fun MainGameScreen(vm: GameViewModel) {
                                     LedgerRow("TOTAL COMPANY ASSETS", BusinessEngine.formatINR(bs.totalAssets), SkyInfo, bold = true)
 
                                     Spacer(modifier = Modifier.height(8.dp))
+                                    val (bLoan, wPay, supCred) = BusinessEngine.getLiabilitiesBreakdown(s)
+                                    Text(
+                                        "Why Net Worth can be lower than (or below) Bank Cash: Net Worth = Total Assets − Total Liabilities (Bank Loans + Wholesaler Bills + Supplier Credit).",
+                                        fontSize = 11.sp,
+                                        color = GoldChampagne
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text("LIABILITIES & OWNER'S NET EQUITY", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = RedLoss)
-                                    LedgerRow("1. Bank Loans & Working Capital Debt", "-${BusinessEngine.formatINR(bs.bankLoans)}", RedLoss)
-                                    LedgerRow("2. Unpaid Wholesaler Bills (Accounts Payable)", "-${BusinessEngine.formatINR(bs.supplierPayables)}", GoldAccent)
+                                    LedgerRow("1. Bank Loans & Working Capital Debt", "-${BusinessEngine.formatINR(bLoan)}", RedLoss)
+                                    LedgerRow("2. Unpaid Wholesaler Bills (Accounts Payable)", "-${BusinessEngine.formatINR(wPay)}", GoldAccent)
+                                    LedgerRow("3. Active Supplier Credit Lines Owed", "-${BusinessEngine.formatINR(supCred)}", GoldAccent)
                                     LedgerRow("TOTAL LIABILITIES", "-${BusinessEngine.formatINR(bs.totalLiabilities)}", bold = true)
                                     LedgerRow(
                                         "OWNER'S NET WORTH (EQUITY)",
