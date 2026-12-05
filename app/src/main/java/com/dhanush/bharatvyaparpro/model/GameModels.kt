@@ -446,6 +446,37 @@ data class TaxComplianceTracker(
     val lastAdvanceTaxDay: Long = 0L
 )
 
+
+@Serializable
+data class B2bExportOrder(
+    val id: String,
+    val buyerTitle: String,
+    val corridorTag: String,
+    val minStageNetWorth: Long,
+    val payoutAmount: Long,
+    val cibilBonus: Int,
+    val repBonus: Int,
+    val description: String
+)
+
+@Serializable
+data class EquityPartnerRound(
+    val id: String,
+    val investorName: String,
+    val focusTag: String,
+    val minNetWorth: Long,
+    val capitalInjection: Long,
+    val cibilBoost: Int,
+    val stressRelief: Int
+)
+
+@Serializable
+data class DailyRoutineTracker(
+    val lastCheckinDay: Long = 0L,
+    val streakDays: Int = 0,
+    val totalCheckins: Int = 0
+)
+
 @Serializable
 data class GameState(
     val playerName: String = "Dhanush",
@@ -497,6 +528,9 @@ data class GameState(
     val unlockedWarehouseIds: List<String> = emptyList(),
     val activeWelfareIds: List<String> = emptyList(),
     val taxTracker: TaxComplianceTracker = TaxComplianceTracker(),
+    val completedExportOrderIds: List<String> = emptyList(),
+    val completedPartnerRoundIds: List<String> = emptyList(),
+    val routineTracker: DailyRoutineTracker = DailyRoutineTracker(),
     val lastAuditDay: Long = 0L,
     val logs: List<LedgerLog> = emptyList()
 )
