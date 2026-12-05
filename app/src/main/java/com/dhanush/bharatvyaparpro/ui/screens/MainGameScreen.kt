@@ -54,6 +54,7 @@ fun MainGameScreen(vm: GameViewModel) {
     val haptics = LocalHapticFeedback.current
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(
+        "My Business",
         "Profit, Cash & Balance",
         "How It Works & Ops",
         "Cities & Ventures",
@@ -317,7 +318,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         treasuryPrices = s.treasuryPrices,
                         onClickTicker = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            selectedTab = 4
+                            selectedTab = 5
                         }
                     )
 
@@ -560,6 +561,219 @@ fun MainGameScreen(vm: GameViewModel) {
 
                     when (currentTab) {
                         0 -> {
+                            // DEDICATED TAB 0: MY BUSINESS (COMPLETE LIVE HEALTH, NUMBERS & DETAILS)
+                            if (s.ownedBusinesses.size > 1) {
+                                item(key = "my_biz_selector_row") {
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        itemsIndexed(s.ownedBusinesses) { _, bizItem ->
+                                            val bizTpl = BusinessEngine.getTemplate(bizItem.id)
+                                            FilterChip(
+                                                selected = bizItem.id == activeBiz.id,
+                                                onClick = {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    vm.selectActiveBusiness(bizItem.id)
+                                                },
+                                                label = { Text("${bizTpl.name} (Lvl ${bizItem.level} • ${bizItem.branches} Br)") }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            item(key = "my_biz_live_status_card") {
+                                val isProfitable = pnl.netProfit >= 0L
+                                val statusBadge = when {
+                                    !isProfitable -> "LOSS ALERT"
+                                    pnl.capacityPct >= 85 -> "NEAR FULL CAPACITY"
+                                    else -> "HEALTHY & PROFITABLE"
+                                }
+                                val statusColor = when {
+                                    !isProfitable -> RedLoss
+                                    pnl.capacityPct >= 85 -> GoldAccent
+                                    else -> EmeraldBright
+                                }
+                                val bridge = activeBiz.lastCashBridge
+                                val cityBonusPct = ((BusinessEngine.getCityDemandMultiplier(s) - 1.0) * 100.0).roundToInt()
+                                val seasonNow = BusinessEngine.getCurrentSeason(s)
+                                val econNow = BusinessEngine.getEconomy(s)
+                                val seasonDemPct = (seasonNow.demandMult * 100.0).roundToInt()
+                                val dailyOrders = pnl.actualDailyCustomers
+                                val dailyGross = (pnl.grossSales / 7.0).roundToLong()
+                                val dailyNetPat = (pnl.netProfit / 7.0).roundToLong()
+
+                                SectionCard(
+                                    title = activeTpl.name,
+                                    badge = statusBadge,
+                                    badgeColor = statusColor,
+                                    subtitle = "${activeTpl.sector} • ${s.cityName} • Level ${activeBiz.level} • ${activeBiz.branches} ${if (activeBiz.branches == 1) "Branch" else "Branches"}",
+                                    accentBorder = true
+                                ) {
+                                    Text(
+                                        text = if (isProfitable) {
+                                            "Your business is generating positive net profit after all direct costs, staff wages, rent, GST, loan interest, and income tax."
+                                        } else {
+                                            "Your business is currently making a net loss because operating expenses + tax/interest exceed gross profit under current price, cost, or demand conditions."
+                                        },
+                                        fontSize = 12.sp,
+                                        color = if (isProfitable) EmeraldBright else GoldChampagne
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        StatTile("Est. Daily Orders", "$dailyOrders / day", TextPrimary, Modifier.weight(1f))
+                                        StatTile("Est. Daily Sales", BusinessEngine.formatINR(dailyGross), SkyInfo, Modifier.weight(1f))
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        StatTile(
+                                            "Est. Daily Net PAT",
+                                            BusinessEngine.formatINR(dailyNetPat),
+                                            if (dailyNetPat >= 0L) EmeraldBright else RedLoss,
+                                            Modifier.weight(1f)
+                                        )
+                                        StatTile(
+                                            "Weekly Net PAT",
+                                            BusinessEngine.formatINR(pnl.netProfit),
+                                            if (pnl.netProfit >= 0L) EmeraldBright else RedLoss,
+                                            Modifier.weight(1f)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    UnitEconomicsBreakdownBar(pnl = pnl)
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Text("HOW DEMAND & COSTS ARE AFFECTING THIS BUSINESS RIGHT NOW", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    LedgerRow("Capacity Utilization", "${pnl.actualDailyCustomers} / ${pnl.maxCapacity} (${pnl.capacityPct}%)", if (pnl.capacityPct >= 85) GoldAccent else EmeraldBright)
+                                    LedgerRow("Customer Rating", String.format(Locale.US, "★ %.2f / 5.00", activeBiz.rating), GoldChampagne)
+                                    LedgerRow("Selling Price vs. Direct Cost", "${BusinessEngine.formatINR(pnl.sellingPrice.toLong())} vs. ${BusinessEngine.formatINR(pnl.unitCost.toLong())} (${String.format(Locale.US, "%.1f%%", pnl.grossMarginPct)} GM)", EmeraldBright)
+                                    LedgerRow("Break-Even Weekly Sales", "${BusinessEngine.formatINR(pnl.breakEvenWeeklySales)} / wk", GoldAccent)
+                                    LedgerRow("Season & Market Multiplier", "${seasonNow.name.substringBefore(" (")} (${seasonDemPct}% dem) • ${econNow.name}", SkyInfo)
+                                    LedgerRow("City Network Demand Bonus", "+$cityBonusPct% across ${1 + s.unlockedCities.size} city hub(s)", EmeraldBright)
+                                    LedgerRow("Udhaar Credit Share", "${activeBiz.udhaarPercent}% credit sales (${BusinessEngine.formatINR(pnl.newUdhaarGiven)}/wk new Udhaar)", GoldAccent)
+                                    if (bridge != null) {
+                                        LedgerRow(
+                                            "Net Cash Impact From This Venture",
+                                            BusinessEngine.formatINR(bridge.netCashImpact),
+                                            if (bridge.netCashImpact >= 0L) EmeraldBright else RedLoss,
+                                            bold = true
+                                        )
+                                    }
+                                }
+                            }
+
+                            item(key = "my_biz_complete_dossier_card") {
+                                SectionCard(
+                                    title = "Complete Business Dossier & Step-by-Step Working",
+                                    badge = "Full Details",
+                                    badgeColor = SkyInfo,
+                                    subtitle = "Exact operating hours, inputs, permits, daily workflow, and practical tips for ${activeTpl.name}."
+                                ) {
+                                    Text("OVERVIEW", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                                    Text(activeTpl.tagline, fontSize = 12.sp, color = TextPrimary)
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Text("WORKING HOURS & SHIFTS", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                                    Text(activeTpl.workingHours, fontSize = 12.sp, color = TextPrimary)
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Text("KEY RAW MATERIALS & INPUTS", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    Text(activeTpl.keyRawMaterials, fontSize = 11.5.sp, color = TextMuted)
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Text("UNIT ECONOMICS BREAKDOWN", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                    Text(activeTpl.unitBreakdownNote, fontSize = 11.5.sp, color = TextPrimary)
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Text("REQUIRED INDIAN PERMITS & COMPLIANCE", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldChampagne)
+                                    Text(activeTpl.requiredPermitsNote, fontSize = 11.5.sp, color = TextMuted)
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Text("HOW THIS BUSINESS WORKS STEP BY STEP", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    activeTpl.blueprint.forEach { step ->
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = BgCard,
+                                            border = BorderStroke(1.dp, BorderSlate)
+                                        ) {
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Text(step.stepLabel, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                                                Text(step.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                                Text(step.description, fontSize = 11.5.sp, color = TextMuted)
+                                            }
+                                        }
+                                    }
+
+                                    if (activeTpl.realLifeTips.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text("PRACTICAL RULES TO STAY PROFITABLE", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                        activeTpl.realLifeTips.forEach { tip ->
+                                            Text(
+                                                text = "• $tip",
+                                                fontSize = 11.5.sp,
+                                                color = TextPrimary,
+                                                modifier = Modifier.padding(top = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            item(key = "my_biz_quick_actions_card") {
+                                val upgradeCost = (activeTpl.setupCost * 0.65 * activeBiz.level).roundToLong()
+                                val branchCost = (activeTpl.setupCost * 0.85 * activeBiz.branches).roundToLong()
+                                val flashCost = max(1_500L, (activeTpl.setupCost * 0.08).roundToLong())
+                                SectionCard(
+                                    title = "Quick Actions for ${activeTpl.name}",
+                                    badge = "Instant Controls",
+                                    badgeColor = EmeraldBright
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            vm.upgradeBusinessCapacity()
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text("Upgrade to Level ${activeBiz.level + 1} (${BusinessEngine.formatINR(upgradeCost)})")
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Button(
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            vm.openNewBranch()
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                                    ) {
+                                        Text("Open Branch #${activeBiz.branches + 1} (${BusinessEngine.formatINR(branchCost)})", fontWeight = FontWeight.ExtraBold)
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            vm.startFlashSale()
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text(
+                                            if (activeBiz.flashSaleDaysRemaining > 0)
+                                                "Flash Offer Active (+25% Crowd • ${activeBiz.flashSaleDaysRemaining}d left)"
+                                            else
+                                                "Start 3-Day Flash Offer (${BusinessEngine.formatINR(flashCost)} • +25% Crowd)"
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        1 -> {
                             // TAB 1: NEXT GOAL + NET WORTH CHART + WEEKLY REAL-LIFE P&L + CASH BRIDGE + BALANCE SHEET
                             val goalStatus = BusinessEngine.getCurrentBusinessGoal(s)
                             if (goalStatus != null) {
@@ -1112,8 +1326,8 @@ fun MainGameScreen(vm: GameViewModel) {
                             }
                         }
 
-                        1 -> {
-                            // TAB 2: REAL-LIFE DEEP OPERATIONS DOSSIER, TECH UPGRADES, CONTRACTS & CONTROLS
+                        2 -> {
+                            // TAB 3: REAL-LIFE DEEP OPERATIONS DOSSIER, TECH UPGRADES, CONTRACTS & CONTROLS
                             if (s.ownedBusinesses.size > 1) {
                                 item {
                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1540,8 +1754,8 @@ fun MainGameScreen(vm: GameViewModel) {
                             }
                         }
 
-                        2 -> {
-                            // TAB 3: EXPAND TO NEW CITIES & START NEW BUSINESSES
+                        3 -> {
+                            // TAB 4: EXPAND TO NEW CITIES & START NEW BUSINESSES
                             item {
                                 val bonusPct = ((BusinessEngine.getCityDemandMultiplier(s) - 1.0) * 100.0).roundToInt()
                                 SectionCard(
@@ -1714,7 +1928,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                             onClick = {
                                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                 vm.selectActiveBusiness(tpl.id)
-                                                selectedTab = 1
+                                                selectedTab = 2
                                             },
                                             modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(10.dp)
@@ -1737,8 +1951,8 @@ fun MainGameScreen(vm: GameViewModel) {
                             }
                         }
 
-                        3 -> {
-                            // TAB 4: STAFF & LICENSES
+                        4 -> {
+                            // TAB 5: STAFF & LICENSES
                             item {
                                 val staffSum = BusinessEngine.getStaffSummary(s)
                                 SectionCard(
@@ -1930,8 +2144,8 @@ fun MainGameScreen(vm: GameViewModel) {
                             }
                         }
 
-                        4 -> {
-                            // TAB 5: CIBIL SCORE, BANK LOANS, STOCK MARKET IPO & TREASURY STOCKS
+                        5 -> {
+                            // TAB 6: CIBIL SCORE, BANK LOANS, STOCK MARKET IPO & TREASURY STOCKS
                             item {
                                 val weeklyInterest = (s.totalDebt * (s.loanInterestRate / 52.0)).roundToLong()
                                 SectionCard(
@@ -2423,8 +2637,8 @@ fun MainGameScreen(vm: GameViewModel) {
                             }
                         }
 
-                        5 -> {
-                            // TAB 6: FOUNDER LIFE, MILESTONES & BACKUP
+                        6 -> {
+                            // TAB 7: FOUNDER LIFE, MILESTONES & BACKUP
                             item {
                                 val f = s.founder
                                 SectionCard(
