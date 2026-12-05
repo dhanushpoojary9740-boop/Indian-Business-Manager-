@@ -37,9 +37,9 @@ fun SetupScreen(vm: GameViewModel) {
     var selectedBizId by remember { mutableStateOf("tiffin_cart") }
 
     val capitalTiers = listOf(
-        Triple("₹15,000 Cash", "Zero Debt • Self-Made Street Hustler", 15_000L to 0L),
-        Triple("₹75,000 Cash", "Zero Debt • Family Savings Seed", 75_000L to 0L),
-        Triple("₹2.50 Lakh Cash", "₹1.50 Lakh Mudra Loan @ 11% p.a.", 250_000L to 150_000L)
+        Triple("₹15,000 Cash", "No Loan • Start Small From Scratch", 15_000L to 0L),
+        Triple("₹75,000 Cash", "No Loan • Personal & Family Savings", 75_000L to 0L),
+        Triple("₹2.50 Lakh Cash", "Includes ₹1.50 Lakh Bank Loan @ 11%", 250_000L to 150_000L)
     )
 
     Box(
@@ -58,33 +58,28 @@ fun SetupScreen(vm: GameViewModel) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = EmeraldPrimary.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f))
             ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = EmeraldPrimary.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f))
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.BusinessCenter,
-                            contentDescription = null,
-                            tint = EmeraldBright,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(
-                            text = "BHARAT VYAPAR PRO • EXECUTIVE EDITION",
-                            color = EmeraldBright,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.BusinessCenter,
+                        contentDescription = null,
+                        tint = EmeraldBright,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = "BHARAT VYAPAR PRO • INDIAN BUSINESS SIM",
+                        color = EmeraldBright,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
             }
 
@@ -105,7 +100,7 @@ fun SetupScreen(vm: GameViewModel) {
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = "LIVE CLOCK: 2 HOURS REAL = 1 GAME DAY + 1W / 1M SKIP",
+                        text = "LIVE TIME: 2 REAL HOURS = 1 GAME DAY + 1W / 1M SKIP",
                         color = GoldChampagne,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
@@ -114,13 +109,13 @@ fun SetupScreen(vm: GameViewModel) {
             }
 
             Text(
-                "Build Your Indian Business Empire",
+                "Start Your Business Journey",
                 fontSize = 25.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = TextPrimary
             )
             Text(
-                "Scale from a hometown venture to a ₹50 Cr conglomerate. Manage real-time cash flow, Udhaar credit, GST ITC, staff, and 40+ dynamic market scenarios.",
+                "Grow from a small hometown shop to a ₹50 Cr company. Manage daily customers, cash flow, Udhaar credit, GST, branches, and live business situations.",
                 fontSize = 13.sp,
                 color = TextMuted
             )
@@ -134,32 +129,32 @@ fun SetupScreen(vm: GameViewModel) {
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("FOUNDER & ENTERPRISE PROFILE", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                    Text("YOUR BUSINESS DETAILS", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
                     OutlinedTextField(
                         value = playerName,
                         onValueChange = { playerName = it },
-                        label = { Text("Founder Name") },
+                        label = { Text("Your Name") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
                     OutlinedTextField(
                         value = cityName,
                         onValueChange = { cityName = it },
-                        label = { Text("Starting Hometown / City") },
+                        label = { Text("Your City / Town") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
                     OutlinedTextField(
                         value = companyName,
                         onValueChange = { companyName = it },
-                        label = { Text("Enterprise / Group Name") },
+                        label = { Text("Company / Group Name") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
                 }
             }
 
-            Text("1. CHOOSE STARTING CAPITAL TIER", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            Text("1. CHOOSE STARTING CASH", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
             capitalTiers.forEachIndexed { idx, (title, sub, _) ->
                 val active = selectedCapitalIdx == idx
                 Surface(
@@ -205,7 +200,7 @@ fun SetupScreen(vm: GameViewModel) {
                 }
             }
 
-            Text("2. SELECT LAUNCH VENTURE", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            Text("2. PICK YOUR FIRST BUSINESS", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
             GameCatalog.businesses.filter { it.isStarter }.forEach { biz ->
                 val active = selectedBizId == biz.id
                 val marginPct = (((biz.basePrice - biz.baseUnitCost).toDouble() / biz.basePrice.toDouble()) * 100.0).roundToInt()
@@ -229,7 +224,7 @@ fun SetupScreen(vm: GameViewModel) {
                         Text(biz.tagline, fontSize = 12.sp, color = TextMuted)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            "Est. ${biz.baseDailyCustomers} daily buyers • ~$marginPct% gross margin • ${(biz.gstRate * 100).roundToInt()}% GST",
+                            "~${biz.baseDailyCustomers} daily buyers • ~$marginPct% profit margin • ${(biz.gstRate * 100).roundToInt()}% GST",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SkyInfo
@@ -249,7 +244,7 @@ fun SetupScreen(vm: GameViewModel) {
                     .height(52.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Launch My Business Empire →", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Start My Business →", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             }
 
             if (vm.hasExistingSave) {
@@ -264,7 +259,7 @@ fun SetupScreen(vm: GameViewModel) {
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.2.dp, GoldAccent.copy(alpha = 0.65f))
                 ) {
-                    Text("Continue Saved Empire", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = GoldChampagne)
+                    Text("Continue Saved Business", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = GoldChampagne)
                 }
             }
         }

@@ -43,6 +43,7 @@ import com.dhanush.bharatvyaparpro.ui.theme.*
 import com.dhanush.bharatvyaparpro.viewmodel.GameViewModel
 import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -52,15 +53,15 @@ fun MainGameScreen(vm: GameViewModel) {
     val haptics = LocalHapticFeedback.current
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(
-        "P&L Ledger",
-        "Blueprint & Ops",
-        "Expand",
-        "Staff & Govt",
-        "Bank, IPO & Market",
+        "Profit & Loss",
+        "How It Works & Ops",
+        "New Business",
+        "Staff & Licenses",
+        "Bank, IPO & Stocks",
         "Founder"
     )
 
-    // Live real-time simulation clock: 2 real-life hours = 1 in-game day
+    // Live clock: 2 real hours = 1 game day
     LaunchedEffect(s.isLiveClockRunning) {
         while (s.isLiveClockRunning) {
             delay(1000L)
@@ -72,6 +73,8 @@ fun MainGameScreen(vm: GameViewModel) {
     val activeTpl = BusinessEngine.getTemplate(activeBiz.id)
     val pnl = activeBiz.lastPnL ?: BusinessEngine.calculateBusinessWeek(s, activeBiz, false)
     val totalAllProfit = s.ownedBusinesses.sumOf { it.lastPnL?.netProfit ?: 0L }
+    val dayProgress = BusinessEngine.getDayProgressFraction(s)
+    val isNight = BusinessEngine.isNightTimeInGame(s)
 
     Box(
         modifier = Modifier
@@ -92,9 +95,9 @@ fun MainGameScreen(vm: GameViewModel) {
                             )
                         )
                         .statusBarsPadding()
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    // Top Row: Company Title + Floating Cash Delta
+                    // Top Row: Company Title + Floating Cash Change
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -103,7 +106,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = s.companyName,
-                                fontSize = 16.5.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = TextPrimary
                             )
@@ -119,9 +122,9 @@ fun MainGameScreen(vm: GameViewModel) {
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(5.dp))
 
-                    // Stage & Economy Pill Row
+                    // Stage & Market Season Row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -149,15 +152,28 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    // Live Animated City & Branch Skyline Scene
+                    LiveCitySkylineBanner(
+                        cityName = s.cityName,
+                        activeBizName = activeTpl.name,
+                        branchCount = activeBiz.branches,
+                        dailyCustomers = pnl.actualDailyCustomers,
+                        dayProgress = dayProgress,
+                        isNight = isNight,
+                        isFlashSaleActive = activeBiz.flashSaleDaysRemaining > 0
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     // Live 2h=1d Clock Gauge
                     LiveGameClockBadge(
                         dayNumber = s.totalDays,
                         timeOfDayText = BusinessEngine.formatInGameTimeOfDay(s),
                         countdownText = BusinessEngine.formatRealCountdownToNextDay(s),
-                        dayProgress = BusinessEngine.getDayProgressFraction(s),
-                        isNight = BusinessEngine.isNightTimeInGame(s),
+                        dayProgress = dayProgress,
+                        isNight = isNight,
                         isRunning = s.isLiveClockRunning,
                         onToggleClock = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -166,9 +182,9 @@ fun MainGameScreen(vm: GameViewModel) {
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                    // Time-Jump Action Bar: +1 Day | +1 Week (7d) | +1 Month (30d)
+                    // Time-Jump Buttons: +1 Day | +1 Week | +1 Month
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -180,7 +196,7 @@ fun MainGameScreen(vm: GameViewModel) {
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(36.dp),
+                                .height(35.dp),
                             shape = RoundedCornerShape(9.dp),
                             border = BorderStroke(1.dp, BorderSlate),
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
@@ -202,7 +218,7 @@ fun MainGameScreen(vm: GameViewModel) {
                             },
                             modifier = Modifier
                                 .weight(1.15f)
-                                .height(36.dp),
+                                .height(35.dp),
                             shape = RoundedCornerShape(9.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = EmeraldPrimary,
@@ -226,7 +242,7 @@ fun MainGameScreen(vm: GameViewModel) {
                             },
                             modifier = Modifier
                                 .weight(1.2f)
-                                .height(36.dp),
+                                .height(35.dp),
                             shape = RoundedCornerShape(9.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = GoldAccent,
@@ -244,9 +260,9 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                    // 4 Animated Financial KPI Tiles
+                    // 4 Animated KPI Tiles
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -277,9 +293,9 @@ fun MainGameScreen(vm: GameViewModel) {
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(5.dp))
 
-                    // Live Dalal Street Stock Ticker Marquee
+                    // Live Stock Market Marquee
                     LiveMarketTickerMarquee(
                         ipoState = s.ipoState,
                         treasuryPrices = s.treasuryPrices,
@@ -289,7 +305,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(3.dp))
 
                     // Live Cashflow Heartbeat Pulse Graph
                     LiveCashflowPulseGraph(
@@ -297,7 +313,6 @@ fun MainGameScreen(vm: GameViewModel) {
                         capacityPct = pnl.capacityPct
                     )
 
-                    Spacer(modifier = Modifier.height(2.dp))
                     ScrollableTabRow(
                         selectedTabIndex = selectedTab,
                         containerColor = Color.Transparent,
@@ -342,7 +357,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Vyapar Ratna Achievement Unlock Banner
+                    // Milestone Unlock Banner
                     item(key = "achievement_unlock_banner") {
                         AnimatedVisibility(
                             visible = s.latestUnlockedAchievement != null,
@@ -361,7 +376,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
                     }
 
-                    // Weekly / Monthly / Offline Time-Jump Summary Card
+                    // 1-Week / 1-Month / Offline Summary Card
                     item(key = "time_jump_report") {
                         AnimatedVisibility(
                             visible = s.lastTimeJumpReport != null,
@@ -380,7 +395,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
                     }
 
-                    // Active Business Scenario Decision Card
+                    // Dynamic Situation-Adaptive Decision Card
                     item(key = "active_scenario_card") {
                         AnimatedVisibility(
                             visible = s.activeEvent != null,
@@ -421,7 +436,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                                 Text(
-                                                    text = "SCENARIO DECISION",
+                                                    text = "DECISION NEEDED",
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     color = GoldAccent
@@ -442,7 +457,17 @@ fun MainGameScreen(vm: GameViewModel) {
                                             }
                                         }
 
-                                        Spacer(modifier = Modifier.height(6.dp))
+                                        if (s.activeEventSituationLabel.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = s.activeEventSituationLabel,
+                                                fontSize = 10.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = SkyInfo
+                                            )
+                                        }
+
+                                        Spacer(modifier = Modifier.height(5.dp))
                                         Text(
                                             text = evt.title,
                                             fontSize = 15.sp,
@@ -494,13 +519,26 @@ fun MainGameScreen(vm: GameViewModel) {
 
                     when (currentTab) {
                         0 -> {
-                            // TAB 1: NET WORTH TRAJECTORY + WEEKLY P&L + CASH FLOW BRIDGE
+                            // TAB 1: NEXT GOAL + NET WORTH CHART + WEEKLY PROFIT & LOSS + CASH BRIDGE
+                            val goalStatus = BusinessEngine.getCurrentBusinessGoal(s)
+                            if (goalStatus != null) {
+                                item(key = "live_goal_card") {
+                                    LiveGoalProgressCard(
+                                        goalStatus = goalStatus,
+                                        onClaim = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            vm.claimCurrentGoal()
+                                        }
+                                    )
+                                }
+                            }
+
                             item {
                                 SectionCard(
-                                    title = "Net Worth Growth Trajectory",
-                                    badge = "${s.netWorthHistory.size.coerceAtLeast(1)}d History",
+                                    title = "Company Net Worth Growth",
+                                    badge = "${s.netWorthHistory.size.coerceAtLeast(1)} Days",
                                     badgeColor = EmeraldBright,
-                                    subtitle = "Live valuation curve across cash, business assets, treasury stocks & debt."
+                                    subtitle = "Live chart of your total cash, shop assets, stocks, and loans."
                                 ) {
                                     LivePerformanceChart(history = s.netWorthHistory)
                                 }
@@ -508,41 +546,41 @@ fun MainGameScreen(vm: GameViewModel) {
 
                             item {
                                 SectionCard(
-                                    title = "Weekly Income & Expense Statement (P&L)",
+                                    title = "Weekly Profit & Loss Report",
                                     badge = "${pnl.weeklyUnits} orders/wk",
-                                    subtitle = "Complete line-by-line accounting for ${activeTpl.name}",
+                                    subtitle = "Simple weekly money breakdown for ${activeTpl.name} (${activeBiz.branches} ${if (activeBiz.branches == 1) "Branch" else "Branches"})",
                                     accentBorder = true
                                 ) {
-                                    Text("A. REVENUE & SALES BREAKDOWN", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
-                                    LedgerRow("Cash & Instant UPI Sales", BusinessEngine.formatINR(pnl.cashUpiSales), EmeraldBright)
-                                    LedgerRow("Credit / B2B Sales (Added to Udhaar)", BusinessEngine.formatINR(pnl.newUdhaarGiven), GoldAccent)
-                                    LedgerRow("Total Gross Revenue (${pnl.weeklyUnits} × ${BusinessEngine.formatINR(pnl.sellingPrice.toLong())})", BusinessEngine.formatINR(pnl.grossSales), bold = true)
+                                    Text("1. WEEKLY SALES INCOME", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    LedgerRow("Instant Cash & UPI Sales", BusinessEngine.formatINR(pnl.cashUpiSales), EmeraldBright)
+                                    LedgerRow("Credit Sales (Added to Udhaar)", BusinessEngine.formatINR(pnl.newUdhaarGiven), GoldAccent)
+                                    LedgerRow("Total Sales (${pnl.weeklyUnits} × ${BusinessEngine.formatINR(pnl.sellingPrice.toLong())})", BusinessEngine.formatINR(pnl.grossSales), bold = true)
 
                                     Spacer(modifier = Modifier.height(8.dp))
-                                    Text("B. DIRECT COST OF GOODS SOLD (COGS)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
-                                    LedgerRow("Raw Materials / Stock (${pnl.weeklyUnits} × ${BusinessEngine.formatINR(pnl.unitCost.toLong())})", "-${BusinessEngine.formatINR(pnl.cogs)}")
-                                    LedgerRow("Spoilage, Wastage & Packaging Loss", "-${BusinessEngine.formatINR(pnl.spoilage)}")
+                                    Text("2. RAW MATERIAL & STOCK COST", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    LedgerRow("Materials & Stock (${pnl.weeklyUnits} × ${BusinessEngine.formatINR(pnl.unitCost.toLong())})", "-${BusinessEngine.formatINR(pnl.cogs)}")
+                                    LedgerRow("Spoilage & Wastage Loss", "-${BusinessEngine.formatINR(pnl.spoilage)}")
                                     LedgerRow(
-                                        String.format(Locale.US, "Gross Profit (Margin: %.1f%%)", pnl.grossMarginPct),
+                                        String.format(Locale.US, "Profit Before Expenses (Margin: %.1f%%)", pnl.grossMarginPct),
                                         BusinessEngine.formatINR(pnl.grossProfit),
                                         EmeraldBright,
                                         bold = true
                                     )
 
                                     Spacer(modifier = Modifier.height(8.dp))
-                                    Text("C. OPERATING EXPENSES & GST", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
-                                    LedgerRow("Staff & Team Salaries", "-${BusinessEngine.formatINR(pnl.allocatedWages)}")
-                                    LedgerRow("Shop / Factory Rent", "-${BusinessEngine.formatINR(pnl.rent)}")
-                                    LedgerRow("Commercial Electricity, Gas & Fuel", "-${BusinessEngine.formatINR(pnl.utilities)}")
-                                    LedgerRow("Local Marketing & Promotions", "-${BusinessEngine.formatINR(pnl.marketing)}")
-                                    LedgerRow("Maintenance & Repairs", "-${BusinessEngine.formatINR(pnl.maintenance)}")
-                                    LedgerRow("Bank Loan Interest (Weekly Share)", "-${BusinessEngine.formatINR(pnl.allocatedInterest)}")
+                                    Text("3. SHOP EXPENSES & GST", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                                    LedgerRow("Staff Salaries", "-${BusinessEngine.formatINR(pnl.allocatedWages)}")
+                                    LedgerRow("Shop / Building Rent", "-${BusinessEngine.formatINR(pnl.rent)}")
+                                    LedgerRow("Power, Gas & Fuel Bills", "-${BusinessEngine.formatINR(pnl.utilities)}")
+                                    LedgerRow("Ads & Marketing", "-${BusinessEngine.formatINR(pnl.marketing)}")
+                                    LedgerRow("Repairs & Maintenance", "-${BusinessEngine.formatINR(pnl.maintenance)}")
+                                    LedgerRow("Weekly Loan Interest", "-${BusinessEngine.formatINR(pnl.allocatedInterest)}")
                                     LedgerRow(
-                                        "Net GST Outflow (Out ${BusinessEngine.formatINR(pnl.outputGst)} − ITC ${BusinessEngine.formatINR(pnl.inputTaxCredit)})",
+                                        "Net GST Paid (Tax ${BusinessEngine.formatINR(pnl.outputGst)} − Credit ${BusinessEngine.formatINR(pnl.inputTaxCredit)})",
                                         "-${BusinessEngine.formatINR(pnl.netGstPayable)}"
                                     )
                                     LedgerRow(
-                                        "NET WEEKLY BUSINESS PROFIT",
+                                        "NET WEEKLY PROFIT",
                                         BusinessEngine.formatINR(pnl.netProfit),
                                         valueColor = if (pnl.netProfit >= 0) EmeraldBright else RedLoss,
                                         bold = true,
@@ -554,17 +592,17 @@ fun MainGameScreen(vm: GameViewModel) {
                             item {
                                 val bridge = activeBiz.lastCashBridge
                                 SectionCard(
-                                    title = "Cash Flow Bridge (Profit vs. Actual Bank Cash)",
-                                    badge = "Cash Reality",
+                                    title = "Real Bank Cash vs. Profit",
+                                    badge = "Cash Check",
                                     badgeColor = SkyInfo,
-                                    subtitle = "Shows why bank balance differs from accounting profit due to Udhaar credit."
+                                    subtitle = "Shows how pending customer Udhaar affects actual cash in your bank."
                                 ) {
                                     if (bridge != null) {
-                                        LedgerRow("1. Accounting Net Profit", BusinessEngine.formatINR(bridge.netProfit))
-                                        LedgerRow("2. Less: New Credit (Udhaar) Given", BusinessEngine.formatINR(bridge.lessNewUdhaar), GoldAccent)
+                                        LedgerRow("1. Weekly Net Profit", BusinessEngine.formatINR(bridge.netProfit))
+                                        LedgerRow("2. Minus: New Udhaar Given", BusinessEngine.formatINR(bridge.lessNewUdhaar), GoldAccent)
                                         LedgerRow("3. Plus: Old Udhaar Collected", "+${BusinessEngine.formatINR(bridge.udhaarCollected)}", EmeraldBright)
                                         LedgerRow(
-                                            "NET BANK CASH FROM BUSINESS",
+                                            "REAL BANK CASH GAINED",
                                             BusinessEngine.formatINR(bridge.netCashImpact),
                                             valueColor = if (bridge.netCashImpact >= 0) EmeraldBright else RedLoss,
                                             bold = true,
@@ -580,13 +618,13 @@ fun MainGameScreen(vm: GameViewModel) {
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
-                                        Text("Follow Up Pending Udhaar (${BusinessEngine.formatINR(s.udhaarReceivable)})")
+                                        Text("Collect Pending Udhaar (${BusinessEngine.formatINR(s.udhaarReceivable)})")
                                     }
                                 }
                             }
 
                             item {
-                                SectionCard(title = "Executive Activity Ledger", badge = "${s.logs.size} Entries") {
+                                SectionCard(title = "Daily Activity Log", badge = "${s.logs.size} Updates") {
                                     s.logs.take(15).forEach { log ->
                                         val color = when (log.type) {
                                             LogType.GOOD -> EmeraldBright
@@ -614,7 +652,7 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         1 -> {
-                            // TAB 2: BLUEPRINT, B2B TENDERS & DAILY OPERATIONS
+                            // TAB 2: HOW THIS BUSINESS WORKS, BRANCHES, CONTRACTS & CONTROLS
                             if (s.ownedBusinesses.size > 1) {
                                 item {
                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -626,7 +664,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                     vm.selectActiveBusiness(biz.id)
                                                 },
-                                                label = { Text("${t.name} (Lvl ${biz.level})") }
+                                                label = { Text("${t.name} (Lvl ${biz.level} • ${biz.branches} Br)") }
                                             )
                                         }
                                     }
@@ -636,7 +674,7 @@ fun MainGameScreen(vm: GameViewModel) {
                             item {
                                 SectionCard(
                                     title = "How This Business Works: ${activeTpl.name}",
-                                    badge = "Level ${activeBiz.level}",
+                                    badge = "Lvl ${activeBiz.level} • ${activeBiz.branches} Br",
                                     badgeColor = GoldAccent,
                                     subtitle = activeTpl.tagline,
                                     accentBorder = true
@@ -660,13 +698,13 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
-                            // B2B Tenders & Supply Contracts Section
+                            // Client Supply Contracts
                             item {
                                 SectionCard(
-                                    title = "B2B Tenders & Supply Contracts",
-                                    badge = "${s.activeContracts.size} Active",
+                                    title = "Client Supply Contracts",
+                                    badge = "${s.activeContracts.size} Running",
                                     badgeColor = SkyInfo,
-                                    subtitle = "Lock in guaranteed daily payouts + completion bonuses for your ventures."
+                                    subtitle = "Sign steady supply orders for guaranteed daily income and completion bonuses."
                                 ) {
                                     if (s.activeContracts.isNotEmpty()) {
                                         s.activeContracts.forEach { activeCnt ->
@@ -727,18 +765,18 @@ fun MainGameScreen(vm: GameViewModel) {
                                                 }
                                                 Text("Client: ${cnt.clientName}", fontSize = 11.5.sp, color = GoldAccent)
                                                 Text(
-                                                    "Payout: +${BusinessEngine.formatINR(cnt.dailyPayout)}/day • Completion Bonus: +${BusinessEngine.formatINR(cnt.completionBonus)}",
+                                                    "Income: +${BusinessEngine.formatINR(cnt.dailyPayout)}/day • Completion Bonus: +${BusinessEngine.formatINR(cnt.completionBonus)}",
                                                     fontSize = 11.5.sp,
                                                     color = EmeraldBright
                                                 )
                                                 Text(
-                                                    String.format(Locale.US, "Req: ★ %.2f Rating • %d%% Compliance • Deposit: %s", cnt.minRating, cnt.minCompliance, BusinessEngine.formatINR(cnt.upfrontDeposit)),
+                                                    String.format(Locale.US, "Needs: ★ %.2f Rating • %d%% License Score • Deposit: %s", cnt.minRating, cnt.minCompliance, BusinessEngine.formatINR(cnt.upfrontDeposit)),
                                                     fontSize = 11.sp,
                                                     color = TextMuted
                                                 )
                                                 Spacer(modifier = Modifier.height(6.dp))
                                                 if (isSigned) {
-                                                    Text("CONTRACT RUNNING", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                                    Text("CONTRACT ACTIVE", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
                                                 } else {
                                                     Button(
                                                         onClick = {
@@ -751,7 +789,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                                     ) {
                                                         Text(
                                                             if (eligible) "Sign Contract (${BusinessEngine.formatINR(cnt.upfrontDeposit)} Deposit)"
-                                                            else "Improve Rating / Compliance to Unlock",
+                                                            else "Raise Rating / Licenses to Unlock",
                                                             fontSize = 12.sp,
                                                             fontWeight = FontWeight.Bold
                                                         )
@@ -765,7 +803,7 @@ fun MainGameScreen(vm: GameViewModel) {
 
                             item {
                                 SectionCard(
-                                    title = "Live Unit Economics & Capacity",
+                                    title = "Shop Numbers & Capacity",
                                     badge = "GST ${(activeTpl.gstRate * 100).roundToInt()}%",
                                     badgeColor = SkyInfo
                                 ) {
@@ -780,9 +818,9 @@ fun MainGameScreen(vm: GameViewModel) {
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        StatTile("Unit COGS", "${BusinessEngine.formatINR(pnl.unitCost.toLong())}/order", modifier = Modifier.weight(1f))
+                                        StatTile("Material Cost", "${BusinessEngine.formatINR(pnl.unitCost.toLong())}/order", modifier = Modifier.weight(1f))
                                         StatTile(
-                                            "Gross Margin",
+                                            "Profit Margin",
                                             String.format(Locale.US, "%.1f%%", pnl.grossMarginPct),
                                             EmeraldBright,
                                             modifier = Modifier.weight(1f)
@@ -802,7 +840,7 @@ fun MainGameScreen(vm: GameViewModel) {
                             }
 
                             item {
-                                SectionCard(title = "Daily Management Sliders & Upgrades", badge = "Live Impact") {
+                                SectionCard(title = "Daily Controls, Branches & Flash Offers", badge = "Live Effect") {
                                     Text("Selling Price: ${BusinessEngine.formatINR(pnl.sellingPrice.toLong())} (${(activeBiz.priceMultiplier * 100).roundToInt()}%)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     Slider(
                                         value = activeBiz.priceMultiplier,
@@ -810,21 +848,21 @@ fun MainGameScreen(vm: GameViewModel) {
                                         valueRange = 0.60f..1.80f
                                     )
 
-                                    Text("Raw Material & Service Quality: ${(activeBiz.qualityMultiplier * 100).roundToInt()}%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Food / Product Quality: ${(activeBiz.qualityMultiplier * 100).roundToInt()}%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     Slider(
                                         value = activeBiz.qualityMultiplier,
                                         onValueChange = { vm.updateBusinessControls(qualityMult = it) },
                                         valueRange = 0.75f..1.40f
                                     )
 
-                                    Text("Weekly Marketing Spend: ${BusinessEngine.formatINR(activeBiz.weeklyMarketing)}/wk", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Weekly Ads & Promotion: ${BusinessEngine.formatINR(activeBiz.weeklyMarketing)}/wk", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     Slider(
                                         value = activeBiz.weeklyMarketing.toFloat(),
                                         onValueChange = { vm.updateBusinessControls(marketing = (it / 500f).roundToLong() * 500L) },
                                         valueRange = 0f..50_000f
                                     )
 
-                                    Text("Customer Credit (Udhaar) Policy: ${activeBiz.udhaarPercent}% of sales", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Customer Udhaar (Credit) Limit: ${activeBiz.udhaarPercent}% of sales", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     Slider(
                                         value = activeBiz.udhaarPercent.toFloat(),
                                         onValueChange = { vm.updateBusinessControls(udhaarPct = it.roundToInt()) },
@@ -832,7 +870,9 @@ fun MainGameScreen(vm: GameViewModel) {
                                     )
 
                                     val upgradeCost = (activeTpl.setupCost * 0.65 * activeBiz.level).roundToLong()
+                                    val branchCost = (activeTpl.setupCost * 0.85 * activeBiz.branches).roundToLong()
                                     val bulkCost = activeTpl.baseUnitCost.toLong() * activeTpl.baseDailyCustomers.toLong() * 14L
+                                    val flashCost = max(1_500L, (activeTpl.setupCost * 0.08).roundToLong())
 
                                     Button(
                                         onClick = {
@@ -842,7 +882,35 @@ fun MainGameScreen(vm: GameViewModel) {
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
-                                        Text("Upgrade Capacity to Lvl ${activeBiz.level + 1} (${BusinessEngine.formatINR(upgradeCost)})")
+                                        Text("Upgrade Shop to Level ${activeBiz.level + 1} (${BusinessEngine.formatINR(upgradeCost)})")
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Button(
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            vm.openNewBranch()
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                                    ) {
+                                        Text("Open Branch #${activeBiz.branches + 1} (${BusinessEngine.formatINR(branchCost)})", fontWeight = FontWeight.ExtraBold)
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            vm.startFlashSale()
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text(
+                                            if (activeBiz.flashSaleDaysRemaining > 0)
+                                                "Flash Offer Running (+25% Customers • ${activeBiz.flashSaleDaysRemaining}d left)"
+                                            else
+                                                "Run 3-Day Flash Offer (${BusinessEngine.formatINR(flashCost)} • +25% Crowd)"
+                                        )
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
                                     OutlinedButton(
@@ -855,9 +923,9 @@ fun MainGameScreen(vm: GameViewModel) {
                                     ) {
                                         Text(
                                             if (activeBiz.bulkStockDiscountWeeks > 0)
-                                                "Bulk COGS Discount Active (${activeBiz.bulkStockDiscountWeeks} wks left)"
+                                                "Bulk Stock Discount Active (${activeBiz.bulkStockDiscountWeeks} wks left)"
                                             else
-                                                "Buy Bulk Stock (${BusinessEngine.formatINR(bulkCost)} • Save 10% COGS)"
+                                                "Buy Bulk Stock (${BusinessEngine.formatINR(bulkCost)} • 10% Cheaper Materials)"
                                         )
                                     }
                                 }
@@ -865,18 +933,18 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         2 -> {
-                            // TAB 3: EXPAND INTO NEW VENTURES
+                            // TAB 3: START NEW BUSINESSES
                             itemsIndexed(GameCatalog.businesses) { _, tpl ->
                                 val owned = s.ownedBusinesses.firstOrNull { it.id == tpl.id }
                                 SectionCard(
                                     title = tpl.name,
-                                    badge = if (owned != null) "Owned (Lvl ${owned.level})" else BusinessEngine.formatINR(tpl.setupCost),
+                                    badge = if (owned != null) "Owned (Lvl ${owned.level} • ${owned.branches} Br)" else BusinessEngine.formatINR(tpl.setupCost),
                                     badgeColor = if (owned != null) EmeraldBright else GoldAccent,
                                     subtitle = tpl.tagline,
                                     accentBorder = owned != null
                                 ) {
                                     Text(
-                                        "Sector: ${tpl.sector} • Ticket: ${BusinessEngine.formatINR(tpl.basePrice.toLong())} • Unit Cost: ${BusinessEngine.formatINR(tpl.baseUnitCost.toLong())} • GST: ${(tpl.gstRate * 100).roundToInt()}%",
+                                        "Type: ${tpl.sector} • Avg Bill: ${BusinessEngine.formatINR(tpl.basePrice.toLong())} • Material Cost: ${BusinessEngine.formatINR(tpl.baseUnitCost.toLong())} • GST: ${(tpl.gstRate * 100).roundToInt()}%",
                                         fontSize = 12.sp,
                                         color = TextMuted
                                     )
@@ -891,7 +959,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                             modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(10.dp)
                                         ) {
-                                            Text("Manage Operations")
+                                            Text("Open Business Controls")
                                         }
                                     } else {
                                         Button(
@@ -902,7 +970,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                             modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(10.dp)
                                         ) {
-                                            Text("Launch Venture (${BusinessEngine.formatINR(tpl.setupCost)})")
+                                            Text("Start This Business (${BusinessEngine.formatINR(tpl.setupCost)})")
                                         }
                                     }
                                 }
@@ -914,7 +982,7 @@ fun MainGameScreen(vm: GameViewModel) {
                             item {
                                 val staffSum = BusinessEngine.getStaffSummary(s)
                                 SectionCard(
-                                    title = "Team & Staff Hiring",
+                                    title = "Hire Team & Staff",
                                     badge = "${staffSum.count} Staff • ${BusinessEngine.formatINR(staffSum.totalWages)}/wk"
                                 ) {
                                     GameCatalog.staffRoles.forEach { role ->
@@ -933,7 +1001,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                             ) {
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text("${role.title} ($qty hired)", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-                                                    Text("${role.description} Wage: ${BusinessEngine.formatINR(role.weeklyWage)}/wk", fontSize = 11.5.sp, color = TextMuted)
+                                                    Text("${role.description} Salary: ${BusinessEngine.formatINR(role.weeklyWage)}/wk", fontSize = 11.5.sp, color = TextMuted)
                                                 }
                                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                     Button(
@@ -963,8 +1031,8 @@ fun MainGameScreen(vm: GameViewModel) {
                             item {
                                 val compScore = BusinessEngine.getComplianceScore(s)
                                 SectionCard(
-                                    title = "Indian Govt Licenses & Compliance",
-                                    badge = "Compliance $compScore%",
+                                    title = "Government Licenses & Permits",
+                                    badge = "License Score $compScore%",
                                     badgeColor = GoldAccent
                                 ) {
                                     AnimatedMetricBar(progress = compScore / 100f, barColor = GoldAccent)
@@ -988,7 +1056,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                                     Text(lic.description, fontSize = 11.5.sp, color = TextMuted)
                                                 }
                                                 if (active) {
-                                                    Text("ACTIVE", color = EmeraldBright, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                                                    Text("APPROVED", color = EmeraldBright, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                                                 } else {
                                                     Button(onClick = {
                                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -1005,25 +1073,25 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         4 -> {
-                            // TAB 5: DALAL STREET IPO, TREASURY STOCKS, BANK LOANS & RIVALS
+                            // TAB 5: STOCK MARKET IPO, TREASURY STOCKS, BANK LOANS & RIVALS
                             item {
                                 val ipo = s.ipoState
                                 SectionCard(
-                                    title = "Dalal Street IPO & Share Desk",
-                                    badge = if (ipo.isListed) ipo.tickerSymbol else "Private Ltd",
+                                    title = "Stock Market IPO & Shares",
+                                    badge = if (ipo.isListed) ipo.tickerSymbol else "Private Company",
                                     badgeColor = if (ipo.isListed) EmeraldBright else GoldAccent,
-                                    subtitle = if (ipo.isListed) "Listed on ${ipo.exchangeTier}" else "Ring the opening bell on NSE/BSE to unlock zero-interest public equity capital.",
+                                    subtitle = if (ipo.isListed) "Listed on ${ipo.exchangeTier}" else "Take your company public on NSE/BSE to raise big growth money with zero interest.",
                                     accentBorder = true
                                 ) {
                                     if (ipo.isListed) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             StatTile("Share Price", BusinessEngine.formatPrice(ipo.sharePrice), EmeraldBright, Modifier.weight(1f))
-                                            StatTile("Market Cap", BusinessEngine.formatINR(BusinessEngine.getMarketCap(s)), GoldAccent, Modifier.weight(1f))
+                                            StatTile("Company Value", BusinessEngine.formatINR(BusinessEngine.getMarketCap(s)), GoldAccent, Modifier.weight(1f))
                                         }
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            StatTile("Promoter Stake", String.format(Locale.US, "%.1f%%", ipo.promoterOwnershipPct), SkyInfo, Modifier.weight(1f))
-                                            StatTile("Issued Shares", "${ipo.totalShares / 1000}K", TextPrimary, Modifier.weight(1f))
+                                            StatTile("Your Ownership", String.format(Locale.US, "%.1f%%", ipo.promoterOwnershipPct), SkyInfo, Modifier.weight(1f))
+                                            StatTile("Total Shares", "${ipo.totalShares / 1000}K", TextPrimary, Modifier.weight(1f))
                                         }
                                         Spacer(modifier = Modifier.height(10.dp))
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1035,7 +1103,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                                 modifier = Modifier.weight(1f),
                                                 shape = RoundedCornerShape(9.dp)
                                             ) {
-                                                Text("QIP Share Issue", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                                Text("Issue New Shares", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                                             }
                                             OutlinedButton(
                                                 onClick = {
@@ -1045,12 +1113,12 @@ fun MainGameScreen(vm: GameViewModel) {
                                                 modifier = Modifier.weight(1f),
                                                 shape = RoundedCornerShape(9.dp)
                                             ) {
-                                                Text("Buyback (+5% Px)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                                Text("Buy Back (+5% Price)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                                             }
                                         }
                                     } else {
                                         Text(
-                                            "• NSE Emerge SME IPO: Requires ₹15.00 Lakh Net Worth & 55% Compliance\n• NSE/BSE Mainboard IPO: Requires ₹50.00 Lakh Net Worth & 75% Compliance",
+                                            "• SME Stock Exchange IPO: Needs ₹15.00 Lakh Net Worth & 55% License Score\n• Main NSE/BSE IPO: Needs ₹50.00 Lakh Net Worth & 75% License Score",
                                             fontSize = 11.5.sp,
                                             color = TextMuted
                                         )
@@ -1063,7 +1131,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                             modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(9.dp)
                                         ) {
-                                            Text("Launch NSE Emerge SME IPO (₹15L+ NW)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            Text("Launch SME IPO (₹15L+ Net Worth)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                         }
                                         Spacer(modifier = Modifier.height(6.dp))
                                         Button(
@@ -1075,7 +1143,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                             shape = RoundedCornerShape(9.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
                                         ) {
-                                            Text("Launch NSE/BSE Mainboard IPO (₹50L+ NW)", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                                            Text("Launch Main NSE/BSE IPO (₹50L+ Net Worth)", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                                         }
                                     }
                                 }
@@ -1084,10 +1152,10 @@ fun MainGameScreen(vm: GameViewModel) {
                             item {
                                 val portVal = BusinessEngine.getTreasuryPortfolioValue(s)
                                 SectionCard(
-                                    title = "Corporate Treasury Stock Exchange",
-                                    badge = "Portfolio: ${BusinessEngine.formatINR(portVal)}",
+                                    title = "Company Stock Investments",
+                                    badge = "Value: ${BusinessEngine.formatINR(portVal)}",
                                     badgeColor = SkyInfo,
-                                    subtitle = "Park idle corporate cash in Indian blue-chips & ETFs for capital gains + weekly dividends."
+                                    subtitle = "Invest extra company cash in top Indian stocks & ETFs for weekly dividends and growth."
                                 ) {
                                     GameCatalog.treasuryStocks.forEach { stock ->
                                         val curPrice = BusinessEngine.getStockPrice(s, stock.symbol)
@@ -1114,7 +1182,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                                         Text(
                                                             String.format(
                                                                 Locale.US,
-                                                                "%s • Live: %s (%s%.1f%%)",
+                                                                "%s • Price: %s (%s%.1f%%)",
                                                                 stock.sector,
                                                                 BusinessEngine.formatPrice(curPrice),
                                                                 if (isUp) "+" else "",
@@ -1128,7 +1196,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                                 if (holding != null && holding.shares > 0) {
                                                     val curVal = (holding.shares * curPrice).roundToLong()
                                                     Text(
-                                                        "Held: ${holding.shares} sh @ ${BusinessEngine.formatPrice(holding.avgBuyPrice)} • Value: ${BusinessEngine.formatINR(curVal)}",
+                                                        "Owned: ${holding.shares} shares @ ${BusinessEngine.formatPrice(holding.avgBuyPrice)} • Worth: ${BusinessEngine.formatINR(curVal)}",
                                                         fontSize = 11.sp,
                                                         fontWeight = FontWeight.SemiBold,
                                                         color = GoldChampagne
@@ -1168,12 +1236,12 @@ fun MainGameScreen(vm: GameViewModel) {
                             item {
                                 val weeklyInterest = (s.totalDebt * (s.loanInterestRate / 52.0)).roundToLong()
                                 SectionCard(
-                                    title = "Indian Bank Loans & Working Capital",
-                                    badge = "Debt: ${BusinessEngine.formatINR(s.totalDebt)}",
+                                    title = "Bank Loans & Credit",
+                                    badge = "Loan: ${BusinessEngine.formatINR(s.totalDebt)}",
                                     badgeColor = RedLoss
                                 ) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        StatTile("Principal Owed", BusinessEngine.formatINR(s.totalDebt), RedLoss, Modifier.weight(1f))
+                                        StatTile("Loan Balance", BusinessEngine.formatINR(s.totalDebt), RedLoss, Modifier.weight(1f))
                                         StatTile("Weekly Interest", "${BusinessEngine.formatINR(weeklyInterest)}/wk", modifier = Modifier.weight(1f))
                                     }
                                     Spacer(modifier = Modifier.height(10.dp))
@@ -1182,29 +1250,29 @@ fun MainGameScreen(vm: GameViewModel) {
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Button(onClick = { vm.takeLoan(250_000L) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
-                                        Text("Take ₹2.50 Lakh MSME Loan")
+                                        Text("Take ₹2.50 Lakh Business Loan")
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Button(onClick = { vm.takeLoan(1_000_000L) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
-                                        Text("Take ₹10 Lakh Expansion Loan")
+                                        Text("Take ₹10 Lakh Growth Loan")
                                     }
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         OutlinedButton(onClick = { vm.repayLoan(25_000L) }, modifier = Modifier.weight(1f)) {
-                                            Text("Repay ₹25K", fontSize = 12.sp)
+                                            Text("Pay ₹25K", fontSize = 12.sp)
                                         }
                                         OutlinedButton(onClick = { vm.repayLoan(100_000L) }, modifier = Modifier.weight(1f)) {
-                                            Text("Repay ₹1L", fontSize = 12.sp)
+                                            Text("Pay ₹1L", fontSize = 12.sp)
                                         }
                                         OutlinedButton(onClick = { vm.repayLoan(Long.MAX_VALUE) }, modifier = Modifier.weight(1f)) {
-                                            Text("Close All", fontSize = 12.sp)
+                                            Text("Pay Full", fontSize = 12.sp)
                                         }
                                     }
                                 }
                             }
 
                             item {
-                                SectionCard(title = "Competitors & Market Leaderboard", badge = "M&A Buyouts", badgeColor = SkyInfo) {
+                                SectionCard(title = "Competitors & Company Buyouts", badge = "Rivals", badgeColor = SkyInfo) {
                                     val playerNw = BusinessEngine.getNetWorth(s)
                                     Surface(
                                         modifier = Modifier
@@ -1236,10 +1304,10 @@ fun MainGameScreen(vm: GameViewModel) {
                                             ) {
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(r.name, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                                    Text("${r.style} • Worth: ${BusinessEngine.formatINR(r.netWorth)}", fontSize = 11.5.sp, color = TextMuted)
+                                                    Text("${r.style} • Value: ${BusinessEngine.formatINR(r.netWorth)}", fontSize = 11.5.sp, color = TextMuted)
                                                 }
                                                 if (r.acquired) {
-                                                    Text("ACQUIRED", color = GoldAccent, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                                                    Text("BOUGHT", color = GoldAccent, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
                                                 } else {
                                                     OutlinedButton(onClick = {
                                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -1256,11 +1324,11 @@ fun MainGameScreen(vm: GameViewModel) {
                         }
 
                         5 -> {
-                            // TAB 6: FOUNDER WELLBEING, ACHIEVEMENTS & SAVE BACKUP
+                            // TAB 6: FOUNDER LIFE, MILESTONES & BACKUP
                             item {
                                 val f = s.founder
                                 SectionCard(
-                                    title = "Founder Health, Stress & Personal Wealth",
+                                    title = "Founder Health, Stress & Personal Assets",
                                     badge = "Age ${f.age}",
                                     accentBorder = true
                                 ) {
@@ -1279,34 +1347,33 @@ fun MainGameScreen(vm: GameViewModel) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         StatTile("Reputation", "${f.reputation} / 100", SkyInfo, Modifier.weight(1f))
-                                        StatTile("Personal Wealth", BusinessEngine.formatINR(f.personalAssetsValue), GoldAccent, Modifier.weight(1f))
+                                        StatTile("Personal Assets", BusinessEngine.formatINR(f.personalAssetsValue), GoldAccent, Modifier.weight(1f))
                                     }
                                     Spacer(modifier = Modifier.height(10.dp))
                                     OutlinedButton(onClick = { vm.founderAction("rest") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
-                                        Text("Weekend Coastal Break (₹3,000 • -25 Stress)")
+                                        Text("Take Weekend Coastal Break (₹3,000 • -25 Stress)")
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
                                     OutlinedButton(onClick = { vm.founderAction("gold") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
-                                        Text("Invest in Sovereign Gold / Index Fund (₹25,000)")
+                                        Text("Buy Personal Gold / Index Savings (₹25,000)")
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Button(onClick = { vm.founderAction("plot") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
-                                        Text("Buy Commercial Plot in ${s.cityName} (₹5,00,000)")
+                                        Text("Buy Commercial Land in ${s.cityName} (₹5,00,000)")
                                     }
                                     if (f.assetsOwned.isNotEmpty()) {
                                         Spacer(modifier = Modifier.height(8.dp))
-                                        Text("Assets: ${f.assetsOwned.joinToString()}", fontSize = 12.sp, color = TextMuted)
+                                        Text("Owned Assets: ${f.assetsOwned.joinToString()}", fontSize = 12.sp, color = TextMuted)
                                     }
                                 }
                             }
 
-                            // Vyapar Ratna Milestones & Trophies Showcase
                             item {
                                 val unlockedCount = s.unlockedAchievements.size
                                 val totalCount = GameCatalog.achievements.size
                                 SectionCard(
-                                    title = "Vyapar Ratna Milestones & Trophies",
-                                    badge = "$unlockedCount / $totalCount Unlocked",
+                                    title = "Business Milestones & Trophies",
+                                    badge = "$unlockedCount / $totalCount Done",
                                     badgeColor = GoldAccent
                                 ) {
                                     AnimatedMetricBar(
@@ -1338,7 +1405,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                                     Text(ach.subtitle, fontSize = 11.5.sp, color = TextMuted)
                                                 }
                                                 Text(
-                                                    text = if (isDone) "UNLOCKED" else "+${BusinessEngine.formatINR(ach.cashReward)}",
+                                                    text = if (isDone) "DONE" else "+${BusinessEngine.formatINR(ach.cashReward)}",
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     color = if (isDone) EmeraldBright else GoldAccent
@@ -1352,9 +1419,9 @@ fun MainGameScreen(vm: GameViewModel) {
                             item {
                                 val context = LocalContext.current
                                 var saveCodeInput by remember { mutableStateOf("") }
-                                SectionCard(title = "Offline Auto-Save & Backup Code", badge = "Auto-Saved") {
+                                SectionCard(title = "Auto-Save & Backup Code", badge = "Saved") {
                                     Text(
-                                        "Your game automatically saves locally on your phone and calculates offline progress at 2 real hours = 1 game day.",
+                                        "Your progress saves automatically on your phone and keeps running at 2 real hours = 1 game day.",
                                         fontSize = 12.sp,
                                         color = TextMuted
                                     )
@@ -1362,7 +1429,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                     OutlinedTextField(
                                         value = saveCodeInput,
                                         onValueChange = { saveCodeInput = it },
-                                        label = { Text("Save Code Backup") },
+                                        label = { Text("Backup Code") },
                                         modifier = Modifier.fillMaxWidth(),
                                         maxLines = 3
                                     )
@@ -1383,7 +1450,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                             onClick = { vm.importSaveCode(saveCodeInput) },
                                             modifier = Modifier.weight(1f)
                                         ) {
-                                            Text("Import Code", fontSize = 12.sp)
+                                            Text("Load Code", fontSize = 12.sp)
                                         }
                                     }
                                     Spacer(modifier = Modifier.height(10.dp))
@@ -1391,7 +1458,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                         onClick = { vm.resetToSetup() },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("Reset & Start Brand New Game", color = RedLoss)
+                                        Text("Start Brand New Game", color = RedLoss)
                                     }
                                 }
                             }
