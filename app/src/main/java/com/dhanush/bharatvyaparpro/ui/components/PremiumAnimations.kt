@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,7 +39,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -104,6 +107,254 @@ fun LiveAmbientBackdrop(modifier: Modifier = Modifier) {
             radius = w * 0.55f,
             center = goldCenter
         )
+    }
+}
+
+@Composable
+fun LiveCitySkylineBanner(
+    cityName: String,
+    activeBizName: String,
+    branchCount: Int,
+    dailyCustomers: Int,
+    dayProgress: Float,
+    isNight: Boolean,
+    isFlashSaleActive: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val infinite = rememberInfiniteTransition(label = "city_skyline")
+    val trafficPhase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 5500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "traffic_flow"
+    )
+    val windowTwinkle by infinite.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1300, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "window_glow"
+    )
+
+    val skyColors = if (isNight) {
+        listOf(Color(0xFF0A1324), Color(0xFF132238))
+    } else {
+        listOf(Color(0xFF102436), Color(0xFF1B3547))
+    }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        color = BgCard,
+        border = BorderStroke(1.dp, if (isFlashSaleActive) GoldAccent.copy(alpha = 0.7f) else BorderSlate)
+    ) {
+        Box(modifier = Modifier.height(54.dp)) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+
+                // Sky background
+                drawRect(brush = Brush.verticalGradient(skyColors))
+
+                // Sun or Moon arc across sky
+                val celestialX = w * (0.12f + 0.76f * dayProgress.coerceIn(0f, 1f))
+                val arcHeight = sin(dayProgress.coerceIn(0f, 1f) * PI.toFloat())
+                val celestialY = h * (0.58f - 0.36f * arcHeight)
+                val orbColor = if (isNight) Color(0xFFE2E8F0) else GoldAccent
+                drawCircle(
+                    color = orbColor.copy(alpha = 0.25f),
+                    radius = 12.dp.toPx(),
+                    center = Offset(celestialX, celestialY)
+                )
+                drawCircle(
+                    color = orbColor,
+                    radius = 5.5.dp.toPx(),
+                    center = Offset(celestialX, celestialY)
+                )
+
+                // Drifting clouds
+                val cloudX1 = ((w * 0.25f + w * trafficPhase * 0.6f) % (w + 40f)) - 20f
+                drawRoundRect(
+                    color = Color.White.copy(alpha = if (isNight) 0.06f else 0.14f),
+                    topLeft = Offset(cloudX1, h * 0.18f),
+                    size = Size(28.dp.toPx(), 7.dp.toPx()),
+                    cornerRadius = CornerRadius(10f, 10f)
+                )
+
+                // Silhouette buildings representing company branches & city skyline
+                val buildingSpecs = listOf(
+                    Triple(0.05f, 0.42f, 0.11f),
+                    Triple(0.18f, 0.56f, 0.13f),
+                    Triple(0.34f, 0.48f, 0.12f),
+                    Triple(0.50f, 0.62f, 0.14f),
+                    Triple(0.67f, 0.46f, 0.12f),
+                    Triple(0.82f, 0.54f, 0.13f)
+                )
+                buildingSpecs.forEachIndexed { idx, (xFrac, heightFrac, widthFrac) ->
+                    val bx = w * xFrac
+                    val bw = w * widthFrac
+                    val bh = h * heightFrac
+                    val by = h - bh - 5.dp.toPx()
+                    val isLitBranch = idx < branchCount.coerceIn(1, 6)
+
+                    drawRoundRect(
+                        color = if (isLitBranch) Color(0xFF1A2F42) else Color(0xFF0E1A26),
+                        topLeft = Offset(bx, by),
+                        size = Size(bw, bh),
+                        cornerRadius = CornerRadius(4f, 4f)
+                    )
+
+                    // Glowing shop windows
+                    val winColor = if (isLitBranch) {
+                        GoldAccent.copy(alpha = windowTwinkle)
+                    } else {
+                        SkyInfo.copy(alpha = if (isNight) 0.45f else 0.20f)
+                    }
+                    drawRect(
+                        color = winColor,
+                        topLeft = Offset(bx + bw * 0.22f, by + 5.dp.toPx()),
+                        size = Size(bw * 0.22f, 4.dp.toPx())
+                    )
+                    drawRect(
+                        color = winColor,
+                        topLeft = Offset(bx + bw * 0.56f, by + 5.dp.toPx()),
+                        size = Size(bw * 0.22f, 4.dp.toPx())
+                    )
+                }
+
+                // Road strip + live moving customer / delivery lights
+                drawRect(
+                    color = Color(0xFF090E14),
+                    topLeft = Offset(0f, h - 5.dp.toPx()),
+                    size = Size(w, 5.dp.toPx())
+                )
+                val dotCount = (dailyCustomers / 22).coerceIn(2, 6)
+                for (d in 0 until dotCount) {
+                    val offsetFrac = (trafficPhase + d.toFloat() / dotCount.toFloat()) % 1f
+                    val dx = if (d % 2 == 0) w * offsetFrac else w * (1f - offsetFrac)
+                    val dotColor = if (d % 2 == 0) EmeraldBright else GoldChampagne
+                    drawCircle(
+                        color = dotColor,
+                        radius = 2.2.dp.toPx(),
+                        center = Offset(dx, h - 2.5.dp.toPx())
+                    )
+                }
+            }
+
+            // Overlay caption
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    text = "$cityName • $activeBizName ($branchCount ${if (branchCount == 1) "Branch" else "Branches"})",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (isFlashSaleActive) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = GoldAccent
+                    ) {
+                        Text(
+                            text = "FLASH OFFER +25%",
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = BgDark,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LiveGoalProgressCard(
+    goalStatus: BusinessEngine.GoalStatus,
+    onClaim: () -> Unit
+) {
+    val g = goalStatus.goal
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = if (goalStatus.isReadyToClaim) Color(0xFF10281E) else BgPanel,
+        border = BorderStroke(
+            width = 1.2.dp,
+            color = if (goalStatus.isReadyToClaim) EmeraldBright else BorderSlate
+        )
+    ) {
+        Column(modifier = Modifier.padding(11.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Flag,
+                        contentDescription = null,
+                        tint = if (goalStatus.isReadyToClaim) EmeraldBright else GoldAccent,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "NEXT GOAL: ${g.title}",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = goalStatus.progressLabel,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (goalStatus.isReadyToClaim) EmeraldBright else GoldAccent
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(text = g.hint, fontSize = 11.sp, color = TextMuted)
+            Spacer(modifier = Modifier.height(6.dp))
+            AnimatedMetricBar(
+                progress = goalStatus.progress,
+                barColor = if (goalStatus.isReadyToClaim) EmeraldBright else GoldAccent
+            )
+            if (goalStatus.isReadyToClaim) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onClaim,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(36.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldBright, contentColor = BgDark)
+                ) {
+                    Text(
+                        text = "Claim Goal Reward (+${BusinessEngine.formatINR(g.cashReward)})",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -284,7 +535,7 @@ fun LiveMarketTickerMarquee(
                     tint = GoldAccent,
                     modifier = Modifier.size(13.dp)
                 )
-                Text("DALAL STREET LIVE:", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                Text("LIVE STOCK MARKET:", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
             }
 
             if (ipoState.isListed) {
@@ -307,7 +558,7 @@ fun LiveMarketTickerMarquee(
                 )
             } else {
                 Text(
-                    text = "${ipoState.tickerSymbol.ifEmpty { "YOUR.NS" }} [UNLISTED • IPO ELIGIBLE AT ₹15L NW]",
+                    text = "${ipoState.tickerSymbol.ifEmpty { "YOUR.NS" }} (IPO Ready at ₹15L Net Worth)",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = SkyInfo
@@ -368,7 +619,7 @@ fun LiveCashflowPulseGraph(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(28.dp)
+            .height(24.dp)
     ) {
         val w = size.width
         val h = size.height
@@ -454,7 +705,6 @@ fun LivePerformanceChart(
         val plotW = w - pad * 2f
         val plotH = h - pad * 2f
 
-        // Subtle horizontal gridlines
         for (g in 0..2) {
             val gy = pad + (plotH * g / 2f)
             drawLine(
@@ -553,7 +803,7 @@ fun AchievementUnlockCard(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "VYAPAR RATNA MILESTONE UNLOCKED!",
+                        text = "NEW MILESTONE UNLOCKED!",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = GoldAccent
@@ -570,7 +820,7 @@ fun AchievementUnlockCard(
             Text(text = achievement.subtitle, fontSize = 12.sp, color = TextMuted)
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Grant Credited: +${BusinessEngine.formatINR(achievement.cashReward)} • Reputation +${achievement.reputationReward}",
+                text = "Bonus Added: +${BusinessEngine.formatINR(achievement.cashReward)} • Reputation +${achievement.reputationReward}",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = EmeraldBright
@@ -582,7 +832,7 @@ fun AchievementUnlockCard(
                 shape = RoundedCornerShape(9.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
             ) {
-                Text("Claim Trophy & Continue", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Awesome, Continue!", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
     }

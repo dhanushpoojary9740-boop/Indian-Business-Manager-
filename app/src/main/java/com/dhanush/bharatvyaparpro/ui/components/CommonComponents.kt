@@ -210,7 +210,7 @@ fun TimeJumpReportCard(
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile(
-                    label = "Gross Sales",
+                    label = "Total Sales",
                     value = BusinessEngine.formatINR(report.totalRevenue),
                     valueColor = TextPrimary,
                     modifier = Modifier.weight(1f)
@@ -225,13 +225,13 @@ fun TimeJumpReportCard(
             Spacer(modifier = Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile(
-                    label = "Udhaar Recovered",
+                    label = "Udhaar Collected",
                     value = "+${BusinessEngine.formatINR(report.udhaarCollected)}",
                     valueColor = GoldAccent,
                     modifier = Modifier.weight(1f)
                 )
                 StatTile(
-                    label = "Net Cash Delta",
+                    label = "Net Cash Change",
                     value = "${if (report.netCashDelta >= 0) "+" else ""}${BusinessEngine.formatINR(report.netCashDelta)}",
                     valueColor = if (report.netCashDelta >= 0) EmeraldBright else RedLoss,
                     modifier = Modifier.weight(1f)
@@ -247,7 +247,7 @@ fun TimeJumpReportCard(
                 shape = RoundedCornerShape(8.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = SkyInfo, contentColor = BgDark)
             ) {
-                Text("Acknowledge Statement", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Got It", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
     }
