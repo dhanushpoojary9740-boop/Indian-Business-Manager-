@@ -128,6 +128,37 @@ object GameCatalog {
     )
 
 
+
+    val govtSchemeGrants: List<GovtSchemeGrant> = listOf(
+        GovtSchemeGrant(
+            id = "gr_udyam_digital",
+            name = "MSME Digital & UPI Onboarding Subsidy",
+            bodyTag = "Udyam MSME",
+            minComplianceScore = 25,
+            grantAmount = 8_000L,
+            cooldownDays = 21,
+            description = "Reimburses smart UPI billing, soundbox, and digital accounting setup for MSMEs."
+        ),
+        GovtSchemeGrant(
+            id = "gr_karnataka_export",
+            name = "Karnataka Coastal & Agri Export Promotion",
+            bodyTag = "GSTIN + 45% Lic",
+            minComplianceScore = 45,
+            grantAmount = 22_000L,
+            cooldownDays = 30,
+            description = "Supports regional suppliers & spice/trade businesses scaling B2B and intercity orders."
+        ),
+        GovtSchemeGrant(
+            id = "gr_make_in_bharat",
+            name = "Make-in-Bharat Clean & Solar Expansion Grant",
+            bodyTag = "65% Lic Score",
+            minComplianceScore = 65,
+            grantAmount = 55_000L,
+            cooldownDays = 45,
+            description = "Grants capital support for green energy, cold storage, and multi-branch compliance."
+        )
+    )
+
     val supplierCreditOffers: List<SupplierCreditOffer> = listOf(
         SupplierCreditOffer(
             id = "sup_coastal_mandi",
