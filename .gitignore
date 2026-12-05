@@ -1,11 +1,13 @@
-# OS & Editor files
+*.iml
+.gradle
+/local.properties
+/.idea
 .DS_Store
-Thumbs.db
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Logs & temp files
-*.log
-npm-debug.log*
+/build
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+*.keystore
+*.jks
