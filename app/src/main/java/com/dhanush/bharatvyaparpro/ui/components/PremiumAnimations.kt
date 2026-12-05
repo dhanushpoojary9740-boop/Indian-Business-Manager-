@@ -61,6 +61,7 @@ import com.dhanush.bharatvyaparpro.ui.theme.*
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToLong
 import kotlin.math.sin
@@ -158,10 +159,8 @@ fun LiveCitySkylineBanner(
                 val w = size.width
                 val h = size.height
 
-                // Sky background
                 drawRect(brush = Brush.verticalGradient(skyColors))
 
-                // Sun or Moon arc across sky
                 val celestialX = w * (0.12f + 0.76f * dayProgress.coerceIn(0f, 1f))
                 val arcHeight = sin(dayProgress.coerceIn(0f, 1f) * PI.toFloat())
                 val celestialY = h * (0.58f - 0.36f * arcHeight)
@@ -177,7 +176,6 @@ fun LiveCitySkylineBanner(
                     center = Offset(celestialX, celestialY)
                 )
 
-                // Drifting clouds
                 val cloudX1 = ((w * 0.25f + w * trafficPhase * 0.6f) % (w + 40f)) - 20f
                 drawRoundRect(
                     color = Color.White.copy(alpha = if (isNight) 0.06f else 0.14f),
@@ -186,7 +184,6 @@ fun LiveCitySkylineBanner(
                     cornerRadius = CornerRadius(10f, 10f)
                 )
 
-                // Silhouette buildings representing company branches & city skyline
                 val buildingSpecs = listOf(
                     Triple(0.05f, 0.42f, 0.11f),
                     Triple(0.18f, 0.56f, 0.13f),
@@ -209,7 +206,6 @@ fun LiveCitySkylineBanner(
                         cornerRadius = CornerRadius(4f, 4f)
                     )
 
-                    // Glowing shop windows
                     val winColor = if (isLitBranch) {
                         GoldAccent.copy(alpha = windowTwinkle)
                     } else {
@@ -227,7 +223,6 @@ fun LiveCitySkylineBanner(
                     )
                 }
 
-                // Road strip + live moving customer / delivery lights
                 drawRect(
                     color = Color(0xFF090E14),
                     topLeft = Offset(0f, h - 5.dp.toPx()),
@@ -246,7 +241,6 @@ fun LiveCitySkylineBanner(
                 }
             }
 
-            // Overlay caption
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -278,6 +272,141 @@ fun LiveCitySkylineBanner(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun LiveCityNetworkRadar(
+    hqCityName: String,
+    unlockedCityIds: List<String>,
+    modifier: Modifier = Modifier
+) {
+    val infinite = rememberInfiniteTransition(label = "trade_radar")
+    val routePulse by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "cargo_packet"
+    )
+    val beaconRadius by infinite.animateFloat(
+        initialValue = 5f,
+        targetValue = 12f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "hub_beacon"
+    )
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(120.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF0A1219))
+    ) {
+        val w = size.width
+        val h = size.height
+
+        // Subtle radar rings & grid
+        val hqOffset = Offset(w * 0.24f, h * 0.64f)
+        for (r in 1..3) {
+            drawCircle(
+                color = EmeraldPrimary.copy(alpha = 0.14f),
+                radius = (w * 0.22f * r),
+                center = hqOffset,
+                style = Stroke(width = 1.dp.toPx())
+            )
+        }
+
+        // Draw trade lines from HQ to each expansion city
+        GameCatalog.expansionCities.forEach { city ->
+            val target = Offset(w * (0.18f + city.mapX * 1.35f).coerceIn(0.15f, 0.92f), h * city.mapY.coerceIn(0.16f, 0.86f))
+            val isUnlocked = city.id in unlockedCityIds
+
+            drawLine(
+                color = if (isUnlocked) GoldAccent.copy(alpha = 0.65f) else BorderSlate.copy(alpha = 0.5f),
+                start = hqOffset,
+                end = target,
+                strokeWidth = if (isUnlocked) 2.dp.toPx() else 1.dp.toPx()
+            )
+
+            if (isUnlocked) {
+                val packetX = hqOffset.x + (target.x - hqOffset.x) * routePulse
+                val packetY = hqOffset.y + (target.y - hqOffset.y) * routePulse
+                drawCircle(
+                    color = GoldChampagne,
+                    radius = 3.dp.toPx(),
+                    center = Offset(packetX, packetY)
+                )
+            }
+
+            drawCircle(
+                color = if (isUnlocked) EmeraldBright.copy(alpha = 0.28f) else Color.Transparent,
+                radius = beaconRadius.dp.toPx(),
+                center = target
+            )
+            drawCircle(
+                color = if (isUnlocked) EmeraldBright else TextMuted.copy(alpha = 0.55f),
+                radius = if (isUnlocked) 4.5.dp.toPx() else 3.2.dp.toPx(),
+                center = target
+            )
+        }
+
+        // HQ Home City Beacon
+        drawCircle(
+            color = GoldAccent.copy(alpha = 0.30f),
+            radius = (beaconRadius + 2f).dp.toPx(),
+            center = hqOffset
+        )
+        drawCircle(
+            color = GoldAccent,
+            radius = 5.5.dp.toPx(),
+            center = hqOffset
+        )
+    }
+}
+
+@Composable
+fun LiveProfitLossSparkBars(
+    dailyProfits: List<Long>,
+    modifier: Modifier = Modifier
+) {
+    val recent = if (dailyProfits.isEmpty()) listOf(1_200L, 1_450L, 1_380L, 1_620L) else dailyProfits.takeLast(14)
+    val maxAbs = recent.maxOf { abs(it) }.coerceAtLeast(1L).toFloat()
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp)
+    ) {
+        val w = size.width
+        val h = size.height
+        val count = recent.size
+        val slotW = w / count.coerceAtLeast(1)
+        val barW = (slotW * 0.62f).coerceIn(6.dp.toPx(), 22.dp.toPx())
+
+        recent.forEachIndexed { idx, value ->
+            val ratio = (abs(value).toFloat() / maxAbs).coerceIn(0.12f, 1f)
+            val barH = (h - 10.dp.toPx()) * ratio
+            val x = idx * slotW + (slotW - barW) / 2f
+            val y = h - barH - 4.dp.toPx()
+            val color = if (value >= 0L) EmeraldBright else RedLoss
+
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(color, color.copy(alpha = 0.45f)),
+                    startY = y,
+                    endY = h
+                ),
+                topLeft = Offset(x, y),
+                size = Size(barW, barH),
+                cornerRadius = CornerRadius(6f, 6f)
+            )
         }
     }
 }
