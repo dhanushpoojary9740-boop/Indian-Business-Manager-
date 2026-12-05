@@ -351,6 +351,41 @@ object BusinessEngine {
         return state.fixedDeposits.sumOf { it.principal }
     }
 
+
+    data class VentureHealthSummary(
+        val biz: OwnedBusiness,
+        val template: BusinessTemplate,
+        val pnl: WeeklyPnL,
+        val healthScore: Int,
+        val statusLabel: String,
+        val mainTip: String
+    )
+
+    fun getPortfolioHealthSummaries(state: GameState): List<VentureHealthSummary> {
+        return state.ownedBusinesses.map { b ->
+            val tpl = getTemplate(b.id)
+            val p = b.lastPnL ?: calculateBusinessWeek(state, b, applyVariance = false)
+            val marginScore = ((p.grossMarginPct / 45.0) * 35.0).coerceIn(0.0, 35.0)
+            val profitScore = if (p.netProfit >= 0L) 35.0 else 8.0
+            val ratingScore = ((b.rating / 5.0) * 15.0).coerceIn(0.0, 15.0)
+            val capScore = (15.0 - (if (p.capacityPct > 95) 8.0 else 0.0)).coerceIn(0.0, 15.0)
+            val hScore = (marginScore + profitScore + ratingScore + capScore).roundToInt().coerceIn(5, 100)
+            val status = when {
+                p.netProfit < 0L -> "Making Loss"
+                p.capacityPct >= 85 -> "High Rush"
+                hScore >= 75 -> "Strong"
+                else -> "Steady"
+            }
+            val tip = when {
+                p.netProfit < 0L -> "Check selling price, cut extra Udhaar %, or trim high weekly costs."
+                p.capacityPct >= 85 -> "Add a branch, upgrade level, or hire staff to serve more buyers."
+                b.udhaarPercent >= 25 -> "Lower Udhaar % so more cash comes straight into your bank."
+                else -> "Keep quality steady and watch seasonal demand changes."
+            }
+            VentureHealthSummary(b, tpl, p, hScore, status, tip)
+        }
+    }
+
     fun getAdvisorRecommendation(state: GameState): AdvisorRecommendation {
         val season = getCurrentSeason(state)
         val runway = getCashRunwayDays(state)
