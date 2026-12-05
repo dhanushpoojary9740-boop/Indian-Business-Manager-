@@ -477,6 +477,30 @@ data class DailyRoutineTracker(
     val totalCheckins: Int = 0
 )
 
+
+@Serializable
+data class GlobalMarketZone(
+    val id: String,
+    val name: String,
+    val regionLabel: String,
+    val unlockCost: Long,
+    val demandBonusPct: Int,
+    val dailyGlobalPayout: Long,
+    val description: String
+)
+
+@Serializable
+data class EmpireDirective(
+    val id: String,
+    val title: String,
+    val categoryTag: String,
+    val minNetWorth: Long,
+    val cashImpact: Long,
+    val repGain: Int,
+    val cibilGain: Int,
+    val description: String
+)
+
 @Serializable
 data class GameState(
     val playerName: String = "Dhanush",
@@ -530,6 +554,9 @@ data class GameState(
     val taxTracker: TaxComplianceTracker = TaxComplianceTracker(),
     val completedExportOrderIds: List<String> = emptyList(),
     val completedPartnerRoundIds: List<String> = emptyList(),
+    val unlockedWorldZoneIds: List<String> = emptyList(),
+    val completedDirectiveIds: List<String> = emptyList(),
+    val worldCrownClaimed: Boolean = false,
     val routineTracker: DailyRoutineTracker = DailyRoutineTracker(),
     val lastAuditDay: Long = 0L,
     val logs: List<LedgerLog> = emptyList()
