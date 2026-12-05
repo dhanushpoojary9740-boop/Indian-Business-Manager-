@@ -1208,6 +1208,155 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser("Advance Tax filed! +6 CIBIL")
     }
 
+
+    fun fulfillB2bExportOrder(orderId: String) {
+        val ord = GameCatalog.b2bExportOrders.firstOrNull { it.id == orderId } ?: return
+        if (orderId in state.completedExportOrderIds) {
+            notifyUser("You already completed ${ord.buyerTitle}.")
+            return
+        }
+        val nw = BusinessEngine.getNetWorth(state)
+        if (nw < ord.minStageNetWorth) {
+            notifyUser("Need ${BusinessEngine.formatINR(ord.minStageNetWorth)} Net Worth for this B2B order.")
+            return
+        }
+        val nextCash = state.cash + ord.payoutAmount
+        val nextCibil = (state.cibilScore + ord.cibilBonus).coerceIn(300, 900)
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "B2B ORDER PAYOUT",
+            ord.buyerTitle, "${ord.corridorTag} • +${ord.cibilBonus} CIBIL & +${ord.repBonus} Rep",
+            ord.payoutAmount, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "B2B Order Completed: '${ord.buyerTitle}' credited +${BusinessEngine.formatINR(ord.payoutAmount)} (+${ord.cibilBonus} CIBIL).")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    cibilScore = nextCibil,
+                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    founder = state.founder.copy(reputation = min(100, state.founder.reputation + ord.repBonus)),
+                    completedExportOrderIds = state.completedExportOrderIds + orderId,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("B2B Order paid: +${BusinessEngine.formatINR(ord.payoutAmount)}!")
+    }
+
+    fun closeEquityPartnerRound(roundId: String) {
+        val rd = GameCatalog.equityPartnerRounds.firstOrNull { it.id == roundId } ?: return
+        if (roundId in state.completedPartnerRoundIds) {
+            notifyUser("You already closed ${rd.investorName}.")
+            return
+        }
+        val nw = BusinessEngine.getNetWorth(state)
+        if (nw < rd.minNetWorth) {
+            notifyUser("Need ${BusinessEngine.formatINR(rd.minNetWorth)} Net Worth for ${rd.investorName}.")
+            return
+        }
+        val nextCash = state.cash + rd.capitalInjection
+        val nextCibil = (state.cibilScore + rd.cibilBoost).coerceIn(300, 900)
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "PARTNER CAPITAL",
+            "Equity Round: ${rd.investorName}", "${rd.focusTag} • +${rd.cibilBoost} CIBIL",
+            rd.capitalInjection, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Partner Capital Raised: +${BusinessEngine.formatINR(rd.capitalInjection)} from ${rd.investorName} (-${rd.stressRelief} Stress, +${rd.cibilBoost} CIBIL).")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    cibilScore = nextCibil,
+                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    founder = state.founder.copy(
+                        stress = max(0, state.founder.stress - rd.stressRelief),
+                        reputation = min(100, state.founder.reputation + 4)
+                    ),
+                    completedPartnerRoundIds = state.completedPartnerRoundIds + roundId,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Raised +${BusinessEngine.formatINR(rd.capitalInjection)} partner capital!")
+    }
+
+    fun performDailyRoutineCheckin() {
+        val rt = state.routineTracker
+        if (rt.lastCheckinDay == state.totalDays) {
+            notifyUser("Today's founder check-in is already complete!")
+            return
+        }
+        val bonus = 2_000L
+        val nextCash = state.cash + bonus
+        val nextStreak = if (rt.lastCheckinDay == state.totalDays - 1L) rt.streakDays + 1 else 1
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "DAILY DISCIPLINE",
+            "Founder Morning & Closing Check-In", "Streak: ${nextStreak}d • Reduced stress -3",
+            bonus, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Daily Check-In (Streak ${nextStreak}d): +${BusinessEngine.formatINR(bonus)} operational efficiency & -3 Stress.")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    founder = state.founder.copy(stress = max(0, state.founder.stress - 3)),
+                    routineTracker = DailyRoutineTracker(
+                        lastCheckinDay = state.totalDays,
+                        streakDays = nextStreak,
+                        totalCheckins = rt.totalCheckins + 1
+                    ),
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Check-in complete! +${BusinessEngine.formatINR(bonus)} & -3 Stress")
+    }
+
+    fun runEquipmentServiceTuneup() {
+        val fee = 3_500L
+        if (state.cash < fee) {
+            notifyUser("Need ₹3,500 cash for equipment servicing.")
+            return
+        }
+        val nextCash = state.cash - fee
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "EQUIPMENT TUNE-UP",
+            "Preventive Shop & Machinery Servicing", "Boosted active business rating +0.08 & reduced stress -4",
+            -fee, nextCash
+        )
+        val updatedBiz = state.ownedBusinesses.map { b ->
+            if (b.id == state.selectedBizId) b.copy(rating = (b.rating + 0.08).coerceIn(2.50, 5.00)) else b
+        }
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Equipment Tune-Up Done: Boosted shop rating +0.08 & cut founder stress -4.")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    ownedBusinesses = updatedBiz,
+                    founder = state.founder.copy(stress = max(0, state.founder.stress - 4)),
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Shop rating +0.08 & stress -4!")
+    }
+
     fun settleSupplierPayables() {
         if (state.supplierPayable <= 0L) {
             notifyUser("No pending wholesaler bills to settle!")
