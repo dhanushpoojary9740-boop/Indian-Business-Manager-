@@ -176,6 +176,14 @@ object BusinessEngine {
         }
     }
 
+
+    fun getLiabilitiesBreakdown(state: GameState): Triple<Long, Long, Long> {
+        val bankDebt = state.totalDebt
+        val wholesalePayable = state.supplierPayable
+        val supplierCreditOwed = getTotalSupplierCreditOwed(state)
+        return Triple(bankDebt, wholesalePayable, supplierCreditOwed)
+    }
+
     fun calculateBalanceSheet(state: GameState): BalanceSheetSnapshot {
         val fixedNet = getFixedAssetsNetValue(state)
         val hubsAndStocks = getCityAssetValue(state) + getTreasuryPortfolioValue(state) + getFixedDepositTotalValue(state) + state.founder.personalAssetsValue
