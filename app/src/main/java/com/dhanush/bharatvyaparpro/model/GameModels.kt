@@ -315,6 +315,20 @@ data class BusinessUpgrade(
     val description: String
 )
 
+
+@Serializable
+data class AuditRecord(
+    val id: String = "",
+    val dayNumber: Long = 1L,
+    val auditType: String = "INTERNAL AUDIT",
+    val outcomeTitle: String = "",
+    val findingsSummary: String = "",
+    val cashImpact: Long = 0L,
+    val cibilImpact: Int = 0,
+    val complianceImpact: Int = 0,
+    val passed: Boolean = true
+)
+
 @Serializable
 data class GameState(
     val playerName: String = "Dhanush",
@@ -357,5 +371,7 @@ data class GameState(
     val netWorthHistory: List<Long> = emptyList(),
     val dailyProfitHistory: List<Long> = emptyList(),
     val cashTransactions: List<CashTransactionEntry> = emptyList(),
+    val auditHistory: List<AuditRecord> = emptyList(),
+    val lastAuditDay: Long = 0L,
     val logs: List<LedgerLog> = emptyList()
 )
