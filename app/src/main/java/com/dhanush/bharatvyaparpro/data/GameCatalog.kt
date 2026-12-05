@@ -865,6 +865,30 @@ object GameCatalog {
             )
         ),
 
+        BusinessEvent(
+            id = "sit_stock_01",
+            category = "STOCK RUNWAY",
+            sectorTag = "ALL",
+            situationTag = "LOW_STOCK_RUNWAY",
+            title = "Raw Material Stock Running Low at {BIZ}!",
+            description = "Your current stock buffer is thin compared to daily sales in {CITY}. Topping up inventory now prevents lost orders tomorrow.",
+            choices = listOf(
+                EventChoice("Replenish Fresh Stock Now (₹4,500 → +₹11,000 Profit)", cashDelta = -4_500L, profitBoost = 11_000L, ratingDelta = 0.12, logText = "Restocked {BIZ} before running out of key items; sales kept flowing!"),
+                EventChoice("Order Only Bare Minimum Today (₹1,800)", cashDelta = -1_800L, profitBoost = 3_200L, logText = "Ordered minimal stock for {BIZ} to keep cash tight.")
+            )
+        ),
+        BusinessEvent(
+            id = "sit_margin_01",
+            category = "MARGIN DOCTOR",
+            sectorTag = "ALL",
+            situationTag = "STRESSED_MARGINS",
+            title = "Tight Profit Margin Alert at {BIZ}!",
+            description = "Expenses are eating into {BIZ}'s profit margin. Bundling high-margin items and cutting small waste can lift net profit right away.",
+            choices = listOf(
+                EventChoice("Launch High-Margin Combo & Cut Waste (₹2,000 → +₹8,500)", cashDelta = -2_000L, profitBoost = 8_500L, ratingDelta = 0.08, logText = "Fixed tight margins at {BIZ} with smart combo pricing & waste control!"),
+                EventChoice("Keep Current Menu & Pricing", profitBoost = 1_500L, logText = "Kept current menu and pricing structure at {BIZ}.")
+            )
+        ),
         // ================= GENERAL & SECTOR SCENARIOS (SIMPLE ENGLISH) =================
         BusinessEvent(
             id = "sc_01",
@@ -1265,7 +1289,9 @@ object GameCatalog {
                 "LOW_RATING" -> "Triggered by Customer Rating Dip"
                 "HIGH_STRESS" -> "Triggered by High Founder Stress"
                 "HIGH_DEBT" -> "Triggered by Active Bank Debt"
-                "HIGH_CIBIL" -> "Triggered by 780+ CIBIL Prime Score"
+                "HIGH_CIBIL" -> "Triggered by 780+ CIBIL Prime Score",
+                "LOW_STOCK_RUNWAY" -> "Triggered by Thin Stock Runway",
+                "STRESSED_MARGINS" -> "Triggered by Tight Profit Margin"
                 "NO_STAFF" -> "Triggered by Solo Workload"
                 "MULTI_BRANCH" -> "Triggered by Multi-Branch Ops"
                 "MULTI_CITY" -> "Triggered by Multi-City Network"
