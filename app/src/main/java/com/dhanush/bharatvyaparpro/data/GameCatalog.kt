@@ -138,12 +138,23 @@ object GameCatalog {
             spoilageRate = 0.06,
             defaultUdhaarPct = 0,
             maxDailyCapacity = 110,
-            tagline = "Fast morning idli-vada, buns, and filter coffee stall near the bus stand.",
+            tagline = "Fast morning idli-vada, Mangalore buns, and filter coffee stall near the bus stand.",
+            workingHours = "05:30 AM – 11:30 AM & 04:30 PM – 08:30 PM",
+            keyRawMaterials = "Idli rice, urad dal, fresh coconut, Nandini milk, Chikmagalur coffee powder, sunflower oil, banana leaves & paper cups.",
+            unitBreakdownNote = "₹55 Avg Bill = ₹17 Ingredients + ₹5 Commercial LPG/Packing = ₹22 Direct Cost (60% Gross Margin).",
+            requiredPermitsNote = "FSSAI Basic Registration + Municipal Street Vendor / Trade License + Udyam MSME.",
+            realLifeTips = listOf(
+                "Peak 75% of daily sales happen between 7:00 AM and 10:00 AM—never run out of chutney or coffee decoction.",
+                "Leftover idli/dosa batter turns sour after 24 hours; batch carefully to keep spoilage under 6%.",
+                "Zero Udhaar policy keeps 100% cash/UPI flowing into your bank every single day."
+            ),
+            equipmentDepreciationRate = 0.005,
+            platformFeeRate = 0.005,
             blueprint = listOf(
-                BlueprintStep("1. Morning Buying (5 AM)", "Fresh Mandi & Dairy Stock", "Buy rice, urad dal, coconut, milk, and coffee powder every morning at wholesale rates."),
-                BlueprintStep("2. Kitchen Prep", "Batter & Chutney Making", "Steam idlis, fry vadas, and brew coffee. Leftover batter after 24 hours turns into waste."),
-                BlueprintStep("3. Counter Rush", "Morning & Evening Crowd", "Serve office workers, students, and travelers with fast 3-minute token service."),
-                BlueprintStep("4. Cash & Tax", "Instant UPI & Cash", "Almost 100% instant cash/UPI payments. 5% food GST applies on sales.")
+                BlueprintStep("1. Morning Buying (5:00 AM)", "Fresh Mandi & Dairy Stock", "Buy rice, urad dal, coconut, Nandini milk, and coffee powder every morning at wholesale rates."),
+                BlueprintStep("2. Kitchen Prep", "Batter & Chutney Batching", "Steam idlis, fry vadas, and brew decoction. Leftover batter after 24 hours creates spoilage loss."),
+                BlueprintStep("3. Counter Rush", "Morning & Evening Crowd", "Serve office commuters, college students, and travelers with fast 3-minute token service."),
+                BlueprintStep("4. Cash & Tax", "Instant UPI & Cash", "Almost 100% instant cash/UPI payments. 5% restaurant GST applies on sales.")
             )
         ),
         BusinessTemplate(
@@ -162,12 +173,23 @@ object GameCatalog {
             spoilageRate = 0.03,
             defaultUdhaarPct = 20,
             maxDailyCapacity = 95,
-            tagline = "Local grocery shop selling rice, cooking oil, snacks, soaps, and daily home items.",
+            tagline = "Local grocery shop selling Sona Masoori rice, cooking oil, pulses, soaps, and daily home items.",
+            workingHours = "07:00 AM – 10:00 PM (All 7 Days)",
+            keyRawMaterials = "Sona Masoori rice bags, toor/urad dal, refined & coconut oil, atta, sugar, tea, soaps, biscuits & dairy packs.",
+            unitBreakdownNote = "₹185 Avg Basket = ₹138 Wholesale FMCG/Grains + ₹4 Carry Bags/Weighing = ₹142 Cost (23% Gross Margin).",
+            requiredPermitsNote = "Karnataka Shops & Establishment Act + FSSAI Basic License + Legal Metrology Weighing Stamp.",
+            realLifeTips = listOf(
+                "Staples like rice & oil give 12–15% margin, while snacks, spices, and soaps give 25–32% margin.",
+                "Always sell older expiry packets first (FIFO) to avoid expired-stock write-offs.",
+                "Keep monthly family Khata (Udhaar) under 20% so your bank cash doesn't get trapped."
+            ),
+            equipmentDepreciationRate = 0.004,
+            platformFeeRate = 0.010,
             blueprint = listOf(
-                BlueprintStep("1. Stock Buying", "Wholesale Distributors", "Buy grains, oils, and packed items from local distributors on 7-day credit."),
-                BlueprintStep("2. Shelf Care", "Clear Old Stock First", "Pack loose grains, offer MRP discounts, and sell older packs before expiry."),
-                BlueprintStep("3. Shop & Khata", "Walk-In & Monthly Udhaar", "Serve daily walk-ins plus trusted local families buying groceries on monthly credit."),
-                BlueprintStep("4. Cash & Tax", "Repeat Weekly Sales", "Steady 20–24% margins powered by regular weekly family orders and GST tax credits.")
+                BlueprintStep("1. Stock Buying", "Wholesale Distributors & APMC", "Buy grains, oils, and packed FMCG items from district distributors on 7-day credit."),
+                BlueprintStep("2. Shelf Care", "FIFO Stock Rotation", "Pack loose staples, offer MRP discounts, and sell older packs before expiry."),
+                BlueprintStep("3. Shop & Khata", "Walk-In & Monthly Udhaar", "Serve daily walk-ins plus trusted local families buying groceries on monthly Khata."),
+                BlueprintStep("4. Cash & Tax", "High Volume Repeat Sales", "Steady 20–24% margins powered by repeat weekly family orders and GST Input Tax Credits.")
             )
         ),
         BusinessTemplate(
@@ -186,11 +208,22 @@ object GameCatalog {
             spoilageRate = 0.01,
             defaultUdhaarPct = 10,
             maxDailyCapacity = 65,
-            tagline = "Printouts, online forms, lamination, chargers, screen guards, and quick phone fixes.",
+            tagline = "Printouts, online govt/exam forms, lamination, fast chargers, tempered glass, and phone fixes.",
+            workingHours = "09:00 AM – 09:00 PM (Peak during College & Govt Portal Hours)",
+            keyRawMaterials = "JK Copier A4 paper reams, laser toner cartridges, lamination pouches, PVC ID cards, tempered glass, cables & chargers.",
+            unitBreakdownNote = "₹220 Avg Bill = ₹55 Wholesale Accessories/Paper + ₹20 Toner/Power = ₹75 Cost (66% Gross Margin).",
+            requiredPermitsNote = "Municipal Trade License + Udyam MSME + Regular GSTIN (for 18% ITC on printers & accessories).",
+            realLifeTips = listOf(
+                "Online application & printout services have almost zero raw material cost—upsell tempered glass & cables at billing.",
+                "Keep spare printer toner and drum units ready before university exam & scholarship deadlines.",
+                "Claim 18% GST Input Tax Credit on all wholesale mobile accessory and paper invoices."
+            ),
+            equipmentDepreciationRate = 0.006,
+            platformFeeRate = 0.012,
             blueprint = listOf(
-                BlueprintStep("1. Stock Buying", "Paper, Ink & Phone Spares", "Order A4 paper bundles, printer ink, and mobile accessories from city wholesalers."),
-                BlueprintStep("2. Counter Work", "Fast Form & Print Service", "Help students with online forms, printouts, lamination, and screen guards."),
-                BlueprintStep("3. High Margins", "Services + Accessories", "Print services earn 65%+ margin while mobile accessories boost bill size."),
+                BlueprintStep("1. Stock Buying", "Paper, Toner & Phone Spares", "Order A4 paper bundles, toner, and mobile accessories from Mangaluru/Bengaluru wholesalers."),
+                BlueprintStep("2. Counter Work", "Fast Form & Print Service", "Help students and citizens with online applications, printouts, lamination, and screen guards."),
+                BlueprintStep("3. High Margins", "Services + Accessories", "Print services earn 65%+ margin while mobile accessories boost average bill value."),
                 BlueprintStep("4. Cash & Tax", "18% GST & Instant UPI", "Collect 18% GST on accessories and claim GST credit on wholesale purchase bills.")
             )
         ),
@@ -210,9 +243,20 @@ object GameCatalog {
             spoilageRate = 0.05,
             defaultUdhaarPct = 5,
             maxDailyCapacity = 85,
-            tagline = "Delivery-only biryani, coastal snacks, and meal boxes on food apps & WhatsApp.",
+            tagline = "Delivery-only biryani, coastal ghee roast, snacks, and meal boxes on Swiggy, Zomato & WhatsApp.",
+            workingHours = "11:30 AM – 03:30 PM (Lunch) & 06:30 PM – 11:30 PM (Dinner)",
+            keyRawMaterials = "Fresh chicken, coastal fish/prawns, basmati rice, cold-pressed oils, whole spices, spill-proof containers & tamper-evident bags.",
+            unitBreakdownNote = "₹260 Avg Order = ₹92 Meat/Spices + ₹20 Leak-Proof Packaging = ₹112 Direct Cost (57% Gross Margin).",
+            requiredPermitsNote = "Mandatory FSSAI License (required for Swiggy/Zomato) + Municipal Trade License + Fire Extinguisher NOC.",
+            realLifeTips = listOf(
+                "Keep kitchen prep under 15 minutes—ratings above 4.4 stars unlock higher visibility on delivery apps.",
+                "Put a direct WhatsApp reorder card inside every parcel to convert app buyers into zero-commission repeat orders.",
+                "Weekend dinner orders (Fri–Sun) generate nearly 50% of weekly cloud kitchen profit."
+            ),
+            equipmentDepreciationRate = 0.005,
+            platformFeeRate = 0.045,
             blueprint = listOf(
-                BlueprintStep("1. Morning Buying", "Fresh Meat, Spices & Boxes", "Buy fresh chicken, fish, spices, and leak-proof delivery boxes every morning."),
+                BlueprintStep("1. Morning Buying", "Fresh Meat, Spices & Boxes", "Buy fresh chicken, seafood, spices, and leak-proof delivery boxes every morning."),
                 BlueprintStep("2. Fast Cooking", "15-Minute Order Prep", "Cook orders on app alert and pack neatly to keep a 4.5+ star customer rating."),
                 BlueprintStep("3. Delivery Apps", "Apps + Direct WhatsApp", "Get new buyers on food apps, then turn repeat buyers into direct WhatsApp orders."),
                 BlueprintStep("4. Cash & Tax", "Weekly App Settlements", "Food apps transfer payouts every week after platform fees and 5% GST.")
@@ -234,7 +278,18 @@ object GameCatalog {
             spoilageRate = 0.02,
             defaultUdhaarPct = 30,
             maxDailyCapacity = 40,
-            tagline = "Sort, dry, pack, and supply coastal Karnataka areca nut, pepper, and cashews to traders.",
+            tagline = "Grade, sun/machine dry, pack, and supply coastal Karnataka areca nut, black pepper, and cashews.",
+            workingHours = "08:00 AM – 06:30 PM (Grading, Drying & Dispatch Shifts)",
+            keyRawMaterials = "Raw Malnad/coastal supari (areca nut), bold black pepper, raw cashew nuts, jute/PP 25kg bags & moisture meters.",
+            unitBreakdownNote = "₹1,850 Wholesale Lot = ₹1,190 Farm-Gate Produce + ₹50 Drying/Grading/Bags = ₹1,240 Cost (33% Margin).",
+            requiredPermitsNote = "APMC Mandi Trader License + FSSAI State License + GSTIN + E-Way Bill Portal.",
+            realLifeTips = listOf(
+                "Moisture level below 11% prevents fungal spoilage and commands a 10–15% higher mandi price.",
+                "B2B spice buyers usually ask for 15–30 day credit—hire an Accountant early to recover Udhaar faster.",
+                "Buying directly from grower cooperatives during harvest locks in your lowest raw material cost."
+            ),
+            equipmentDepreciationRate = 0.004,
+            platformFeeRate = 0.008,
             blueprint = listOf(
                 BlueprintStep("1. Farm Buying", "Direct From Local Growers", "Buy raw supari, black pepper, and cashews directly from farmers and societies."),
                 BlueprintStep("2. Drying & Sorting", "Quality & Moisture Check", "Grade by size, dry to export standards, and pack in clean 25kg bags."),
@@ -258,7 +313,18 @@ object GameCatalog {
             spoilageRate = 0.02,
             defaultUdhaarPct = 5,
             maxDailyCapacity = 80,
-            tagline = "Main-road air-conditioned showroom selling ethnic wear, casual clothes, and footwear.",
+            tagline = "Main-road air-conditioned showroom selling ethnic wear, casuals, kids' wear, and footwear.",
+            workingHours = "09:30 AM – 09:30 PM (Peak on Weekends & Wedding Muhurat Dates)",
+            keyRawMaterials = "Tiruppur cotton knitwear, Surat sarees & ethnic sets, Mumbai denims/shirts, branded footwear & barcode tags.",
+            unitBreakdownNote = "₹1,450 Avg Bill = ₹790 Textile Hub Sourcing + ₹30 Packaging/Alteration = ₹820 Cost (43% Margin).",
+            requiredPermitsNote = "Karnataka Shops & Establishment License + Regular GSTIN (12% ITC on textiles & commercial rent) + Fire NOC.",
+            realLifeTips = listOf(
+                "Sourcing directly from Tiruppur & Surat instead of local sub-agents adds 12–15% straight to gross margin.",
+                "Wedding muhurat weeks and Dasara/Diwali drive huge family basket sizes—stock festive combos ahead of time.",
+                "Commercial AC power is a major fixed bill; Commercial Solar & Lithium Backup cuts it by 25%."
+            ),
+            equipmentDepreciationRate = 0.004,
+            platformFeeRate = 0.015,
             blueprint = listOf(
                 BlueprintStep("1. Direct Sourcing", "Tiruppur, Surat & Mumbai", "Buy seasonal clothing lots and footwear straight from textile hubs for 43%+ margins."),
                 BlueprintStep("2. Store Display", "Combo Offers & Billing", "Tag items cleanly, run festive family combos, and train staff to suggest add-ons."),
@@ -283,6 +349,17 @@ object GameCatalog {
             defaultUdhaarPct = 35,
             maxDailyCapacity = 36,
             tagline = "Commercial pickup trucks moving goods along NH-66 between Udupi, Mangaluru, Goa & Bengaluru.",
+            workingHours = "24×7 Linehaul Dispatch (Night Highway Runs + Morning Unloading)",
+            keyRawMaterials = "Commercial diesel, NHAI FASTag tolls, engine oil & radial tyres, GPS tracking & E-Way bill PODs.",
+            unitBreakdownNote = "₹5,400 Avg Trip = ₹2,150 Diesel & Tolls + ₹500 Driver Trip Bata = ₹2,650 Cost (51% Gross Margin).",
+            requiredPermitsNote = "RTO Commercial Goods Permit + E-Way Bill Portal + Regular GSTIN + Fleet Insurance.",
+            realLifeTips = listOf(
+                "Avoid empty return trips—matching return cargo from Mangaluru/Bengaluru doubles profit per kilometer.",
+                "Corporate factories pay in 30 days (35% Udhaar), so maintain a healthy bank buffer for weekly diesel bills.",
+                "Preventive servicing every 10,000 km avoids costly highway breakdowns."
+            ),
+            equipmentDepreciationRate = 0.006,
+            platformFeeRate = 0.008,
             blueprint = listOf(
                 BlueprintStep("1. Truck Readiness", "Diesel, FASTag & Servicing", "Plan regular servicing, diesel cards, and return loads so trucks never run empty."),
                 BlueprintStep("2. Live Dispatch", "On-Time Cargo Trips", "Send drivers on factory, FMCG, and port cargo routes with digital delivery proof."),
@@ -306,7 +383,18 @@ object GameCatalog {
             spoilageRate = 0.02,
             defaultUdhaarPct = 30,
             maxDailyCapacity = 110,
-            tagline = "Automated snacks, spices, and ready-to-cook food plant supplying distributors across India.",
+            tagline = "Automated snacks, spices, and ready-to-cook food plant supplying super-stockists across India.",
+            workingHours = "06:00 AM – 10:00 PM (2 Automated Production Shifts + Lab QA)",
+            keyRawMaterials = "Bulk grains & pulses, edible oils, roasted spices, nitrogen-flushed laminated film rolls & corrugated master cartons.",
+            unitBreakdownNote = "₹12,500 Distributor Case Lot = ₹5,900 Bulk Ingredients + ₹900 Nitrogen Pouch/Carton = ₹6,800 Cost (46% Margin).",
+            requiredPermitsNote = "FSSAI Central Manufacturing License + KSPCB Pollution NOC + Fire Safety + ISO 9001 + GSTIN.",
+            realLifeTips = listOf(
+                "Running 2 shifts spreads fixed factory rent and machine depreciation across larger production volumes.",
+                "Nitrogen-flushed packaging gives a 6-month shelf life, allowing distribution across South & West India.",
+                "Once listed on NSE/BSE, use IPO equity funds rather than high-interest debt to scale nationwide."
+            ),
+            equipmentDepreciationRate = 0.005,
+            platformFeeRate = 0.005,
             blueprint = listOf(
                 BlueprintStep("1. Bulk Buying", "Forward Grain & Oil Deals", "Lock in multi-ton grain, cooking oil, and pouch film rates to protect unit cost."),
                 BlueprintStep("2. Factory Line", "2-Shift Packing Plant", "Run automated roasting, spice blending, pouch sealing, and food safety lab checks."),
@@ -346,7 +434,7 @@ object GameCatalog {
         BusinessGoalStep("goal_upgrade_1", "Upgrade Shop or Open Branch", "Upgrade your business level or open a 2nd branch in Ops.", 12_000L),
         BusinessGoalStep("goal_tech_1", "Install Your First Tech Upgrade", "Buy Smart UPI POS or WhatsApp Club in How It Works & Ops.", 14_000L),
         BusinessGoalStep("goal_contract_1", "Sign a Client Supply Contract", "Sign any client supply contract in How It Works & Ops.", 16_000L),
-        BusinessGoalStep("goal_city_1", "Expand to a New Business City", "Unlock Udupi, Mangaluru, or Bengaluru in New Business tab.", 25_000L),
+        BusinessGoalStep("goal_city_1", "Expand to a New Business City", "Unlock Udupi, Mangaluru, or Bengaluru in Cities & Ventures.", 25_000L),
         BusinessGoalStep("goal_nw_15l", "Reach ₹15.00 Lakh & Go Public", "Grow net worth to ₹15 Lakh to launch your SME IPO.", 125_000L)
     )
 
@@ -473,6 +561,7 @@ object GameCatalog {
         VyaparAchievement("ach_branch_network", "Regional Chain Builder", "Expand to 3 or more total branches.", 30_000L, 6),
         VyaparAchievement("ach_city_network", "Multi-City Brand", "Expand your business network into 2 or more cities.", 45_000L, 7),
         VyaparAchievement("ach_tech_pioneer", "Modern Digital Business", "Install 3 or more business tech & R&D upgrades.", 35_000L, 6),
+        VyaparAchievement("ach_cibil_elite", "800+ CIBIL Prime Borrower", "Achieve a 800+ Business CIBIL credit score.", 30_000L, 7),
         VyaparAchievement("ach_govt_compliant", "100% License Compliant", "Get all 5 government licenses & permits.", 35_000L, 8),
         VyaparAchievement("ach_district_owner", "District Multi-Branch Leader", "Reach ₹15.00 Lakh total company net worth.", 75_000L, 8),
         VyaparAchievement("ach_rival_buyout", "Competitor Buyout Boss", "Buy out your first rival company.", 100_000L, 10),
@@ -490,9 +579,9 @@ object GameCatalog {
             situationTag = "LOW_CASH",
             scalableMoney = false,
             title = "Low Bank Balance Alert in {CITY}!",
-            description = "Your liquid bank cash is running tight before weekly bills. A friendly wholesaler offers 7-day emergency stock credit, or you can run a quick cash-only clearance sale.",
+            description = "Your liquid bank cash is running tight before weekly rent, salaries, and supplier bills. A friendly wholesaler offers 7-day emergency stock credit, or you can run a quick cash-only clearance sale.",
             choices = listOf(
-                EventChoice("Run 1-Day Cash-Only Clearance Sale (+₹6,500 Cash)", cashDelta = 6_500L, ratingDelta = -0.05, logText = "Ran an urgent cash clearance sale to boost bank balance."),
+                EventChoice("Run 1-Day Cash-Only Clearance Sale (+₹6,500 Cash)", cashDelta = 6_500L, ratingDelta = -0.05, cibilDelta = 3, logText = "Ran an urgent cash clearance sale to protect bank liquidity."),
                 EventChoice("Take Short-Term Supplier Credit (+₹4,500 Cash, +2 Stress)", cashDelta = 4_500L, stressDelta = 2, logText = "Arranged 7-day supplier credit to keep {BIZ} running smoothly.")
             )
         ),
@@ -502,11 +591,11 @@ object GameCatalog {
             sectorTag = "ALL",
             situationTag = "LOW_CASH",
             scalableMoney = false,
-            title = "Local Merchant Association Emergency Support",
-            description = "Because your bank balance is low, the {CITY} Traders Association offers a quick micro-grant if you attend their morning cash-flow workshop.",
+            title = "Local Merchant Association Working-Capital Support",
+            description = "Because your bank balance is low, the {CITY} Traders Association offers a quick working-capital grant if you attend their morning cash-flow workshop.",
             choices = listOf(
-                EventChoice("Attend Workshop & Claim ₹5,000 Micro-Grant", cashDelta = 5_000L, reputationDelta = 2, logText = "Received ₹5,000 working capital support from {CITY} Traders Association."),
-                EventChoice("Stay at {BIZ} & Push Cash Sales (+₹3,500)", cashDelta = 3_500L, stressDelta = 3, logText = "Focused on instant UPI and cash counter sales today.")
+                EventChoice("Attend Workshop & Claim ₹5,000 Micro-Grant", cashDelta = 5_000L, reputationDelta = 2, cibilDelta = 2, logText = "Received ₹5,000 working capital support from {CITY} Traders Association."),
+                EventChoice("Stay at {BIZ} & Push Instant UPI Sales (+₹3,500)", cashDelta = 3_500L, stressDelta = 3, logText = "Focused on instant UPI and cash counter sales today.")
             )
         ),
 
@@ -517,7 +606,7 @@ object GameCatalog {
             sectorTag = "ALL",
             situationTag = "HIGH_CASH_SURPLUS",
             title = "Prime Main-Road Corner Spot Available in {CITY}!",
-            description = "{COMPANY} has strong cash reserves! A landlord on the busiest main road offers a discounted billboard + pop-up kiosk spot for 30 days.",
+            description = "{COMPANY} has strong bank cash reserves! A landlord on the busiest main road offers a discounted billboard + pop-up kiosk spot for 30 days.",
             choices = listOf(
                 EventChoice("Book Main-Road Billboard & Kiosk (₹18,000 → +₹46,000)", cashDelta = -18_000L, profitBoost = 46_000L, reputationDelta = 5, logText = "Booked prime main-road visibility in {CITY}; walk-in sales surged!"),
                 EventChoice("Keep Cash Safely in Bank", logText = "Held onto surplus cash reserves.")
@@ -529,7 +618,7 @@ object GameCatalog {
             sectorTag = "ALL",
             situationTag = "HIGH_CASH_SURPLUS",
             title = "Wholesaler Offers Season-Long Bulk Lock Rate",
-            description = "With plenty of cash in {COMPANY}'s bank account, your supplier lets you pre-buy raw materials at a steep cash discount.",
+            description = "With plenty of cash in {COMPANY}'s bank account, your supplier lets you pre-buy raw materials at a steep upfront cash discount.",
             choices = listOf(
                 EventChoice("Pre-Buy Season Stock (₹22,000 → +₹52,000 Return)", cashDelta = -22_000L, profitBoost = 52_000L, logText = "Used surplus cash to lock in wholesale season stock at huge savings!"),
                 EventChoice("Buy Weekly as Usual", logText = "Kept regular weekly stock purchases.")
@@ -543,9 +632,9 @@ object GameCatalog {
             sectorTag = "ALL",
             situationTag = "PROFIT_STREAK",
             title = "Local Entrepreneur Wants a {BIZ} Franchise!",
-            description = "Seeing {BIZ} make steady daily profits, a young investor in {TOP_CITY} offers an upfront franchise fee to copy your setup!",
+            description = "Seeing {BIZ} make steady daily profits, a young investor in {TOP_CITY} offers an upfront franchise fee to copy your exact setup!",
             choices = listOf(
-                EventChoice("Sign Franchise Partner (+₹28,000 Fee, +6 Rep)", cashDelta = 28_000L, reputationDelta = 6, stressDelta = 4, logText = "Signed first franchise partner for {BIZ}; earned ₹28,000 franchise fee!"),
+                EventChoice("Sign Franchise Partner (+₹28,000 Fee, +6 Rep)", cashDelta = 28_000L, reputationDelta = 6, stressDelta = 4, cibilDelta = 5, logText = "Signed first franchise partner for {BIZ}; earned ₹28,000 franchise fee!"),
                 EventChoice("Keep Full Brand Control For Now (+3 Rep)", reputationDelta = 3, logText = "Declined outside franchise to keep 100% brand quality control.")
             )
         ),
@@ -570,10 +659,10 @@ object GameCatalog {
             situationTag = "HIGH_UDHAAR",
             scalableMoney = false,
             title = "Heavy Pending Udhaar on Your Khata Book!",
-            description = "A lot of {COMPANY}'s money is stuck in customer Udhaar. Sending polite WhatsApp payment links with a tiny 3% early-pay discount can bring cash back fast.",
+            description = "A lot of {COMPANY}'s money is stuck in customer Udhaar. Sending polite WhatsApp UPI payment links with a small early-pay discount can bring cash back fast.",
             choices = listOf(
-                EventChoice("Send WhatsApp UPI Links (Recover ₹12,000 Cash)", cashDelta = 12_000L, udhaarDelta = -13_000L, logText = "Collected ₹12,000 overdue Udhaar via automated WhatsApp UPI reminders!"),
-                EventChoice("Visit Top Credit Buyers in Person (Recover ₹16,000, +5 Stress)", cashDelta = 16_000L, udhaarDelta = -16_000L, stressDelta = 5, logText = "Personally visited credit buyers in {CITY} and recovered ₹16,000!")
+                EventChoice("Send WhatsApp UPI Links (Recover ₹12,000 Cash)", cashDelta = 12_000L, udhaarDelta = -13_000L, cibilDelta = 3, logText = "Collected ₹12,000 overdue Udhaar via automated WhatsApp UPI reminders!"),
+                EventChoice("Visit Top Credit Buyers in Person (Recover ₹16,000, +5 Stress)", cashDelta = 16_000L, udhaarDelta = -16_000L, stressDelta = 5, cibilDelta = 4, logText = "Personally visited credit buyers in {CITY} and recovered ₹16,000!")
             )
         ),
         BusinessEvent(
@@ -622,8 +711,8 @@ object GameCatalog {
             category = "QUALITY FIX",
             sectorTag = "ALL",
             situationTag = "LOW_RATING",
-            title = "Local Reviews Mention Slow Service at {BIZ}",
-            description = "Your customer rating has dipped below 4.0 stars. Fixing quality and offering a free welcome treat this week can win back trust.",
+            title = "Google Maps & Local Reviews Mention Slow Service at {BIZ}",
+            description = "Your customer rating has dipped below 4.0 stars. Fixing quality and offering a free welcome sample this week can win back trust.",
             choices = listOf(
                 EventChoice("Run Quality Fix & Free Welcome Sample (₹3,000)", cashDelta = -3_000L, ratingDelta = 0.32, reputationDelta = 4, logText = "Upgraded service quality at {BIZ}; customer star rating jumped back up!"),
                 EventChoice("Personally Apologize & Supervise Counter (+5 Stress)", ratingDelta = 0.18, stressDelta = 5, logText = "Supervised every order personally to improve customer reviews.")
@@ -637,24 +726,36 @@ object GameCatalog {
             sectorTag = "ALL",
             situationTag = "HIGH_STRESS",
             title = "High Workload Warning — You Need a Break!",
-            description = "Running {COMPANY} non-stop has pushed your stress high. Taking an evening off along the coast will keep you sharp.",
+            description = "Running {COMPANY} non-stop has pushed your stress high. Taking an evening off along the coast will keep your decisions sharp.",
             choices = listOf(
                 EventChoice("Take Coastal Evening Break & Delegate (₹2,000)", cashDelta = -2_000L, stressDelta = -22, logText = "Took a refreshing coastal break; returned energized to lead {COMPANY}!"),
                 EventChoice("Keep Working Late Tonight (+₹2,500, +6 Stress)", profitBoost = 2_500L, stressDelta = 6, logText = "Pushed through late-night work despite high fatigue.")
             )
         ),
 
-        // 8. HIGH DEBT / LOAN PRESSURE
+        // 8. HIGH DEBT / CIBIL CREDIT DESK
         BusinessEvent(
             id = "sit_debt_01",
-            category = "LOAN DESK",
+            category = "CIBIL & LOAN DESK",
             sectorTag = "ALL",
             situationTag = "HIGH_DEBT",
-            title = "Bank Manager Reviews Your Loan Repayment",
-            description = "Your active bank debt is noticeable. Making a small goodwill principal payment now improves your credit score and reputation.",
+            title = "Bank Credit Officer Reviews Your CIBIL & Loan Repayment",
+            description = "Your active bank debt is noticeable. Making an extra goodwill principal payment now boosts your CIBIL credit score and lowers future loan interest.",
             choices = listOf(
-                EventChoice("Pay ₹10,000 Extra Toward Principal (+5 Rep)", cashDelta = -10_000L, reputationDelta = 5, stressDelta = -3, logText = "Made goodwill loan payment; bank manager praised {COMPANY}'s discipline!"),
+                EventChoice("Pay ₹10,000 Extra Principal (+12 CIBIL, +5 Rep)", cashDelta = -10_000L, reputationDelta = 5, stressDelta = -3, cibilDelta = 12, logText = "Made goodwill loan payment; CIBIL score rose +12 points!"),
                 EventChoice("Keep Cash in Hand & Pay Regular Weekly Interest", logText = "Kept liquid cash reserve and paid standard weekly EMI.")
+            )
+        ),
+        BusinessEvent(
+            id = "sit_cibil_01",
+            category = "CIBIL PRIME",
+            sectorTag = "ALL",
+            situationTag = "HIGH_CIBIL",
+            title = "780+ CIBIL Prime Score Unlocks Bank Fee Waiver!",
+            description = "Because {COMPANY} maintains a strong CIBIL credit score ({CIBIL_SCORE}), your bank waives annual OD renewal & POS fees!",
+            choices = listOf(
+                EventChoice("Claim Prime Borrower Fee Refund (+₹8,500 Cash, +5 CIBIL)", cashDelta = 8_500L, reputationDelta = 4, cibilDelta = 5, logText = "Received ₹8,500 CIBIL Prime borrower fee refund from bank!"),
+                EventChoice("Apply Credit Toward Lower Rate (+8 CIBIL)", cibilDelta = 8, reputationDelta = 3, logText = "Strengthened CIBIL credit profile with bank.")
             )
         ),
 
@@ -721,7 +822,7 @@ object GameCatalog {
             title = "Mutual Fund Analysts Visit {COMPANY} HQ!",
             description = "Institutional investors from Mumbai are impressed by your listed growth and want a quarterly earnings presentation.",
             choices = listOf(
-                EventChoice("Host Investor Meet & Live Plant Tour (₹15,000)", cashDelta = -15_000L, profitBoost = 55_000L, reputationDelta = 8, logText = "Hosted Mumbai fund managers; institutional buying boosted {COMPANY}!"),
+                EventChoice("Host Investor Meet & Live Plant Tour (₹15,000)", cashDelta = -15_000L, profitBoost = 55_000L, reputationDelta = 8, cibilDelta = 10, logText = "Hosted Mumbai fund managers; institutional buying boosted {COMPANY}!"),
                 EventChoice("Publish Simple Digital Earnings Note (+₹18,000)", profitBoost = 18_000L, reputationDelta = 3, logText = "Released clean quarterly investor update.")
             )
         ),
@@ -756,8 +857,8 @@ object GameCatalog {
             category = "INFLATION SHIELD",
             sectorTag = "ALL",
             situationTag = "INFLATION",
-            title = "Wholesale Material Prices Jump Due to Inflation",
-            description = "Transport and raw material costs have risen across Karnataka. Smart combo pricing helps protect profit without upsetting buyers.",
+            title = "Commercial LPG, Diesel & Wholesale Rates Jump",
+            description = "Fuel and raw material costs have risen across Karnataka. Smart combo pricing helps protect profit without upsetting buyers.",
             choices = listOf(
                 EventChoice("Introduce Value Combos & Trim Waste (₹1,500)", cashDelta = -1_500L, profitBoost = 6_800L, ratingDelta = 0.08, logText = "Protected margins during inflation using smart value combos!"),
                 EventChoice("Absorb Higher Costs for Now", profitBoost = -2_200L, ratingDelta = 0.10, logText = "Kept old prices steady despite rising wholesale costs.")
@@ -935,10 +1036,10 @@ object GameCatalog {
             id = "tax_01",
             category = "GST & TAX",
             sectorTag = "ALL",
-            title = "Supplier Delayed GSTR-1 Filing (₹4,200 ITC Hold)",
-            description = "One wholesaler filed GST late, putting ₹4,200 of your Input Tax Credit on hold.",
+            title = "GSTR-3B Monthly Filing & Supplier ITC Mismatch (₹4,200)",
+            description = "One wholesaler filed GSTR-1 late, putting ₹4,200 of your Input Tax Credit on hold before monthly GSTR-3B filing.",
             choices = listOf(
-                EventChoice("Have CA Follow Up & Clear Mismatch (₹1,500)", cashDelta = -1_500L, profitBoost = 5_200L, reputationDelta = 3, logText = "CA cleared GST mismatch and unlocked full ₹4,200 tax credit!"),
+                EventChoice("Have CA Follow Up & Clear Mismatch (₹1,500)", cashDelta = -1_500L, profitBoost = 5_200L, reputationDelta = 3, cibilDelta = 4, logText = "CA cleared GSTR-2B mismatch and unlocked full ₹4,200 tax credit!"),
                 EventChoice("Pay Extra GST This Cycle (-₹4,200)", profitBoost = -4_200L, logText = "Paid ₹4,200 extra GST due to supplier filing delay.")
             )
         ),
@@ -949,8 +1050,8 @@ object GameCatalog {
             title = "Municipal Trade License & Cleanliness Check",
             description = "Town inspectors are checking shop permits, hygiene, and GST bills across {CITY}.",
             choices = listOf(
-                EventChoice("Show Clean Registers & Deep Clean (₹1,500)", cashDelta = -1_500L, ratingDelta = 0.18, reputationDelta = 4, logText = "Passed municipal inspection cleanly with updated registers!"),
-                EventChoice("Take a Chance Without Prep (-₹6,500 Fine)", cashDelta = -6_500L, ratingDelta = -0.18, reputationDelta = -5, logText = "Fined ₹6,500 during municipal inspection!")
+                EventChoice("Show Clean Registers & Deep Clean (₹1,500)", cashDelta = -1_500L, ratingDelta = 0.18, reputationDelta = 4, cibilDelta = 3, logText = "Passed municipal inspection cleanly with updated registers!"),
+                EventChoice("Take a Chance Without Prep (-₹6,500 Fine)", cashDelta = -6_500L, ratingDelta = -0.18, reputationDelta = -5, cibilDelta = -6, logText = "Fined ₹6,500 during municipal inspection!")
             )
         ),
         BusinessEvent(
@@ -982,7 +1083,7 @@ object GameCatalog {
             title = "Bank Rewards Your Clean Digital UPI Turnover",
             description = "Impressed by {COMPANY}'s steady UPI collections, your bank offers a ₹12,000 merchant cashback grant.",
             choices = listOf(
-                EventChoice("Activate Merchant Growth Pack (+₹12,000 Cash)", cashDelta = 12_000L, reputationDelta = 4, logText = "Bank credited ₹12,000 merchant loyalty reward!"),
+                EventChoice("Activate Merchant Growth Pack (+₹12,000 Cash, +6 CIBIL)", cashDelta = 12_000L, reputationDelta = 4, cibilDelta = 6, logText = "Bank credited ₹12,000 merchant loyalty reward and raised CIBIL!"),
                 EventChoice("Claim Basic Cashback (+₹3,000 Cash)", cashDelta = 3_000L, logText = "Claimed ₹3,000 UPI cashback.")
             )
         ),
@@ -1164,6 +1265,7 @@ object GameCatalog {
                 "LOW_RATING" -> "Triggered by Customer Rating Dip"
                 "HIGH_STRESS" -> "Triggered by High Founder Stress"
                 "HIGH_DEBT" -> "Triggered by Active Bank Debt"
+                "HIGH_CIBIL" -> "Triggered by 780+ CIBIL Prime Score"
                 "NO_STAFF" -> "Triggered by Solo Workload"
                 "MULTI_BRANCH" -> "Triggered by Multi-Branch Ops"
                 "MULTI_CITY" -> "Triggered by Multi-City Network"
