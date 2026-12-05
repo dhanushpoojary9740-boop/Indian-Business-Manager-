@@ -15,6 +15,9 @@ import kotlin.random.Random
 
 object BusinessEngine {
 
+    // 2 hours in real life = 7,200,000 ms = 1 full day in-game
+    const val REAL_MILLIS_PER_GAME_DAY = 7_200_000L
+
     private val indianLocale = Locale("en", "IN")
 
     fun formatINR(amount: Long): String {
@@ -26,6 +29,46 @@ object BusinessEngine {
         }
         val formatted = NumberFormat.getNumberInstance(indianLocale).format(absVal)
         return "$sign₹$formatted"
+    }
+
+    fun getDayProgressFraction(state: GameState): Float {
+        return (state.dayProgressMillis.toDouble() / REAL_MILLIS_PER_GAME_DAY.toDouble())
+            .toFloat()
+            .coerceIn(0f, 1f)
+    }
+
+    fun formatInGameTimeOfDay(state: GameState): String {
+        val frac = getDayProgressFraction(state).toDouble()
+        // Business day starts at 06:00 AM
+        val totalMinutes = ((6.0 * 60.0) + (frac * 24.0 * 60.0)).toInt() % (24 * 60)
+        val hour24 = totalMinutes / 60
+        val minute = totalMinutes % 60
+        val amPm = if (hour24 < 12) "AM" else "PM"
+        val hour12 = when {
+            hour24 == 0 -> 12
+            hour24 > 12 -> hour24 - 12
+            else -> hour24
+        }
+        return String.format(Locale.US, "%02d:%02d %s", hour12, minute, amPm)
+    }
+
+    fun formatRealCountdownToNextDay(state: GameState): String {
+        val remMs = max(0L, REAL_MILLIS_PER_GAME_DAY - state.dayProgressMillis)
+        val totalSecs = remMs / 1000L
+        val hrs = totalSecs / 3600L
+        val mins = (totalSecs % 3600L) / 60L
+        val secs = totalSecs % 60L
+        return if (hrs > 0) {
+            String.format(Locale.US, "%dh %02dm", hrs, mins)
+        } else {
+            String.format(Locale.US, "%02dm %02ds", mins, secs)
+        }
+    }
+
+    fun isNightTimeInGame(state: GameState): Boolean {
+        val frac = getDayProgressFraction(state)
+        // 06:00 AM start -> 0.50 is 6:00 PM
+        return frac >= 0.52f
     }
 
     fun getTemplate(bizId: String): BusinessTemplate =
@@ -105,6 +148,7 @@ object BusinessEngine {
         val cleanCompany = companyName.trim().ifEmpty { "Coastal Bharat Enterprises" }
         val starter = getTemplate(starterBizId)
         val remainingCash = max(2_000L, startCash - starter.setupCost)
+        val now = System.currentTimeMillis()
 
         val initialBiz = OwnedBusiness(
             id = starter.id,
@@ -120,6 +164,10 @@ object BusinessEngine {
             playerName = cleanPlayer,
             cityName = cleanCity,
             companyName = cleanCompany,
+            totalDays = 1L,
+            dayProgressMillis = 0L,
+            lastTickEpochMillis = now,
+            isLiveClockRunning = true,
             week = 1,
             year = 1,
             cash = remainingCash,
@@ -131,7 +179,7 @@ object BusinessEngine {
             logs = listOf(
                 LedgerLog(
                     LogType.GOOD,
-                    "Week 1: $cleanPlayer launched ${starter.name} in $cleanCity (${formatINR(starter.setupCost)} setup). Bank Cash: ${formatINR(remainingCash)}."
+                    "Day 1 (Wk 1): $cleanPlayer launched ${starter.name} in $cleanCity (${formatINR(starter.setupCost)} setup). Live clock active (2h real = 1 game day)."
                 )
             )
         )
@@ -255,107 +303,229 @@ object BusinessEngine {
         return state.copy(ownedBusinesses = updated)
     }
 
-    fun advanceWeek(state: GameState): GameState {
-        val econ = getEconomy(state)
-        val hasAccountant = (state.staffCounts["accountant"] ?: 0) > 0
-        val collectionRate = if (hasAccountant) 0.82 else 0.68
-        val badDebt = (state.udhaarReceivable * econ.creditRisk * 0.25).roundToLong()
-        val collectedUdhaar = ((state.udhaarReceivable - badDebt) * collectionRate).roundToLong()
-        var newUdhaarBalance = max(0L, state.udhaarReceivable - collectedUdhaar - badDebt)
+    fun syncRealTime(state: GameState, nowMillis: Long, isResume: Boolean): GameState {
+        val prevEpoch = if (state.lastTickEpochMillis <= 0L) nowMillis else state.lastTickEpochMillis
+        val elapsedRealMs = max(0L, nowMillis - prevEpoch)
 
-        var totalWeekProfit = 0L
-        var totalNewUdhaar = 0L
-        var totalCashChange = 0L
+        if (!state.isLiveClockRunning) {
+            return state.copy(lastTickEpochMillis = nowMillis)
+        }
 
-        val updatedBusinesses = state.ownedBusinesses.mapIndexed { idx, biz ->
-            val pnl = calculateBusinessWeek(state, biz, applyVariance = true)
-            val ratingShift = (biz.qualityMultiplier - 1.0f) * 0.25 - (if (pnl.capacityPct > 95) 0.05 else 0.0) + 0.01
-            val nextRating = (biz.rating + ratingShift).coerceIn(2.50, 5.00)
-            val nextBulkWeeks = max(0, biz.bulkStockDiscountWeeks - 1)
-            val shareCollected = if (idx == 0) collectedUdhaar else 0L
-            val netCashImpact = pnl.netProfit - pnl.newUdhaarGiven + shareCollected
+        val combinedProgress = state.dayProgressMillis + elapsedRealMs
+        val rawCompletedDays = (combinedProgress / REAL_MILLIS_PER_GAME_DAY).toInt()
+        val leftoverProgress = combinedProgress % REAL_MILLIS_PER_GAME_DAY
 
-            totalWeekProfit += pnl.netProfit
-            totalNewUdhaar += pnl.newUdhaarGiven
-            totalCashChange += netCashImpact
-
-            biz.copy(
-                rating = nextRating,
-                bulkStockDiscountWeeks = nextBulkWeeks,
-                lastPnL = pnl,
-                lastCashBridge = CashFlowBridge(
-                    netProfit = pnl.netProfit,
-                    lessNewUdhaar = -pnl.newUdhaarGiven,
-                    udhaarCollected = shareCollected,
-                    netCashImpact = netCashImpact
-                )
+        if (rawCompletedDays <= 0) {
+            return state.copy(
+                dayProgressMillis = leftoverProgress,
+                lastTickEpochMillis = nowMillis
             )
         }
 
-        val personalLivingCost = 2_200L + (state.founder.personalAssetsValue * 0.002).roundToLong()
-        totalCashChange -= personalLivingCost
-
-        var nextCash = state.cash + totalCashChange
-        newUdhaarBalance += totalNewUdhaar
-
-        val newLogs = state.logs.toMutableList()
-        if (nextCash < 0L) {
-            val overdraftFee = (abs(nextCash) * 0.03).roundToLong() + 500L
-            nextCash -= overdraftFee
-            newLogs.add(0, LedgerLog(LogType.BAD, "Overdraft Alert! Bank charged ${formatINR(overdraftFee)} penalty for negative cash."))
-        }
-
-        val staff = getStaffSummary(state)
-        val netStressGain = max(-6, (state.ownedBusinesses.size * 4) - (staff.stressRelief / 3))
-        val nextStress = (state.founder.stress + netStressGain).coerceIn(0, 100)
-        val nextHealth = if (nextStress > 75) max(30, state.founder.health - 3) else state.founder.health
-
-        var nextWeek = state.week + 1
-        var nextYear = state.year
-        var nextAge = state.founder.age
-        if (nextWeek > 52) {
-            nextWeek = 1
-            nextYear += 1
-            nextAge += 1
-        }
-
-        var nextEconIdx = state.economyIndex
-        if (nextWeek % 6 == 0) {
-            nextEconIdx = (nextEconIdx + 1) % GameCatalog.economies.size
-            val newEcon = GameCatalog.economies[nextEconIdx]
-            newLogs.add(0, LedgerLog(LogType.WARN, "Economic Shift: Market entered '${newEcon.name}' — ${newEcon.description}"))
-        }
-
-        val updatedRivals = state.rivals.map { r ->
-            if (r.acquired) r else r.copy(netWorth = (r.netWorth * r.growthRate).roundToLong())
-        }
-
-        val nextEvent = if (state.activeEvent == null && Random.nextDouble() < 0.45) {
-            GameCatalog.events.random()
+        // Cap offline catch-up at 60 in-game days (120 real hours) per resume
+        val daysToSimulate = min(60, rawCompletedDays)
+        val reportTitle = if (isResume) {
+            val realHours = elapsedRealMs / 3_600_000L
+            val realMins = (elapsedRealMs % 3_600_000L) / 60_000L
+            "Offline Operations Report (${realHours}h ${realMins}m = $daysToSimulate Days)"
         } else {
-            state.activeEvent
+            null
         }
 
-        val summaryType = if (totalWeekProfit >= 0L) LogType.GOOD else LogType.BAD
-        newLogs.add(
-            0,
-            LedgerLog(
-                summaryType,
-                "Week $nextWeek, Yr $nextYear: Net Profit ${formatINR(totalWeekProfit)} | Udhaar Collected +${formatINR(collectedUdhaar)} | Living -${formatINR(personalLivingCost)} | Cash: ${formatINR(nextCash)}"
-            )
+        val simulated = advanceDays(
+            state = state.copy(dayProgressMillis = leftoverProgress, lastTickEpochMillis = nowMillis),
+            days = daysToSimulate,
+            reportTitle = reportTitle
         )
-
-        return state.copy(
-            week = nextWeek,
-            year = nextYear,
-            cash = nextCash,
-            udhaarReceivable = newUdhaarBalance,
-            economyIndex = nextEconIdx,
-            ownedBusinesses = updatedBusinesses,
-            rivals = updatedRivals,
-            founder = state.founder.copy(age = nextAge, health = nextHealth, stress = nextStress),
-            activeEvent = nextEvent,
-            logs = newLogs.take(45)
+        return simulated.copy(
+            dayProgressMillis = leftoverProgress,
+            lastTickEpochMillis = nowMillis
         )
     }
+
+    fun advanceDays(
+        state: GameState,
+        days: Int,
+        reportTitle: String? = null
+    ): GameState {
+        val safeDays = max(1, days)
+        var working = state
+        var batchRevenue = 0L
+        var batchNetProfit = 0L
+        var batchUdhaarCollected = 0L
+        val startingCash = state.cash
+        val newLogs = state.logs.toMutableList()
+        var triggeredEvent = working.activeEvent
+        val recentTitles = working.recentEventTitles.toMutableList()
+
+        for (step in 1..safeDays) {
+            val econ = getEconomy(working)
+            val hasAccountant = (working.staffCounts["accountant"] ?: 0) > 0
+            val dailyCollectionRate = if (hasAccountant) 0.22 else 0.15
+            val dailyBadDebt = (working.udhaarReceivable * econ.creditRisk * 0.04).roundToLong()
+            val collectedToday = ((working.udhaarReceivable - dailyBadDebt) * dailyCollectionRate).roundToLong()
+            var nextUdhaar = max(0L, working.udhaarReceivable - collectedToday - dailyBadDebt)
+
+            var dayRevenue = 0L
+            var dayProfit = 0L
+            var dayNewUdhaar = 0L
+            var dayCashDelta = 0L
+
+            val isWeekBoundary = ((working.totalDays + 1L) % 7L == 0L)
+
+            val updatedBusinesses = working.ownedBusinesses.mapIndexed { idx, biz ->
+                val weeklyPnl = calculateBusinessWeek(working, biz, applyVariance = true)
+                val dailySales = (weeklyPnl.grossSales / 7.0).roundToLong()
+                val dailyProfit = (weeklyPnl.netProfit / 7.0).roundToLong()
+                val dailyNewCredit = (weeklyPnl.newUdhaarGiven / 7.0).roundToLong()
+
+                val ratingShift = ((biz.qualityMultiplier - 1.0f) * 0.035) -
+                    (if (weeklyPnl.capacityPct > 95) 0.008 else 0.0) + 0.002
+                val nextRating = (biz.rating + ratingShift).coerceIn(2.50, 5.00)
+                val nextBulkWeeks = if (isWeekBoundary) max(0, biz.bulkStockDiscountWeeks - 1) else biz.bulkStockDiscountWeeks
+                val shareCollected = if (idx == 0) collectedToday else 0L
+                val cashImpact = dailyProfit - dailyNewCredit + shareCollected
+
+                dayRevenue += dailySales
+                dayProfit += dailyProfit
+                dayNewUdhaar += dailyNewCredit
+                dayCashDelta += cashImpact
+
+                biz.copy(
+                    rating = nextRating,
+                    bulkStockDiscountWeeks = nextBulkWeeks,
+                    lastPnL = weeklyPnl,
+                    lastCashBridge = CashFlowBridge(
+                        netProfit = weeklyPnl.netProfit,
+                        lessNewUdhaar = -weeklyPnl.newUdhaarGiven,
+                        udhaarCollected = shareCollected * 7L,
+                        netCashImpact = weeklyPnl.netProfit - weeklyPnl.newUdhaarGiven + (shareCollected * 7L)
+                    )
+                )
+            }
+
+            val dailyLivingCost = 320L + ((working.founder.personalAssetsValue * 0.002) / 7.0).roundToLong()
+            dayCashDelta -= dailyLivingCost
+            var nextCash = working.cash + dayCashDelta
+            nextUdhaar += dayNewUdhaar
+
+            if (nextCash < 0L && isWeekBoundary) {
+                val overdraftFee = (abs(nextCash) * 0.025).roundToLong() + 400L
+                nextCash -= overdraftFee
+                newLogs.add(0, LedgerLog(LogType.BAD, "Overdraft Alert! Bank charged ${formatINR(overdraftFee)} penalty for negative balance."))
+            }
+
+            val staff = getStaffSummary(working)
+            val nextTotalDays = working.totalDays + 1L
+            val nextWeek = ((nextTotalDays - 1L) / 7L).toInt() + 1
+            val nextYear = ((nextTotalDays - 1L) / 365L).toInt() + 1
+            val yearRolled = nextYear > working.year
+
+            val nextStress = if (isWeekBoundary) {
+                val netStressGain = max(-6, (working.ownedBusinesses.size * 4) - (staff.stressRelief / 3))
+                (working.founder.stress + netStressGain).coerceIn(0, 100)
+            } else {
+                working.founder.stress
+            }
+            val nextHealth = if (isWeekBoundary && nextStress > 75) {
+                max(30, working.founder.health - 2)
+            } else {
+                working.founder.health
+            }
+            val nextAge = if (yearRolled) working.founder.age + 1 else working.founder.age
+
+            var nextEconIdx = working.economyIndex
+            if (nextTotalDays % 42L == 0L) {
+                nextEconIdx = (nextEconIdx + 1) % GameCatalog.economies.size
+                val newEcon = GameCatalog.economies[nextEconIdx]
+                newLogs.add(0, LedgerLog(LogType.WARN, "Market Cycle Shift: Economy entered '${newEcon.name}' — ${newEcon.description}"))
+            }
+
+            val updatedRivals = if (isWeekBoundary) {
+                working.rivals.map { r ->
+                    if (r.acquired) r else r.copy(netWorth = (r.netWorth * r.growthRate).roundToLong())
+                }
+            } else {
+                working.rivals
+            }
+
+            // Scenario trigger (~18% daily chance -> roughly once every 4-5 in-game days)
+            if (triggeredEvent == null && Random.nextDouble() < 0.18) {
+                val picked = GameCatalog.pickContextualEvent(
+                    ownedBizIds = working.ownedBusinesses.map { it.id },
+                    netWorth = getNetWorth(working),
+                    recentTitles = recentTitles
+                )
+                triggeredEvent = picked
+                recentTitles.add(0, picked.title)
+                if (recentTitles.size > 14) {
+                    recentTitles.removeAt(recentTitles.lastIndex)
+                }
+            }
+
+            batchRevenue += dayRevenue
+            batchNetProfit += dayProfit
+            batchUdhaarCollected += collectedToday
+
+            // Log daily summary if single-day step, or weekly milestone if multi-day jump
+            if (safeDays == 1 || isWeekBoundary || step == safeDays) {
+                val logType = if (dayProfit >= 0L) LogType.GOOD else LogType.BAD
+                val label = if (safeDays == 1) {
+                    "Day $nextTotalDays (Wk $nextWeek): Profit ${formatINR(dayProfit)} | Udhaar +${formatINR(collectedToday)} | Cash: ${formatINR(nextCash)}"
+                } else {
+                    "Day $nextTotalDays (Wk $nextWeek, Yr $nextYear): Batch Profit ${formatINR(batchNetProfit)} | Bank Cash: ${formatINR(nextCash)}"
+                }
+                newLogs.add(0, LedgerLog(logType, label))
+            }
+
+            working = working.copy(
+                totalDays = nextTotalDays,
+                week = nextWeek,
+                year = nextYear,
+                cash = nextCash,
+                udhaarReceivable = nextUdhaar,
+                economyIndex = nextEconIdx,
+                ownedBusinesses = updatedBusinesses,
+                rivals = updatedRivals,
+                founder = working.founder.copy(age = nextAge, health = nextHealth, stress = nextStress),
+                activeEvent = triggeredEvent,
+                recentEventTitles = recentTitles,
+                logs = newLogs.take(55)
+            )
+        }
+
+        val totalCashDelta = working.cash - startingCash
+        val report = if (reportTitle != null) {
+            val note = buildString {
+                append("Simulated $safeDays full business days across ${working.ownedBusinesses.size} venture(s). ")
+                if (triggeredEvent != null) {
+                    append("New Decision Alert: '${triggeredEvent.title}' awaits your call!")
+                } else {
+                    append("All daily GST, salaries, and Udhaar collections settled cleanly.")
+                }
+            }
+            TimeJumpReport(
+                title = reportTitle,
+                daysAdvanced = safeDays,
+                totalRevenue = batchRevenue,
+                totalNetProfit = batchNetProfit,
+                udhaarCollected = batchUdhaarCollected,
+                netCashDelta = totalCashDelta,
+                highlightNote = note
+            )
+        } else {
+            working.lastTimeJumpReport
+        }
+
+        return working.copy(
+            lastTickEpochMillis = System.currentTimeMillis(),
+            lastTimeJumpReport = report
+        )
+    }
+
+    fun advanceWeek(state: GameState): GameState =
+        advanceDays(state, 7, "7-Day Weekly Operations Report")
+
+    fun advanceMonth(state: GameState): GameState =
+        advanceDays(state, 30, "30-Day Monthly Closing Statement")
 }
