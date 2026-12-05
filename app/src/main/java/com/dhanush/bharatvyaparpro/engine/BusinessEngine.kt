@@ -178,7 +178,7 @@ object BusinessEngine {
 
     fun calculateBalanceSheet(state: GameState): BalanceSheetSnapshot {
         val fixedNet = getFixedAssetsNetValue(state)
-        val hubsAndStocks = getCityAssetValue(state) + getTreasuryPortfolioValue(state) + state.founder.personalAssetsValue
+        val hubsAndStocks = getCityAssetValue(state) + getTreasuryPortfolioValue(state) + getFixedDepositTotalValue(state) + state.founder.personalAssetsValue
         val totalAssets = state.cash + state.udhaarReceivable + state.inventoryValue + fixedNet + hubsAndStocks
         val totalLiabilities = state.totalDebt + state.supplierPayable
         val ownerEquity = totalAssets - totalLiabilities
@@ -283,6 +283,80 @@ object BusinessEngine {
 
     fun getAuditReadinessScore(state: GameState): Int {
         return (100 - getAuditRiskScore(state)).coerceIn(5, 95)
+    }
+
+
+    fun getCurrentSeason(state: GameState): IndianSeason {
+        val dayInYear = (((state.totalDays - 1L) % 365L) + 1L).toInt()
+        return when {
+            dayInYear <= 120 -> GameCatalog.indianSeasons[0]
+            dayInYear <= 215 -> GameCatalog.indianSeasons[1]
+            dayInYear <= 275 -> GameCatalog.indianSeasons[2]
+            else -> GameCatalog.indianSeasons[3]
+        }
+    }
+
+    fun getFixedDepositTotalValue(state: GameState): Long {
+        return state.fixedDeposits.sumOf { it.principal }
+    }
+
+    fun getAdvisorRecommendation(state: GameState): AdvisorRecommendation {
+        val season = getCurrentSeason(state)
+        val runway = getCashRunwayDays(state)
+        val staffSum = getStaffSummary(state)
+        val netWorth = getNetWorth(state)
+        val compliance = getComplianceScore(state)
+
+        return when {
+            state.cash < 12_000L -> AdvisorRecommendation(
+                priorityBadge = "URGENT CASH",
+                headline = "Protect Bank Cash & Avoid Overdrafts",
+                reason = "Bank cash is ${formatINR(state.cash)} (${runway}d runway). Overdrafts cost 2.5% + ₹400 and cut CIBIL by 10 points.",
+                actionHint = "Advance +1 Day on cash-positive sales, collect Udhaar, or take a small Mudra loan only for high-margin stock."
+            )
+            state.udhaarReceivable > max(20_000L, (state.cash * 0.85).roundToLong()) -> AdvisorRecommendation(
+                priorityBadge = "CREDIT CONTROL",
+                headline = "Recover Stuck Customer Udhaar Into Bank",
+                reason = "${formatINR(state.udhaarReceivable)} is locked in customer Khata, reducing liquid cash during ${season.name}.",
+                actionHint = "Tap 'Collect Pending Udhaar' or lower Udhaar % in Ops controls so cash stays liquid."
+            )
+            season.id == "festive_autumn" && state.ownedBusinesses.any { (it.lastPnL?.capacityPct ?: 0) >= 80 } -> AdvisorRecommendation(
+                priorityBadge = "SEASONAL PEAK",
+                headline = "Capture Festive Demand Rush With Extra Capacity",
+                reason = "${season.name} boosts buyer demand (${(season.demandMult * 100).roundToInt()}%), and your shop is running near full capacity.",
+                actionHint = "Hire a Helper/Operator or run a 3-Day Flash Offer in Ops to serve extra festive buyers."
+            )
+            season.id == "monsoon_kharif" && "upg_cold_chain" !in state.unlockedUpgrades -> AdvisorRecommendation(
+                priorityBadge = "MONSOON SHIELD",
+                headline = "Cut Monsoon Spoilage & Rain Slowdown",
+                reason = "${season.name} has heavy rain and higher spoilage risk (${season.weatherTag}).",
+                actionHint = "Install Smart Storage & Cold-Chain or keep bulk/perishable stock tight during heavy rain."
+            )
+            staffSum.count == 0 && state.totalDays >= 5L -> AdvisorRecommendation(
+                priorityBadge = "TEAM & SCALE",
+                headline = "Hire Your First Team Member to Cut Stress",
+                reason = "Running solo limits daily capacity and adds weekly founder workload.",
+                actionHint = "Hire a Shop/Kitchen Helper or Accountant in Staff & Licenses tab."
+            )
+            compliance < 55 && netWorth >= 250_000L -> AdvisorRecommendation(
+                priorityBadge = "COMPLIANCE",
+                headline = "Upgrade Licenses for GST Credit & IPO Eligibility",
+                reason = "License score is $compliance%. Regular GSTIN unlocks Input Tax Credit and prepares for SME IPO (55%+).",
+                actionHint = "Approve Shop Act, FSSAI, or GSTIN in Staff & Licenses tab."
+            )
+            netWorth >= 1_500_000L && !state.ipoState.isListed -> AdvisorRecommendation(
+                priorityBadge = "IPO READY",
+                headline = "Your Net Worth Crossed ₹15 Lakh — Consider SME IPO",
+                reason = "Your company equity is ${formatINR(netWorth)}. Listing an IPO raises interest-free expansion capital.",
+                actionHint = "Open Bank, CIBIL & IPO tab to launch NSE Emerge SME IPO."
+            )
+            else -> AdvisorRecommendation(
+                priorityBadge = "SEASONAL EDGE",
+                headline = season.businessTip,
+                reason = "Current season: ${season.name} (${season.monthsLabel}) • Market: ${getEconomy(state).name}.",
+                actionHint = "Park surplus idle cash in a 14-day Bank FD or stock ETFs while keeping 10+ days cash runway."
+            )
+        }
     }
 
     fun getComplianceScore(state: GameState): Int {
@@ -513,6 +587,7 @@ object BusinessEngine {
     ): WeeklyPnL {
         val tpl = getTemplate(biz.id)
         val econ = getEconomy(state)
+        val season = getCurrentSeason(state)
         val staff = getStaffSummary(state)
         val bizCount = max(1, state.ownedBusinesses.size)
         val branchFactor = 1.0 + (biz.branches - 1) * 0.85
@@ -525,7 +600,7 @@ object BusinessEngine {
 
         val sellingPrice = max(1, (tpl.basePrice * biz.priceMultiplier).roundToInt())
         val bulkDiscount = if (biz.bulkStockDiscountWeeks > 0) 0.90 else 1.0
-        val unitCost = max(1, (tpl.baseUnitCost * biz.qualityMultiplier * econ.costMult * bulkDiscount).roundToInt())
+        val unitCost = max(1, (tpl.baseUnitCost * biz.qualityMultiplier * econ.costMult * season.costMult * bulkDiscount).roundToInt())
 
         val priceFactor = (1.0 / biz.priceMultiplier.toDouble()).pow(1.35)
         val qualityFactor = 0.75 + (biz.qualityMultiplier * 0.28)
@@ -546,6 +621,7 @@ object BusinessEngine {
             udhaarFactor *
             ratingFactor *
             econ.demandMult *
+            season.demandMult *
             (1.0 + staff.demandBoost) *
             flashSaleBoost *
             crmBoost *
@@ -571,7 +647,7 @@ object BusinessEngine {
         val rent = (tpl.weeklyRent * (1.0 + (biz.level - 1) * 0.25 + (biz.branches - 1) * 0.70)).roundToLong()
         val utilLoad = 0.70 + 0.30 * (actualDaily.toDouble() / max(1, maxCap).toDouble())
         val solarMult = if (hasSolar) 0.75 else 1.0
-        val utilities = (tpl.weeklyUtilities * branchFactor * utilLoad * econ.costMult * solarMult).roundToLong()
+        val utilities = (tpl.weeklyUtilities * branchFactor * utilLoad * econ.costMult * season.costMult * solarMult).roundToLong()
         val maintenance = (tpl.weeklyMaintenance * (1.0 + (biz.level - 1) * 0.20 + (biz.branches - 1) * 0.60)).roundToLong()
         val marketing = biz.weeklyMarketing
         val allocatedWages = staff.totalWages / bizCount
@@ -1004,6 +1080,38 @@ object BusinessEngine {
                 }
             }
 
+
+            // Bank Fixed Deposits (FDs) Daily Accrual & Maturity Payout
+            var fdMaturedCash = 0L
+            val activeFds = mutableListOf<FixedDepositAccount>()
+            for (fd in working.fixedDeposits) {
+                val dailyFdInterest = ((fd.principal * fd.annualRate) / 365.0).roundToLong()
+                val updatedFd = fd.copy(weeklyInterestEarned = fd.weeklyInterestEarned + dailyFdInterest)
+                if (dayNum >= fd.maturityDay) {
+                    val payout = fd.principal + updatedFd.weeklyInterestEarned
+                    fdMaturedCash += payout
+                    txns = recordCashTxn(
+                        txns, dayNum, "FD MATURITY",
+                        "Matured: ${fd.label}",
+                        "Principal ${formatINR(fd.principal)} + Interest ${formatINR(updatedFd.weeklyInterestEarned)}",
+                        payout, curCash + fdMaturedCash
+                    )
+                    newLogs.add(
+                        0,
+                        LedgerLog(
+                            LogType.GOOD,
+                            "Bank FD Matured: '${fd.label}' credited +${formatINR(payout)} (incl. ${formatINR(updatedFd.weeklyInterestEarned)} interest)!"
+                        )
+                    )
+                } else {
+                    activeFds.add(updatedFd)
+                }
+            }
+            if (fdMaturedCash > 0L) {
+                curCash += fdMaturedCash
+                dayProfit += fdMaturedCash - working.fixedDeposits.filter { dayNum >= it.maturityDay }.sumOf { it.principal }
+            }
+
             // Founder Personal Living Expense
             val dailyLivingCost = 320L + ((working.founder.personalAssetsValue * 0.002) / 7.0).roundToLong()
             curCash -= dailyLivingCost
@@ -1141,6 +1249,7 @@ object BusinessEngine {
                 ownedBusinesses = updatedBusinesses,
                 rivals = updatedRivals,
                 activeContracts = remainingContracts,
+                fixedDeposits = activeFds,
                 ipoState = nextIpo,
                 treasuryPrices = currentPrices,
                 profitStreakDays = streakDays,
