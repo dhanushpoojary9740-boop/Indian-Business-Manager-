@@ -127,6 +127,64 @@ object GameCatalog {
         )
     )
 
+
+    val supplierCreditOffers: List<SupplierCreditOffer> = listOf(
+        SupplierCreditOffer(
+            id = "sup_coastal_mandi",
+            supplierName = "Coastal Mandi & Dairy Supply",
+            sectorHint = "Food, Tiffin & Cloud Kitchen",
+            creditAmount = 18_000L,
+            dueInDays = 14,
+            discountIfPaidEarlyPct = 4,
+            penaltyLatePct = 8
+        ),
+        SupplierCreditOffer(
+            id = "sup_bharat_fmcg",
+            supplierName = "Western Ghats FMCG & Grains",
+            sectorHint = "Kirana, Spice & Retail",
+            creditAmount = 45_000L,
+            dueInDays = 21,
+            discountIfPaidEarlyPct = 5,
+            penaltyLatePct = 9
+        ),
+        SupplierCreditOffer(
+            id = "sup_metro_tech",
+            supplierName = "Mangaluru Tech & Print Wholesale",
+            sectorHint = "Digital Hub, Showrooms & Fleet",
+            creditAmount = 110_000L,
+            dueInDays = 21,
+            discountIfPaidEarlyPct = 6,
+            penaltyLatePct = 10
+        )
+    )
+
+    val insurancePolicies: List<InsurancePolicy> = listOf(
+        InsurancePolicy(
+            id = "ins_stock_fire",
+            name = "Shop Stock, Fire & Monsoon Cover",
+            monthlyPremium = 1_800L,
+            coverageTag = "STOCK & MONSOON",
+            maxClaimPayout = 35_000L,
+            description = "Covers monsoon/fire stock loss and refunds part of spoilage & weather shocks."
+        ),
+        InsurancePolicy(
+            id = "ins_credit_shield",
+            name = "Udhaar Trade Credit Shield",
+            monthlyPremium = 2_400L,
+            coverageTag = "UDHAAR & BAD DEBT",
+            maxClaimPayout = 50_000L,
+            description = "Protects against unpaid customer Udhaar bad debts and boosts collection recovery."
+        ),
+        InsurancePolicy(
+            id = "ins_key_founder",
+            name = "Founder Health & Business Continuity",
+            monthlyPremium = 3_200L,
+            coverageTag = "HEALTH & STRESS",
+            maxClaimPayout = 75_000L,
+            description = "Reduces weekly founder stress and cushions unexpected operational disruptions."
+        )
+    )
+
     val businessUpgrades: List<BusinessUpgrade> = listOf(
         BusinessUpgrade(
             id = "upg_pos_billing",
