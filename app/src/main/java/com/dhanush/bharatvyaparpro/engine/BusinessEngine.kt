@@ -297,6 +297,38 @@ object BusinessEngine {
     }
 
 
+
+    fun getFranchiseDailyRoyalty(state: GameState): Long {
+        return state.activeFranchiseIds.sumOf { fId ->
+            GameCatalog.franchiseDeals.firstOrNull { it.id == fId }?.dailyRoyalty ?: 0L
+        }
+    }
+
+    fun getWarehouseCogsDiscount(state: GameState): Double {
+        val pct = state.unlockedWarehouseIds.sumOf { wId ->
+            GameCatalog.warehouseTiers.firstOrNull { it.id == wId }?.cogsDiscountPct ?: 0
+        }.coerceAtMost(15)
+        return 1.0 - (pct / 100.0)
+    }
+
+    fun getWarehouseWeeklyHoldCost(state: GameState): Long {
+        return state.unlockedWarehouseIds.sumOf { wId ->
+            GameCatalog.warehouseTiers.firstOrNull { it.id == wId }?.weeklyHoldCost ?: 0L
+        }
+    }
+
+    fun getWelfareCapacityBonus(state: GameState): Int {
+        return state.activeWelfareIds.sumOf { wId ->
+            GameCatalog.staffWelfarePrograms.firstOrNull { it.id == wId }?.capacityGain ?: 0
+        }
+    }
+
+    fun getWelfareStressDrop(state: GameState): Int {
+        return state.activeWelfareIds.sumOf { wId ->
+            GameCatalog.staffWelfarePrograms.firstOrNull { it.id == wId }?.stressDropWeekly ?: 0
+        }
+    }
+
     fun getMonthlyInsurancePremium(state: GameState): Long {
         return state.activeInsuranceIds.sumOf { id ->
             GameCatalog.insurancePolicies.firstOrNull { it.id == id }?.monthlyPremium ?: 0L
@@ -610,7 +642,7 @@ object BusinessEngine {
         val hasColdChain = "upg_cold_chain" in state.unlockedUpgrades
 
         val sellingPrice = max(1, (tpl.basePrice * biz.priceMultiplier).roundToInt())
-        val bulkDiscount = if (biz.bulkStockDiscountWeeks > 0) 0.90 else 1.0
+        val bulkDiscount = (if (biz.bulkStockDiscountWeeks > 0) 0.90 else 1.0) * getWarehouseCogsDiscount(state)
         val unitCost = max(1, (tpl.baseUnitCost * biz.qualityMultiplier * econ.costMult * season.costMult * bulkDiscount).roundToInt())
 
         val priceFactor = (1.0 / biz.priceMultiplier.toDouble()).pow(1.35)
@@ -640,7 +672,7 @@ object BusinessEngine {
 
         val posCapMult = if (hasPos) 1.12 else 1.0
         val maxCap = (tpl.maxDailyCapacity * branchFactor * posCapMult * (1.0 + (biz.level - 1) * 0.45)).roundToInt() +
-            (staff.totalCapacity / bizCount)
+            ((staff.totalCapacity + getWelfareCapacityBonus(state)) / bizCount)
 
         val actualDaily = max(4, min(maxCap, rawDailyDemand.roundToInt()))
         val weeklyUnits = actualDaily * 7
@@ -659,7 +691,7 @@ object BusinessEngine {
         val utilLoad = 0.70 + 0.30 * (actualDaily.toDouble() / max(1, maxCap).toDouble())
         val solarMult = if (hasSolar) 0.75 else 1.0
         val utilities = (tpl.weeklyUtilities * branchFactor * utilLoad * econ.costMult * season.costMult * solarMult).roundToLong()
-        val maintenance = (tpl.weeklyMaintenance * (1.0 + (biz.level - 1) * 0.20 + (biz.branches - 1) * 0.60)).roundToLong()
+        val maintenance = (tpl.weeklyMaintenance * (1.0 + (biz.level - 1) * 0.20 + (biz.branches - 1) * 0.60)).roundToLong() + (getWarehouseWeeklyHoldCost(state) / bizCount)
         val marketing = biz.weeklyMarketing
         val allocatedWages = staff.totalWages / bizCount
         val staffPfEsic = if (staff.count >= 4) (allocatedWages * 0.12).roundToLong() else 0L
@@ -1138,6 +1170,23 @@ object BusinessEngine {
                 }
             }
 
+
+            // Franchise Partner Daily Royalties
+            val franchiseRoyaltyToday = getFranchiseDailyRoyalty(working)
+            if (franchiseRoyaltyToday > 0L) {
+                curCash += franchiseRoyaltyToday
+                dayRevenue += franchiseRoyaltyToday
+                dayProfit += franchiseRoyaltyToday
+                if (safeDays == 1 || step == safeDays) {
+                    txns = recordCashTxn(
+                        txns, dayNum, "FRANCHISE ROYALTY",
+                        "Franchise Royalty Income",
+                        "Daily royalty across ${working.activeFranchiseIds.size} partner outlet(s)",
+                        franchiseRoyaltyToday, curCash
+                    )
+                }
+            }
+
             // Bank Fixed Deposits (FDs) Daily Accrual & Maturity Payout
             var fdMaturedCash = 0L
             val activeFds = mutableListOf<FixedDepositAccount>()
@@ -1211,7 +1260,7 @@ object BusinessEngine {
             val yearRolled = nextYear > working.year
 
             val nextStress = if (isWeekBoundary) {
-                val netStressGain = max(-6, (working.ownedBusinesses.size * 4) - (staff.stressRelief / 3))
+                val netStressGain = max(-8, (working.ownedBusinesses.size * 4) - (staff.stressRelief / 3) - getWelfareStressDrop(working))
                 (working.founder.stress + netStressGain).coerceIn(0, 100)
             } else {
                 working.founder.stress
