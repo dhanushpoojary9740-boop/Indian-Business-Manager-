@@ -12,6 +12,50 @@ object GameCatalog {
         50_000_000L to "Stage 5: National Brand & IPO Tycoon"
     )
 
+
+    val indianSeasons: List<IndianSeason> = listOf(
+        IndianSeason(
+            id = "monsoon_kharif",
+            name = "South-West Monsoon (Kharif)",
+            monthsLabel = "Jun – Sep (Days 1–120)",
+            demandMult = 0.88,
+            costMult = 1.07,
+            weatherTag = "Heavy Coastal Rain",
+            description = "Heavy rain slows walk-in footfall, delays highway supply trucks, and raises vegetable/transport costs.",
+            businessTip = "Focus on delivery/repeat buyers, keep 2+ weeks stock buffer, and avoid high Udhaar."
+        ),
+        IndianSeason(
+            id = "festive_autumn",
+            name = "Festive & Wedding Peak (Sharad)",
+            monthsLabel = "Oct – Dec (Days 121–215)",
+            demandMult = 1.32,
+            costMult = 1.06,
+            weatherTag = "Pleasant & Festive",
+            description = "Dasara, Diwali, wedding dates, and year-end celebrations drive peak customer spending across India.",
+            businessTip = "Boost capacity, hire helpers/sales staff, and run 3-day Flash Offers to capture rush."
+        ),
+        IndianSeason(
+            id = "winter_rabi",
+            name = "Winter Harvest & Trade Rush (Rabi)",
+            monthsLabel = "Jan – Feb (Days 216–275)",
+            demandMult = 1.12,
+            costMult = 0.96,
+            weatherTag = "Cool & Clear",
+            description = "Cool weather, harvest arrivals, and clear highways keep wholesale costs lower and steady.",
+            businessTip = "Great time to buy bulk inventory at lower rates and sign B2B supply contracts."
+        ),
+        IndianSeason(
+            id = "summer_grishma",
+            name = "Summer Heat & Exam Rush (Grishma)",
+            monthsLabel = "Mar – May (Days 276–365)",
+            demandMult = 0.97,
+            costMult = 1.11,
+            weatherTag = "Hot & Dry",
+            description = "High heat raises AC/power/cold-storage bills, while school/exam admissions lift local services.",
+            businessTip = "Install Commercial Solar & Cold-Chain upgrades to cut summer power and spoilage bills."
+        )
+    )
+
     val economies: List<EconomySeason> = listOf(
         EconomySeason("Normal Market", 1.00, 1.00, 0.04, "Steady daily customers and stable wholesale prices."),
         EconomySeason("Festive Rush", 1.28, 1.05, 0.03, "Dasara & Diwali rush! Customer orders are booming."),
