@@ -1050,8 +1050,7 @@ fun MainGameScreen(vm: GameViewModel) {
                                         }
                                     } else {
                                         Text(
-                                            "• NSE Emerge SME IPO: Requires ₹15.00 Lakh Net Worth & 55% Compliance
-• NSE/BSE Mainboard IPO: Requires ₹50.00 Lakh Net Worth & 75% Compliance",
+                                            "• NSE Emerge SME IPO: Requires ₹15.00 Lakh Net Worth & 55% Compliance\n• NSE/BSE Mainboard IPO: Requires ₹50.00 Lakh Net Worth & 75% Compliance",
                                             fontSize = 11.5.sp,
                                             color = TextMuted
                                         )
