@@ -1103,7 +1103,7 @@ object BusinessEngine {
                     val totalDue = sc.principalOwed + penalty
                     curCash -= totalDue
                     supEarlyOrLateDelta -= penalty
-                    nextCibil = (nextCibil - 5).coerceIn(300, 900)
+                    working.cibilScore = (working.cibilScore - 5).coerceIn(300, 900)
                     txns = recordCashTxn(
                         txns, dayNum, "SUPPLIER DUE",
                         "Settled Credit: ${sc.supplierName}",
