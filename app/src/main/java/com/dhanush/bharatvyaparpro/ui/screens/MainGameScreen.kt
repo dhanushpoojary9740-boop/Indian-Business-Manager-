@@ -1556,6 +1556,63 @@ fun MainGameScreen(vm: GameViewModel) {
                                 }
                             }
 
+                            item(key = "govt_grants_card") {
+                                val compScore = BusinessEngine.getComplianceScore(s)
+                                SectionCard(
+                                    title = "Government MSME & Expansion Grants",
+                                    badge = "Compliance $compScore%",
+                                    badgeColor = EmeraldBright,
+                                    subtitle = "Higher license compliance unlocks periodic government subsidies & capital grants.",
+                                    accentBorder = true
+                                ) {
+                                    GameCatalog.govtSchemeGrants.forEach { gr ->
+                                        val lastDay = s.claimedGrantDays[gr.id] ?: -999L
+                                        val elapsed = s.totalDays - lastDay
+                                        val onCooldown = elapsed < gr.cooldownDays
+                                        val eligible = compScore >= gr.minComplianceScore && !onCooldown
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = BgCard,
+                                            border = BorderStroke(1.dp, if (eligible) EmeraldPrimary.copy(alpha = 0.55f) else BorderSlate)
+                                        ) {
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text(gr.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
+                                                    Text("+${BusinessEngine.formatINR(gr.grantAmount)}", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                                                }
+                                                Text("${gr.bodyTag} • Every ${gr.cooldownDays}d • ${gr.description}", fontSize = 11.sp, color = TextMuted)
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Button(
+                                                    onClick = {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        vm.claimGovtSchemeGrant(gr.id)
+                                                    },
+                                                    enabled = eligible,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) {
+                                                    Text(
+                                                        text = when {
+                                                            compScore < gr.minComplianceScore -> "Requires ${gr.minComplianceScore}% License Score"
+                                                            onCooldown -> "Next Claim in ${gr.cooldownDays - elapsed}d"
+                                                            else -> "Claim Grant (+${BusinessEngine.formatINR(gr.grantAmount)})"
+                                                        },
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             item {
                                 val compScore = BusinessEngine.getComplianceScore(s)
                                 SectionCard(
