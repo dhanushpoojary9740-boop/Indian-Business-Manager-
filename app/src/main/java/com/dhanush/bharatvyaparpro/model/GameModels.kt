@@ -329,6 +329,38 @@ data class AuditRecord(
     val passed: Boolean = true
 )
 
+
+@Serializable
+data class IndianSeason(
+    val id: String,
+    val name: String,
+    val monthsLabel: String,
+    val demandMult: Double,
+    val costMult: Double,
+    val weatherTag: String,
+    val description: String,
+    val businessTip: String
+)
+
+@Serializable
+data class FixedDepositAccount(
+    val id: String,
+    val label: String,
+    val principal: Long,
+    val annualRate: Double,
+    val startDay: Long,
+    val maturityDay: Long,
+    val weeklyInterestEarned: Long = 0L
+)
+
+@Serializable
+data class AdvisorRecommendation(
+    val priorityBadge: String,
+    val headline: String,
+    val reason: String,
+    val actionHint: String
+)
+
 @Serializable
 data class GameState(
     val playerName: String = "Dhanush",
@@ -372,6 +404,7 @@ data class GameState(
     val dailyProfitHistory: List<Long> = emptyList(),
     val cashTransactions: List<CashTransactionEntry> = emptyList(),
     val auditHistory: List<AuditRecord> = emptyList(),
+    val fixedDeposits: List<FixedDepositAccount> = emptyList(),
     val lastAuditDay: Long = 0L,
     val logs: List<LedgerLog> = emptyList()
 )
