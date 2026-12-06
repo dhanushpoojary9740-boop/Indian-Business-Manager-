@@ -526,6 +526,55 @@ data class EmpireDirective(
     val description: String
 )
 
+
+@Serializable
+data class ExecutiveRole(
+    val id: String,
+    val title: String,
+    val weeklySalary: Long,
+    val minNetWorth: Long,
+    val benefitBadge: String,
+    val description: String
+)
+
+@Serializable
+data class CorporateOfficeState(
+    val officeLevel: Int = 0,
+    val boardMeetingsHeld: Int = 0,
+    val lastBoardMeetingDay: Long = 0L,
+    val autoRepairShops: Boolean = false
+)
+
+@Serializable
+data class RealEstateTemplate(
+    val id: String,
+    val name: String,
+    val cityTag: String,
+    val purchaseCost: Long,
+    val dailyRentIncome: Long,
+    val weeklyAppreciationPct: Double,
+    val rentDiscountPct: Int,
+    val description: String
+)
+
+@Serializable
+data class OwnedRealEstate(
+    val propertyId: String,
+    val name: String,
+    val currentValue: Long,
+    val dailyRentIncome: Long,
+    val purchasedDay: Long
+)
+
+@Serializable
+data class MacroEconomyState(
+    val rbiRepoRatePct: Double = 6.50,
+    val inflationPct: Double = 5.10,
+    val fuelCostIndex: Double = 1.00,
+    val lastPolicyDay: Long = 1L,
+    val policyNote: String = "RBI holds Repo Rate steady at 6.50%."
+)
+
 @Serializable
 data class GameState(
     val playerName: String = "Dhanush",
@@ -585,6 +634,10 @@ data class GameState(
     val routineTracker: DailyRoutineTracker = DailyRoutineTracker(),
     val lastAuditDay: Long = 0L,
     val lastEventDay: Long = 0L,
-    val saveVersion: Int = 2,
+    val saveVersion: Int = 3,
+    val corporateOffice: CorporateOfficeState = CorporateOfficeState(),
+    val hiredExecutiveIds: List<String> = emptyList(),
+    val ownedRealEstate: List<OwnedRealEstate> = emptyList(),
+    val macroEconomy: MacroEconomyState = MacroEconomyState(),
     val logs: List<LedgerLog> = emptyList()
 )
