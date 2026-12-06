@@ -2,10 +2,11 @@ package com.dhanush.bharatvyaparpro.engine
 
 import com.dhanush.bharatvyaparpro.model.ExecutiveProfileState
 import com.dhanush.bharatvyaparpro.model.GameState
+import com.dhanush.bharatvyaparpro.model.MarketRegime
 
 object SaveMigrationEngine {
 
-    const val CURRENT_SAVE_VERSION = 6
+    const val CURRENT_SAVE_VERSION = 7
 
     val legacyBusinessIdMap: Map<String, String> = mapOf(
         "tiffin_cart" to "agency_growth",
@@ -60,6 +61,7 @@ object SaveMigrationEngine {
         if (current.saveVersion < 4) current = migrateV3ToV4(current)
         if (current.saveVersion < 5) current = migrateV4ToV5(current)
         if (current.saveVersion < 6) current = migrateV5ToV6(current)
+        if (current.saveVersion < 7) current = migrateV6ToV7(current)
         return ensureInvariants(current)
     }
 
@@ -129,12 +131,31 @@ object SaveMigrationEngine {
             }
         }
         return state.copy(
-            saveVersion = CURRENT_SAVE_VERSION,
+            saveVersion = 6,
             selectedBizId = mapBusinessId(state.selectedBizId),
             ownedBusinesses = remappedBiz,
             activeContracts = remappedContracts,
             activeFranchiseIds = remappedFranchises,
             executiveProfiles = execProfiles
+        )
+    }
+
+    private fun migrateV6ToV7(state: GameState): GameState {
+        val nextIpo = if (state.ipoState.isListed && state.ipoState.institutionalOwnershipPct <= 0.0) {
+            state.ipoState.copy(
+                institutionalOwnershipPct = (100.0 - state.ipoState.promoterOwnershipPct).coerceIn(5.0, 45.0),
+                ipoSubscriptionMultiple = if (state.ipoState.ipoSubscriptionMultiple <= 0.0) 2.4 else state.ipoState.ipoSubscriptionMultiple
+            )
+        } else {
+            state.ipoState
+        }
+        val nextMacro = state.macroEconomy.copy(
+            marketRegime = state.macroEconomy.marketRegime
+        )
+        return state.copy(
+            saveVersion = CURRENT_SAVE_VERSION,
+            ipoState = nextIpo,
+            macroEconomy = nextMacro
         )
     }
 

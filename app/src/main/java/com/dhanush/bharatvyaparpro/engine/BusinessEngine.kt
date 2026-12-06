@@ -329,6 +329,27 @@ object BusinessEngine {
         return ((rival.netWorth.toDouble() / totalMarket) * 100.0).coerceIn(0.5, 85.0)
     }
 
+
+    fun getPatentCostReductionMultiplier(state: GameState): Double {
+        val totalPct = state.unlockedPatentIds.sumOf { pId ->
+            GameCatalog.patentCatalog.firstOrNull { it.id == pId }?.costReductionPct ?: 0
+        }.coerceAtMost(28)
+        return 1.0 - (totalPct / 100.0)
+    }
+
+    fun getPatentDemandMultiplier(state: GameState): Double {
+        val totalPct = state.unlockedPatentIds.sumOf { pId ->
+            GameCatalog.patentCatalog.firstOrNull { it.id == pId }?.demandBoostPct ?: 0
+        }.coerceAtMost(45)
+        return 1.0 + (totalPct / 100.0)
+    }
+
+    fun getPatentMoatScore(state: GameState): Int {
+        return state.unlockedPatentIds.sumOf { pId ->
+            GameCatalog.patentCatalog.firstOrNull { it.id == pId }?.moatStrength ?: 0
+        }
+    }
+
     fun getSubsidiaryDailyIncome(state: GameState): Long {
         return state.ownedSubsidiaryIds.sumOf { sId ->
             GameCatalog.globalSubsidiaries.firstOrNull { it.id == sId }?.dailyIncome ?: 0L
@@ -886,7 +907,9 @@ object BusinessEngine {
         val ctoCostMult = if ("exec_cto" in state.hiredExecutiveIds) (1.0 - (0.08 * getExecutiveSkillBonusMultiplier(state, "exec_cto"))).coerceIn(0.82, 0.95) else 1.0
         val rdCostMult = (1.0 - min(0.12, state.departmentBudgets.rdBudgetWeekly / 250_000.0))
         val bulkDiscount = (if (biz.bulkStockDiscountWeeks > 0) 0.90 else 1.0) * getWarehouseCogsDiscount(state)
-        val unitCost = max(1, (tpl.baseUnitCost * biz.qualityMultiplier * econ.costMult * season.costMult * bulkDiscount * supplier.costMultiplier * ctoCostMult * rdCostMult).roundToInt())
+        val sectorMacroMult = EconomyEngine.getSectorFuelAndMacroCostMultiplier(biz.id, state.macroEconomy)
+        val patentCostMult = getPatentCostReductionMultiplier(state)
+        val unitCost = max(1, (tpl.baseUnitCost * biz.qualityMultiplier * econ.costMult * season.costMult * bulkDiscount * supplier.costMultiplier * ctoCostMult * rdCostMult * sectorMacroMult * patentCostMult).roundToInt())
 
         val priceFactor = (1.0 / biz.priceMultiplier.toDouble()).pow(1.35)
         val qualityFactor = 0.75 + (biz.qualityMultiplier * 0.28)
@@ -901,7 +924,8 @@ object BusinessEngine {
         val deptMktBoost = 1.0 + min(0.25, state.departmentBudgets.marketingBudgetWeekly / 200_000.0)
         val gdpBoost = (1.0 + ((state.macroEconomy.gdpGrowthPct - 6.5) * 0.025)).coerceIn(0.88, 1.18)
         val loyaltyBoost = 0.88 + (biz.customerLoyaltyScore.coerceIn(10, 100) / 100.0) * 0.24
-        val crmBoost = (if (hasWhatsappCrm) 1.14 else 1.0) * (if ("exec_regional" in state.hiredExecutiveIds) 1.18 else 1.0) * (if ("exec_ceo" in state.hiredExecutiveIds) 1.15 else 1.0) * cmoBoost * deptMktBoost * gdpBoost * loyaltyBoost
+        val patentDemBoost = getPatentDemandMultiplier(state)
+        val crmBoost = (if (hasWhatsappCrm) 1.14 else 1.0) * (if ("exec_regional" in state.hiredExecutiveIds) 1.18 else 1.0) * (if ("exec_ceo" in state.hiredExecutiveIds) 1.15 else 1.0) * cmoBoost * deptMktBoost * gdpBoost * loyaltyBoost * patentDemBoost
         val variance = if (applyVariance) Random.nextDouble(0.93, 1.08) else 1.0
 
         val rawDailyDemand = tpl.baseDailyCustomers *
@@ -1442,7 +1466,8 @@ object BusinessEngine {
             val econBias = (econ.demandMult - 1.0) * 0.015
             for (stock in GameCatalog.treasuryStocks) {
                 val oldP = currentPrices[stock.symbol] ?: stock.basePrice
-                val deltaPct = econBias + Random.nextDouble(-stock.volatility, stock.volatility * 1.12)
+                val macroSectorBias = EconomyEngine.getStockRegimeAndMacroBias(stock.symbol, working.macroEconomy)
+                val deltaPct = econBias + macroSectorBias + Random.nextDouble(-stock.volatility, stock.volatility * 1.12)
                 val newP = max(10.0, oldP * (1.0 + deltaPct))
                 currentPrices[stock.symbol] = newP
                 val prevList = nextStockHist[stock.symbol] ?: listOf(oldP)
@@ -1575,32 +1600,27 @@ object BusinessEngine {
                 working.ownedRealEstate
             }
 
-            // Phase 4: RBI Monetary Policy & Fuel/Inflation Cycle (every 30 days)
+            // Interconnected Macro Chain-Reaction Policy Cycle (every 30 days)
             var nextMacro = working.macroEconomy
             if (dayNum % 30L == 0L) {
-                val repoDelta = listOf(-0.25, 0.0, 0.0, 0.25).random()
-                val newRepo = (nextMacro.rbiRepoRatePct + repoDelta).coerceIn(5.00, 8.25)
-                val newInflation = (nextMacro.inflationPct + Random.nextDouble(-0.45, 0.55)).coerceIn(3.20, 7.80)
-                val newFuel = (nextMacro.fuelCostIndex + Random.nextDouble(-0.04, 0.05)).coerceIn(0.88, 1.22)
-                val note = when {
-                    repoDelta > 0.0 -> "RBI hiked Repo Rate to ${String.format(Locale.US, "%.2f%%", newRepo)} to cool inflation."
-                    repoDelta < 0.0 -> "RBI cut Repo Rate to ${String.format(Locale.US, "%.2f%%", newRepo)} to boost business growth."
-                    else -> "RBI kept Repo Rate steady at ${String.format(Locale.US, "%.2f%%", newRepo)}."
+                nextMacro = EconomyEngine.stepMonthlyMacroCycle(nextMacro, dayNum)
+                newLogs.add(0, LedgerLog(LogType.WARN, "Macro Chain [Day $dayNum]: ${nextMacro.policyNote}"))
+            }
+
+            // Family Office daily compounding
+            val updatedFamilyOffice = if (working.familyOfficeAssets.isNotEmpty()) {
+                val regimeYieldMult = when (nextMacro.marketRegime) {
+                    MarketRegime.BULL_RUN -> 1.45
+                    MarketRegime.STEADY_GROWTH -> 1.0
+                    MarketRegime.CORRECTION -> 0.55
+                    MarketRegime.MARKET_CRASH -> 0.10
                 }
-                val newGdp = (nextMacro.gdpGrowthPct + Random.nextDouble(-0.35, 0.40)).coerceIn(4.20, 9.20)
-                val newUnemp = (nextMacro.unemploymentPct + Random.nextDouble(-0.30, 0.30)).coerceIn(4.50, 10.50)
-                val newUsdInr = (nextMacro.usdInrRate + Random.nextDouble(-0.80, 1.10)).coerceIn(79.0, 92.0)
-                nextMacro = MacroEconomyState(
-                    rbiRepoRatePct = newRepo,
-                    inflationPct = newInflation,
-                    fuelCostIndex = newFuel,
-                    gdpGrowthPct = newGdp,
-                    unemploymentPct = newUnemp,
-                    usdInrRate = newUsdInr,
-                    lastPolicyDay = dayNum,
-                    policyNote = note
-                )
-                newLogs.add(0, LedgerLog(LogType.WARN, "RBI Policy [Day $dayNum]: $note"))
+                working.familyOfficeAssets.map { fo ->
+                    val gain = (fo.currentValue * fo.dailyYieldRate * regimeYieldMult).roundToLong()
+                    fo.copy(currentValue = max(1_000L, fo.currentValue + gain))
+                }
+            } else {
+                working.familyOfficeAssets
             }
 
 
@@ -1766,7 +1786,8 @@ object BusinessEngine {
                     newLogs.add(0, LedgerLog(LogType.GOOD, "Price War Won! ${r.name} lost 15% market value — now cheaper to acquire!"))
                     r.copy(netWorth = weakenedNw)
                 } else if (isWeekBoundary) {
-                    val effectiveGrowth = if (nextWarIdx == idx) 0.99 else r.growthRate
+                    val moatDrag = min(0.015, getPatentMoatScore(working) * 0.0002)
+                    val effectiveGrowth = if (nextWarIdx == idx) 0.99 else max(1.005, r.growthRate - moatDrag)
                     r.copy(netWorth = max(100_000L, (r.netWorth * effectiveGrowth).roundToLong()))
                 } else {
                     r
@@ -1776,7 +1797,8 @@ object BusinessEngine {
             val nextIpo = if (working.ipoState.isListed) {
                 val avgRating = updatedBusinesses.map { it.rating }.average()
                 val profitMomentum = if (dayProfit > 0) 0.004 else -0.005
-                val marketSwing = Random.nextDouble(-0.018, 0.024) + econBias + profitMomentum + ((avgRating - 4.0) * 0.003)
+                val regimeBias = EconomyEngine.getStockRegimeAndMacroBias("NIFTYBEES", nextMacro)
+                val marketSwing = Random.nextDouble(-0.018, 0.024) + econBias + regimeBias + profitMomentum + ((avgRating - 4.0) * 0.003)
                 val updatedShare = max(12.0, working.ipoState.sharePrice * (1.0 + marketSwing))
                 working.ipoState.copy(
                     previousSharePrice = working.ipoState.sharePrice,
@@ -1898,6 +1920,7 @@ object BusinessEngine {
                 fixedDeposits = activeFds,
                 ownedRealEstate = updatedRealEstate,
                 macroEconomy = nextMacro,
+                familyOfficeAssets = updatedFamilyOffice,
                 monthlySummaries = nextMonthlySummaries,
                 annualSummaries = nextAnnualSummaries,
                 executiveProfiles = nextExecProfiles,
