@@ -108,7 +108,7 @@ class V28AuditAndSystemsTest {
     fun distinctIndustryModels_allEightSectorsProduceSectorSpecificEconomics() {
         val notes = mutableSetOf<String>()
         for (tpl in GameCatalog.businesses) {
-            val st = BusinessEngine.createNewGame("Dhanush", "Bengaluru", "Sector Co", 10_000_000L, 0L, tpl.id)
+            val st = BusinessEngine.createNewGame("Dhanush", "Bengaluru", "Sector Co", tpl.setupCost + 2_000_000L, 0L, tpl.id)
             val biz = st.ownedBusinesses.first()
             val econ = IndustryOperationsEngine.computeIndustryWeeklyEconomics(biz, st, 250_000L)
             assertTrue(econ.breakdownNote.isNotBlank())
@@ -116,7 +116,7 @@ class V28AuditAndSystemsTest {
             val pnl = BusinessEngine.calculateBusinessWeek(st, biz, false)
             assertEquals(econ.breakdownNote, pnl.sectorBreakdownNote)
         }
-        assertEquals(8, notes.size)
+        assertEquals(GameCatalog.businesses.size, notes.size)
     }
 
     @Test

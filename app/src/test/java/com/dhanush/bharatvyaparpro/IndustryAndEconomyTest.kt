@@ -12,7 +12,7 @@ class IndustryAndEconomyTest {
     fun industryOperations_allEightSectorsHaveDistinctTelemetryAndActions() {
         val titles = mutableSetOf<String>()
         for (tpl in GameCatalog.businesses) {
-            val st = BusinessEngine.createNewGame("Dhanush", "Bengaluru", "Multi Corp", 10_000_000L, 0L, tpl.id)
+            val st = BusinessEngine.createNewGame("Dhanush", "Bengaluru", "Multi Corp", tpl.setupCost + 2_000_000L, 0L, tpl.id)
             val view = IndustryOperationsEngine.getTelemetryView(st.ownedBusinesses.first(), st)
             titles.add(view.moduleTitle)
             assertTrue(view.primaryActionCost > 0L)
@@ -25,7 +25,7 @@ class IndustryAndEconomyTest {
             val res2 = IndustryOperationsEngine.performIndustryAction(res1.nextState, isPrimary = false)
             assertTrue(res2.changed)
         }
-        assertEquals(8, titles.size)
+        assertEquals(GameCatalog.businesses.size, titles.size)
     }
 
     @Test
