@@ -110,6 +110,80 @@ fun LazyListScope.teamAndBankSection(
         }
     }
 
+
+    // UPDATE v29: Staff Welfare Perks & Government MSME/PLI Scheme Grants
+    item(key = "team_welfare_grants_card") {
+        val comp = BusinessEngine.getComplianceScore(s)
+        SectionCard(
+            title = "Staff Welfare Perks & Govt Scheme Grants",
+            badge = "${s.activeWelfareIds.size} Welfare • $comp% Gov",
+            badgeColor = EmeraldBright,
+            subtitle = "Boost team capacity & cut stress with perks, and claim recurring Indian government incentives."
+        ) {
+            Text("STAFF WELFARE PROGRAMS", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            GameCatalog.staffWelfarePrograms.forEach { wp ->
+                val active = wp.id in s.activeWelfareIds
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (active) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(9.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(wp.name, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("+${wp.capacityGain} Cap • -${wp.stressDropWeekly} Stress/wk • ${BusinessEngine.formatINR(wp.weeklyCost)}/wk", fontSize = 10.5.sp, color = TextMuted)
+                        }
+                        Switch(checked = active, onCheckedChange = { vm.toggleWelfareProgram(wp.id) })
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("GOVERNMENT SCHEME GRANTS (MSME / EXPORT / PLI)", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            GameCatalog.govtSchemeGrants.forEach { gr ->
+                val lastDay = s.claimedGrantDays[gr.id] ?: -999L
+                val daysSince = s.totalDays - lastDay
+                val ready = comp >= gr.minComplianceScore && daysSince >= gr.cooldownDays
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, if (ready) EmeraldPrimary.copy(alpha = 0.6f) else BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(gr.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("+${BusinessEngine.formatINR(gr.grantAmount)}", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        }
+                        Text("${gr.bodyTag} • ${gr.description}", fontSize = 10.5.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Button(
+                            onClick = { vm.claimGovtSchemeGrant(gr.id) },
+                            enabled = ready,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(vertical = 4.dp)
+                        ) {
+                            Text(
+                                when {
+                                    comp < gr.minComplianceScore -> "Needs ${gr.minComplianceScore}% Governance Score"
+                                    daysSince < gr.cooldownDays -> "Available in ${gr.cooldownDays - daysSince}d"
+                                    else -> "Claim Grant (+${BusinessEngine.formatINR(gr.grantAmount)})"
+                                },
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     }
     if (!showTalentOnly) {
     item(key = "bank_loans_card") {
@@ -199,6 +273,189 @@ fun LazyListScope.teamAndBankSection(
                             OutlinedButton(onClick = { vm.breakFixedDepositEarly(fd.id) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
                                 Text("Break", fontSize = 11.sp, color = GoldAccent)
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+
+    // UPDATE v29: Supplier Trade Credit Lines & Corporate Insurance Policies
+    item(key = "bank_trade_credit_insurance_card") {
+        val totalSupCred = BusinessEngine.getTotalSupplierCreditOwed(s)
+        val monthlyIns = BusinessEngine.getMonthlyInsurancePremium(s)
+        SectionCard(
+            title = "Supplier Credit Lines & Business Insurance",
+            badge = "Credit ${BusinessEngine.formatINR(totalSupCred)} • Ins ${BusinessEngine.formatINR(monthlyIns)}/30d",
+            badgeColor = GoldAccent,
+            subtitle = "Use short-term vendor trade credit (pay early for discounts +5 CIBIL) and protect assets with corporate insurance."
+        ) {
+            if (s.activeSupplierCredits.isNotEmpty()) {
+                Text("ACTIVE SUPPLIER CREDIT LINES", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = RedLoss)
+                s.activeSupplierCredits.forEach { sc ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        shape = RoundedCornerShape(9.dp),
+                        color = BgCard,
+                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.6f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(sc.supplierName, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Owed ${BusinessEngine.formatINR(sc.principalOwed)} • Due in ${sc.daysRemaining}d (${sc.earlyDiscountPct}% early off)", fontSize = 10.5.sp, color = GoldChampagne)
+                            }
+                            Button(
+                                onClick = { vm.settleSupplierCreditEarly(sc.id) },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                shape = RoundedCornerShape(7.dp)
+                            ) {
+                                Text("Pay Early", fontSize = 10.5.sp)
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+
+            Text("DRAW VENDOR TRADE CREDIT", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            GameCatalog.supplierCreditOffers.forEach { offer ->
+                val active = s.activeSupplierCredits.any { it.id == offer.id }
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(9.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${offer.supplierName} (${offer.dueInDays}d)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            Text("${offer.sectorHint} • Early -${offer.discountIfPaidEarlyPct}% / Late +${offer.penaltyLatePct}%", fontSize = 10.sp, color = TextMuted)
+                        }
+                        OutlinedButton(
+                            onClick = { vm.takeSupplierCredit(offer.id) },
+                            enabled = !active,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(if (active) "Active" else "+${BusinessEngine.formatINR(offer.creditAmount)}", fontSize = 10.5.sp)
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("CORPORATE INSURANCE POLICIES", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = PurpleRoyal)
+            GameCatalog.insurancePolicies.forEach { pol ->
+                val active = pol.id in s.activeInsuranceIds
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (active) PurpleRoyal.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(9.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${pol.name} (${pol.coverageTag})", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            Text("${pol.description} • ${BusinessEngine.formatINR(pol.monthlyPremium)}/30d", fontSize = 10.sp, color = TextMuted)
+                        }
+                        Switch(checked = active, onCheckedChange = { vm.toggleInsurancePolicy(pol.id) })
+                    }
+                }
+            }
+        }
+    }
+
+    // UPDATE v29: Angel / Series A / Pre-IPO Equity Partner Rounds & B2B Export Orders
+    item(key = "bank_equity_rounds_exports_card") {
+        val nw = BusinessEngine.getNetWorth(s)
+        SectionCard(
+            title = "Private Equity Partner Rounds & B2B Export Orders",
+            badge = "${s.completedPartnerRoundIds.size} Rounds • ${s.completedExportOrderIds.size} Exports",
+            badgeColor = EmeraldBright,
+            subtitle = "Raise institutional equity capital (synced to Share Capital & Cap Table) and execute bulk B2B orders."
+        ) {
+            Text("PRIVATE EQUITY & ANGEL INVESTOR ROUNDS", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            GameCatalog.equityPartnerRounds.forEach { rd ->
+                val done = rd.id in s.completedPartnerRoundIds
+                val ok = nw >= rd.minNetWorth
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (done) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(rd.investorName, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("+${BusinessEngine.formatINR(rd.capitalInjection)}", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        }
+                        Text("${rd.focusTag} • +${rd.cibilBoost} CIBIL • -${rd.stressRelief} Stress", fontSize = 10.5.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Button(
+                            onClick = { vm.closeEquityPartnerRound(rd.id) },
+                            enabled = !done && ok,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(vertical = 4.dp)
+                        ) {
+                            Text(
+                                when {
+                                    done -> "Round Closed & On Cap Table ✓"
+                                    !ok -> "Needs ${BusinessEngine.formatINR(rd.minNetWorth)} Net Worth"
+                                    else -> "Close Equity Round (+${BusinessEngine.formatINR(rd.capitalInjection)})"
+                                },
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("INSTITUTIONAL B2B EXPORT ORDERS", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            GameCatalog.b2bExportOrders.forEach { ord ->
+                val done = ord.id in s.completedExportOrderIds
+                val ok = nw >= ord.minStageNetWorth
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (done) SkyInfo.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(ord.buyerTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("+${BusinessEngine.formatINR(ord.payoutAmount)}", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        }
+                        Text("${ord.corridorTag} • ${ord.description}", fontSize = 10.5.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(5.dp))
+                        OutlinedButton(
+                            onClick = { vm.fulfillB2bExportOrder(ord.id) },
+                            enabled = !done && ok,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(vertical = 4.dp)
+                        ) {
+                            Text(
+                                when {
+                                    done -> "Order Fulfilled ✓"
+                                    !ok -> "Needs ${BusinessEngine.formatINR(ord.minStageNetWorth)} Net Worth"
+                                    else -> "Fulfill Order (+${BusinessEngine.formatINR(ord.payoutAmount)})"
+                                },
+                                fontSize = 11.sp
+                            )
                         }
                     }
                 }

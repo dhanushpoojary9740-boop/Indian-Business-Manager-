@@ -91,6 +91,11 @@ fun LazyListScope.businessesSection(
                 isNight = isNight,
                 isFlashSaleActive = activeBiz.flashSaleDaysRemaining > 0
             )
+            Spacer(modifier = Modifier.height(6.dp))
+            LiveCashflowPulseGraph(
+                isProfitable = isProfitable,
+                capacityPct = pnl.capacityPct
+            )
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile("Daily Clients", "${pnl.actualDailyCustomers} / day", TextPrimary, Modifier.weight(1f))
@@ -508,6 +513,206 @@ fun LazyListScope.businessesSection(
                                 contentPadding = PaddingValues(vertical = 4.dp)
                             ) {
                                 Text("Award Procurement Bid (${BusinessEngine.formatINR(offer.upfrontCommitment)})", fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+
+    // UPDATE v29: Corporate Tech Upgrades (Unlocks ach_tech_pioneer & cuts power/spoilage/GST!)
+    item(key = "biz_tech_upgrades_card") {
+        SectionCard(
+            title = "Corporate Tech & Automation Upgrades",
+            badge = "${s.unlockedUpgrades.size} / ${GameCatalog.businessUpgrades.size} Active",
+            badgeColor = SkyInfo,
+            subtitle = "Company-wide upgrades boosting capacity, repeat clients, solar savings, QA, and GST credits.",
+            accentBorder = true
+        ) {
+            GameCatalog.businessUpgrades.forEach { upg ->
+                val owned = upg.id in s.unlockedUpgrades
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (owned) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, if (owned) EmeraldPrimary.copy(alpha = 0.55f) else BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(upg.title, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                            Text(upg.benefitBadge, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = EmeraldBright)
+                        }
+                        Text(upg.description, fontSize = 10.5.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(5.dp))
+                        if (owned) {
+                            Text("INSTALLED ACROSS GROUP ✓", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        } else {
+                            Button(
+                                onClick = { vm.buyBusinessUpgrade(upg.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(vertical = 4.dp)
+                            ) {
+                                Text("Install Upgrade (${BusinessEngine.formatINR(upg.cost)})", fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // UPDATE v29: B2B Client Contracts (Unlocks ach_contract_pro & recurring daily revenue!)
+    item(key = "biz_b2b_contracts_card") {
+        val compScore = BusinessEngine.getComplianceScore(s)
+        SectionCard(
+            title = "Enterprise B2B Client Contracts",
+            badge = "${s.activeContracts.size} Active",
+            badgeColor = GoldAccent,
+            subtitle = "Sign recurring multi-week B2B retainers with completion bonuses (Compliance: $compScore%).",
+            accentBorder = true
+        ) {
+            if (s.activeContracts.isNotEmpty()) {
+                Text("ACTIVE RUNNING CONTRACTS", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                s.activeContracts.forEach { ac ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        shape = RoundedCornerShape(9.dp),
+                        color = EmeraldPrimary.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.5f))
+                    ) {
+                        Column(modifier = Modifier.padding(9.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("${ac.clientName} — ${ac.title}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text("${ac.daysRemaining}d left", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                            }
+                            Text(
+                                "+${BusinessEngine.formatINR(ac.dailyPayout)}/day • Completion Bonus +${BusinessEngine.formatINR(ac.completionBonus)}",
+                                fontSize = 10.5.sp,
+                                color = EmeraldBright
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+
+            Text("AVAILABLE CONTRACTS FOR YOUR COMPANIES", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            val ownedIds = s.ownedBusinesses.map { it.id }.toSet()
+            val sortedContracts = GameCatalog.contracts.sortedByDescending { it.requiredBizId in ownedIds }
+            sortedContracts.forEach { cnt ->
+                val isRunning = s.activeContracts.any { it.templateId == cnt.id }
+                val ownsReq = cnt.requiredBizId in ownedIds
+                val reqName = BusinessEngine.getTemplate(cnt.requiredBizId).name
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, if (ownsReq) BorderGold else BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${cnt.clientName} (${cnt.durationDays}d)", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("+${BusinessEngine.formatINR(cnt.dailyPayout)}/d", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        }
+                        Text("${cnt.title} • Bonus ${BusinessEngine.formatINR(cnt.completionBonus)} • Deposit ${BusinessEngine.formatINR(cnt.upfrontDeposit)}", fontSize = 10.5.sp, color = TextMuted)
+                        Text("Needs: $reqName • ★${cnt.minRating} • ${cnt.minCompliance}% Compliance", fontSize = 10.sp, color = if (ownsReq) SkyInfo else TextMuted)
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Button(
+                            onClick = { vm.signSupplyContract(cnt.id) },
+                            enabled = !isRunning && ownsReq,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(vertical = 4.dp)
+                        ) {
+                            Text(
+                                when {
+                                    isRunning -> "Contract Active ✓"
+                                    !ownsReq -> "Launch $reqName First"
+                                    else -> "Sign Contract (Deposit ${BusinessEngine.formatINR(cnt.upfrontDeposit)})"
+                                },
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // UPDATE v29: Franchise Partner Licensing & Regional Warehouses
+    item(key = "biz_franchise_warehouse_card") {
+        val dailyRoyalty = BusinessEngine.getFranchiseDailyRoyalty(s)
+        val whDiscountPct = ((1.0 - BusinessEngine.getWarehouseCogsDiscount(s)) * 100.0).roundToInt()
+        SectionCard(
+            title = "Franchise Licensing & Fulfillment Warehouses",
+            badge = "+${BusinessEngine.formatINR(dailyRoyalty)}/d • -$whDiscountPct% COGS",
+            badgeColor = EmeraldBright,
+            subtitle = "License your brand to partner cities for passive royalties and unlock warehouses to cut direct costs."
+        ) {
+            Text("FRANCHISE PARTNER DEALS", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            GameCatalog.franchiseDeals.forEach { deal ->
+                val active = deal.id in s.activeFranchiseIds
+                val ownsReq = s.ownedBusinesses.any { it.id == deal.requiredBizId }
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (active) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${deal.title} (${deal.partnerCity})", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("+${BusinessEngine.formatINR(deal.dailyRoyalty)}/d", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        }
+                        Text("Upfront Fee +${BusinessEngine.formatINR(deal.upfrontFee)} • Min Rep ${deal.minReputation}/100", fontSize = 10.5.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(5.dp))
+                        if (active) {
+                            Text("FRANCHISE PAYING DAILY ROYALTIES ✓", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        } else {
+                            Button(
+                                onClick = { vm.launchFranchisePartner(deal.id) },
+                                enabled = ownsReq,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(vertical = 4.dp)
+                            ) {
+                                Text(if (ownsReq) "License Franchise (+${BusinessEngine.formatINR(deal.upfrontFee)})" else "Own ${BusinessEngine.getTemplate(deal.requiredBizId).name} First", fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("FULFILLMENT WAREHOUSE TIERS", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            GameCatalog.warehouseTiers.forEach { wh ->
+                val unlocked = wh.id in s.unlockedWarehouseIds
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (unlocked) SkyInfo.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(wh.name, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(wh.capacityTag, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        }
+                        Text("${wh.description} (${BusinessEngine.formatINR(wh.weeklyHoldCost)}/wk hold)", fontSize = 10.5.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(5.dp))
+                        if (unlocked) {
+                            Text("WAREHOUSE ACTIVE ✓", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        } else {
+                            OutlinedButton(
+                                onClick = { vm.toggleWarehouseTier(wh.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(vertical = 4.dp)
+                            ) {
+                                Text("Commission Warehouse (${BusinessEngine.formatINR(wh.setupCost)})", fontSize = 11.sp)
                             }
                         }
                     }

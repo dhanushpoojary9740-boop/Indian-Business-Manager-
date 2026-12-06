@@ -32,6 +32,16 @@ fun LazyListScope.empireHqSection(
     onNavigateTab: (Int) -> Unit
 ) {
 
+
+    // UPDATE v29: Live NSE/BSE & IPO Ticker Marquee (tap to jump to Bank & NSE)
+    item(key = "hq_live_market_ticker") {
+        LiveMarketTickerMarquee(
+            ipoState = s.ipoState,
+            treasuryPrices = s.treasuryPrices,
+            onClickTicker = { onNavigateTab(4) }
+        )
+    }
+
     // UPDATE v26: Executive Pending Decisions Inbox & Universal Quick Search
     item(key = "hq_terminal_inbox_search_card") {
         var searchQuery by remember { mutableStateOf("") }

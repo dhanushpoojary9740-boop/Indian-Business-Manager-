@@ -275,6 +275,12 @@ fun LazyListScope.financeSection(
             Text("NON-CURRENT ASSETS (LONG-TERM)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
             LedgerRow("Operating Companies & Equipment (Net)", BusinessEngine.formatINR(bs.fixedAssetsNet))
             LedgerRow("Factories & Supply Chain Plants", BusinessEngine.formatINR(bs.factoriesAndSupplyValue), PurpleRoyal)
+            if (bs.corporateHqValue > 0L) {
+                LedgerRow("Corporate HQ Land, Tower & Floors", BusinessEngine.formatINR(bs.corporateHqValue), GoldAccent)
+            }
+            if (bs.acquiredRivalsValue > 0L) {
+                LedgerRow("Acquired Rival Companies (M&A)", BusinessEngine.formatINR(bs.acquiredRivalsValue), EmeraldBright)
+            }
             LedgerRow("Commercial Real Estate", BusinessEngine.formatINR(bs.realEstateValue), GoldChampagne)
             LedgerRow("India States, City & Global Hubs", BusinessEngine.formatINR(bs.subsidiariesAndHubsValue))
             LedgerRow("Intangible R&D Patents & IP", BusinessEngine.formatINR(bs.intangiblePatentsValue), PurpleRoyal)
@@ -285,6 +291,18 @@ fun LazyListScope.financeSection(
             Spacer(modifier = Modifier.height(8.dp))
             Text("CURRENT & LONG-TERM LIABILITIES", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = RedLoss)
             LedgerRow("Vendor Payables (Current)", "-${BusinessEngine.formatINR(wPay)}", GoldAccent)
+            if (wPay > 0L) {
+                Spacer(modifier = Modifier.height(4.dp))
+                OutlinedButton(
+                    onClick = { vm.settleSupplierPayables() },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(vertical = 3.dp)
+                ) {
+                    Text("Settle Vendor Payables Early (${BusinessEngine.formatINR(wPay)} • +4 CIBIL)", fontSize = 11.sp)
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+            }
             LedgerRow("Supplier Credit Lines (Current)", "-${BusinessEngine.formatINR(supCred)}", GoldAccent)
             LedgerRow("Accrued GST Tax Liability (Current)", "-${BusinessEngine.formatINR(bs.gstLiabilityPayable)}", PurpleRoyal)
             LedgerRow("Bank Debt (Current + Long-Term)", "-${BusinessEngine.formatINR(bLoan)}", RedLoss)
