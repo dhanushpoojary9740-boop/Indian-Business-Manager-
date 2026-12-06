@@ -395,4 +395,56 @@ object FinanceManager {
             "Insurance Claim Settled: +${BusinessEngine.formatINR(approvedPayout)}!"
         )
     }
+
+    fun toggleInsurancePolicy(state: GameState, policyId: String): DomainActionResult {
+        val policy = GameCatalog.insurancePolicies.firstOrNull { it.id == policyId }
+            ?: return DomainActionResult(state, "Policy not found.", changed = false, recordCashDelta = false)
+        val isActive = policyId in state.activeInsuranceIds
+        if (isActive) {
+            val logs = listOf(LedgerLog(LogType.GOOD, "Cancelled ${policy.name}.")) + state.logs
+            return DomainActionResult(
+                BusinessEngine.recalculatePreview(
+                    state.copy(
+                        activeInsuranceIds = state.activeInsuranceIds - policyId,
+                        logs = logs.take(55)
+                    )
+                ),
+                "Policy cancelled",
+                changed = true,
+                recordCashDelta = false
+            )
+        }
+        val premium = policy.monthlyPremium
+        if (state.cash < premium) {
+            return DomainActionResult(
+                state,
+                "Need ${BusinessEngine.formatINR(premium)} cash to pay initial monthly premium for ${policy.name}.",
+                changed = false,
+                recordCashDelta = false
+            )
+        }
+        val nextCash = state.cash - premium
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "INSURANCE",
+            "Activated ${policy.name}",
+            "Initial 30-day policy premium (${policy.coverageTag})",
+            -premium, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Activated ${policy.name} (paid initial ${BusinessEngine.formatINR(premium)} premium).")
+        ) + state.logs
+        return DomainActionResult(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    activeInsuranceIds = state.activeInsuranceIds + policyId,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            "Policy active (-${BusinessEngine.formatINR(premium)} premium)!",
+            changed = true,
+            recordCashDelta = true
+        )
+    }
 }

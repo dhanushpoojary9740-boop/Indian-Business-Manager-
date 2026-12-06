@@ -113,7 +113,21 @@ object VentureManager {
             "Opened Division #${biz.branches + 1} (${tpl.name})", "Expanded operating footprint",
             -branchCost, nextCash
         )
-        val updated = state.ownedBusinesses.map { if (it.id == biz.id) it.copy(branches = it.branches + 1) else it }
+        val updated = state.ownedBusinesses.map { b ->
+            if (b.id == biz.id) {
+                val nextBranches = b.branches + 1
+                val ensured = BusinessEngine.ensureProducts(b)
+                val scaledProducts = ensured.products.map { p ->
+                    val baseMax = max(1, p.maxStock / max(1, b.branches))
+                    val newMax = baseMax * nextBranches
+                    p.copy(
+                        maxStock = newMax,
+                        stockUnits = minOf(newMax, p.stockUnits + (baseMax * 3 / 4))
+                    )
+                }
+                ensured.copy(branches = nextBranches, products = scaledProducts)
+            } else b
+        }
         return DomainActionResult(
             BusinessEngine.recalculatePreview(state.copy(cash = nextCash, ownedBusinesses = updated, cashTransactions = txns)),
             "Division #${biz.branches + 1} opened!"

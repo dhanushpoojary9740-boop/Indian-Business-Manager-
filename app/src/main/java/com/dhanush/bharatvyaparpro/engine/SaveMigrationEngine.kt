@@ -234,12 +234,32 @@ object SaveMigrationEngine {
         } else {
             state.ipoState
         }
+        val repairedLoans = if (state.totalDebt > 0L && state.activeLoans.isEmpty()) {
+            listOf(
+                com.dhanush.bharatvyaparpro.model.LoanRecord(
+                    id = "loan_repaired_1",
+                    lenderName = "SBI Corporate Term Loan",
+                    originalPrincipal = state.totalDebt,
+                    outstandingPrincipal = state.totalDebt,
+                    annualInterestRate = state.loanInterestRate.coerceIn(0.065, 0.195),
+                    emiAmount = kotlin.math.max(1_500L, (state.totalDebt * 0.035).toLong()),
+                    startDay = state.totalDays,
+                    maturityDay = state.totalDays + 360L,
+                    remainingInstallments = 12,
+                    collateralNote = "Repaired Corporate Credit Facility",
+                    status = "ACTIVE"
+                )
+            )
+        } else {
+            state.activeLoans
+        }
         val withGov = CorporateManager.ensureGovernanceInitialized(state.copy(ipoState = repairedIpo))
         return withGov.copy(
             saveVersion = CURRENT_SAVE_VERSION,
             selectedBizId = validSelected,
             ownedBusinesses = validBiz,
             ipoState = repairedIpo,
+            activeLoans = repairedLoans,
             unlockedStateIds = (withGov.unlockedStateIds + "st_karnataka").distinct(),
             treasuryPrices = BusinessEngine.ensureDefaultTreasuryPrices(withGov)
         )

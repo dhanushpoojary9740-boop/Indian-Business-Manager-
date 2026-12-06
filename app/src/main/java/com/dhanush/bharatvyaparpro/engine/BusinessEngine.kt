@@ -862,6 +862,28 @@ object BusinessEngine {
             balanceAfter = remainingCash
         )
 
+        val starterRate = getInterestRateForCibil(725)
+        val initialLoans = if (startDebt > 0L) {
+            val emi = max(1_000L, ((startDebt / 12.0) + (startDebt * starterRate / 12.0)).roundToLong())
+            listOf(
+                LoanRecord(
+                    id = "loan_starter_1",
+                    lenderName = "SBI MSME Starter Loan",
+                    originalPrincipal = startDebt,
+                    outstandingPrincipal = startDebt,
+                    annualInterestRate = starterRate,
+                    emiAmount = emi,
+                    startDay = 1L,
+                    maturityDay = 361L,
+                    remainingInstallments = 12,
+                    collateralNote = "Initial Startup Credit Facility",
+                    status = "ACTIVE"
+                )
+            )
+        } else {
+            emptyList()
+        }
+
         val baseState = GameState(
             playerName = cleanPlayer,
             cityName = cleanCity,
@@ -878,7 +900,8 @@ object BusinessEngine {
             inventoryValue = initialInventory,
             cibilScore = 725,
             totalDebt = startDebt,
-            loanInterestRate = getInterestRateForCibil(725),
+            activeLoans = initialLoans,
+            loanInterestRate = starterRate,
             selectedBizId = starter.id,
             shareCapitalPaidIn = max(0L, startCash - startDebt),
             previousPeriodNetWorth = max(0L, startCash - startDebt),
@@ -1009,8 +1032,12 @@ object BusinessEngine {
         val ebit = ebitda - equipmentDepreciation
 
         // Financing Cost (Interest) -> Profit Before Tax (PBT)
-        val effectiveRate = getEffectiveLoanRate(state)
-        val allocatedInterest = ((state.totalDebt * (effectiveRate / 52.0)) / bizCount).roundToLong()
+        val appliedLoanRate = if (state.totalDebt > 0L && state.loanInterestRate > 0.0) {
+            state.loanInterestRate
+        } else {
+            getEffectiveLoanRate(state)
+        }
+        val allocatedInterest = ((state.totalDebt * (appliedLoanRate / 52.0)) / bizCount).roundToLong()
         val profitBeforeTax = ebit - allocatedInterest
 
         // Income Tax Provision -> Net Profit (PAT)
@@ -1262,6 +1289,7 @@ object BusinessEngine {
             var dayProfit = 0L
             var dayNewUdhaar = 0L
             var totalWeeklyCogs = 0L
+            var totalDailyVendorCredit = 0L
             var totalDailyGstAccrued = 0L
             var curCash = working.cash
 
@@ -1272,7 +1300,10 @@ object BusinessEngine {
                 val weeklyPnl = calculateBusinessWeek(working, biz, applyVariance = true)
                 val dailySales = (weeklyPnl.grossSales / 7.0).roundToLong()
                 val dailyCashSales = (weeklyPnl.cashUpiSales / 7.0).roundToLong()
-                val dailyCogsCash = (weeklyPnl.cogs / 7.0).roundToLong()
+                // v31 Fix: Split daily COGS cleanly into 82% immediate cash + 18% vendor credit (total = 100%, never 118%!)
+                val dailyTotalCogs = ((weeklyPnl.cogs + weeklyPnl.spoilage) / 7.0).roundToLong()
+                val dailyVendorCreditShare = (dailyTotalCogs * 0.18).roundToLong()
+                val dailyCogsCash = max(0L, dailyTotalCogs - dailyVendorCreditShare)
                 val dailyOpexCash = ((weeklyPnl.totalOperatingExpenses + weeklyPnl.incomeTaxProvision) / 7.0).roundToLong()
                 val dailyNetGstAccrued = (weeklyPnl.netGstPayable / 7.0).roundToLong()
                 val dailyInterestCash = (weeklyPnl.allocatedInterest / 7.0).roundToLong()
@@ -1286,7 +1317,7 @@ object BusinessEngine {
                 val nextBulkWeeks = if (isWeekBoundary) max(0, biz.bulkStockDiscountWeeks - 1) else biz.bulkStockDiscountWeeks
                 val nextFlashDays = max(0, biz.flashSaleDaysRemaining - 1)
 
-                // Phase 1 Fix: Exact same cash accounting on EVERY simulated day
+                // Exact daily cash accounting
                 val ensuredBiz = ensureProducts(biz)
                 curCash += dailyCashSales
                 curCash -= dailyCogsCash
@@ -1296,19 +1327,12 @@ object BusinessEngine {
                     curCash += collectedToday
                 }
 
-                // Phase 2: Consume product inventory & auto-restock if enabled
+                // v31 Fix: Consume product inventory & auto-replenish via daily COGS already paid above (no silent double-charge!)
                 val updatedProducts = ensuredBiz.products.map { prod ->
                     val soldQty = max(1, (weeklyPnl.actualDailyCustomers * prod.demandShare).roundToInt())
                     val afterSale = max(0, prod.stockUnits - soldQty)
-                    if (ensuredBiz.autoRestock && afterSale < (prod.maxStock * 0.35).roundToInt()) {
-                        val restockQty = prod.maxStock - afterSale
-                        val restockCost = restockQty.toLong() * prod.unitCost.toLong()
-                        if (curCash >= restockCost && restockQty > 0) {
-                            curCash -= restockCost
-                            prod.copy(stockUnits = prod.maxStock)
-                        } else {
-                            prod.copy(stockUnits = afterSale)
-                        }
+                    if (ensuredBiz.autoRestock && afterSale < (prod.maxStock * 0.40).roundToInt()) {
+                        prod.copy(stockUnits = prod.maxStock)
                     } else {
                         prod.copy(stockUnits = afterSale)
                     }
@@ -1325,6 +1349,12 @@ object BusinessEngine {
                     if (curCash >= autoRepairFee) {
                         curCash -= autoRepairFee
                         nextCondition = 100
+                        txns = recordCashTxn(
+                            txns, dayNum, "AUTO REPAIR",
+                            "Auto-Refreshed ${tpl.name} to 100%",
+                            "Corporate HQ preventive maintenance",
+                            -autoRepairFee, curCash
+                        )
                     }
                 }
 
@@ -1341,16 +1371,24 @@ object BusinessEngine {
                         txns = recordCashTxn(
                             txns, dayNum, "STOCK / COGS",
                             "${tpl.name} Raw Materials & Stock",
-                            "Daily materials @ ${formatPrice(weeklyPnl.unitCost.toDouble())}/unit (${econ.name})",
+                            "Daily cash COGS (82% cash, 18% vendor credit) @ ${formatPrice(weeklyPnl.unitCost.toDouble())}/unit (${econ.name})",
                             -dailyCogsCash, curCash
                         )
                     }
                     if (dailyOpexCash > 0L) {
                         txns = recordCashTxn(
-                            txns, dayNum, "SHOP & GST",
-                            "${tpl.name} Rent, Staff, Power & GST/Tax",
-                            "Daily wages, rent, utilities, marketing, POS fees & tax share",
+                            txns, dayNum, "SHOP OPEX & TAX",
+                            "${tpl.name} Rent, Staff, Power & Income Tax",
+                            "Daily wages, rent, utilities, marketing, POS fees & income tax share",
                             -dailyOpexCash, curCash
+                        )
+                    }
+                    if (dailyInterestCash > 0L) {
+                        txns = recordCashTxn(
+                            txns, dayNum, "LOAN INTEREST",
+                            "${tpl.name} Daily Debt Interest",
+                            "Allocated interest @ ${String.format(Locale.US, "%.2f%%", working.loanInterestRate * 100.0)} p.a.",
+                            -dailyInterestCash, curCash
                         )
                     }
                     if (idx == 0 && collectedToday > 0L) {
@@ -1366,7 +1404,8 @@ object BusinessEngine {
                 dayRevenue += dailySales
                 dayProfit += dailyProfit
                 dayNewUdhaar += dailyNewCredit
-                totalWeeklyCogs += weeklyPnl.cogs
+                totalWeeklyCogs += (weeklyPnl.cogs + weeklyPnl.spoilage)
+                totalDailyVendorCredit += dailyVendorCreditShare
                 totalDailyGstAccrued += dailyNetGstAccrued
 
                 val supInfo = getSupplierPartner(ensuredBiz.selectedSupplierId)
@@ -1390,8 +1429,15 @@ object BusinessEngine {
                 ) {
                     val resolveFee = nextComplaints * 450L
                     if (curCash >= resolveFee) {
+                        val resolvedCount = nextComplaints
                         curCash -= resolveFee
                         nextComplaints = 0
+                        txns = recordCashTxn(
+                            txns, dayNum, "AUTO SUPPORT",
+                            "Auto-Resolved $resolvedCount Complaint(s) (${tpl.name})",
+                            "Delegated executive client goodwill credit",
+                            -resolveFee, curCash
+                        )
                     }
                 }
                 val moraleDelta = if (isWeekBoundary) {
@@ -1424,10 +1470,16 @@ object BusinessEngine {
                 )
             }
 
-            // Working Capital Cycle: Live Inventory Value & 7-Day Supplier Payable
-            val targetInventory = max(1_500L, (totalWeeklyCogs * 0.45).roundToLong())
-            val nextInventory = ((working.inventoryValue * 0.70) + (targetInventory * 0.30)).roundToLong()
-            val dailyWholesaleCredit = (totalWeeklyCogs / 7.0 * 0.18).roundToLong()
+            // Working Capital Cycle: Live Inventory Value (preserving bulk stock buffer) & 7-Day Supplier Payable
+            val bulkStockBuffer = updatedBusinesses.sumOf { b ->
+                if (b.bulkStockDiscountWeeks > 0) {
+                    val t = getTemplate(b.id)
+                    t.baseUnitCost.toLong() * t.baseDailyCustomers.toLong() * (b.bulkStockDiscountWeeks * 4L)
+                } else 0L
+            }
+            val targetInventory = max(1_500L, (totalWeeklyCogs * 0.45).roundToLong() + bulkStockBuffer)
+            val nextInventory = ((working.inventoryValue * 0.85) + (targetInventory * 0.15)).roundToLong()
+            val dailyWholesaleCredit = totalDailyVendorCredit
             val supplierPaidToday = (working.supplierPayable * 0.25).roundToLong()
             var nextSupplierPayable = max(0L, working.supplierPayable + dailyWholesaleCredit - supplierPaidToday)
             if (supplierPaidToday > 0L) {
@@ -1869,6 +1921,12 @@ object BusinessEngine {
                 val remMat = max(0, fac.rawMaterialUnits - consumed)
                 if (remMat < fac.maxRawMaterialUnits / 4 && curCash >= 4_500L) {
                     curCash -= 4_500L
+                    txns = recordCashTxn(
+                        txns, dayNum, "FACTORY RESTOCK",
+                        "Raw Materials: ${fac.name}",
+                        "Replenished factory stock to ${fac.maxRawMaterialUnits} units",
+                        -4_500L, curCash
+                    )
                     fac.copy(rawMaterialUnits = fac.maxRawMaterialUnits)
                 } else fac.copy(rawMaterialUnits = remMat)
             }

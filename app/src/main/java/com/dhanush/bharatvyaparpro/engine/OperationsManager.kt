@@ -118,7 +118,14 @@ object OperationsManager {
             -cost, nextCash
         )
         return DomainActionResult(
-            BusinessEngine.recalculatePreview(state.copy(cash = nextCash, ownedBusinesses = updatedBiz, cashTransactions = txns)),
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    inventoryValue = state.inventoryValue + cost,
+                    ownedBusinesses = updatedBiz,
+                    cashTransactions = txns
+                )
+            ),
             "Refilled ${prod.name} (+$missing units)!"
         )
     }
