@@ -28,7 +28,7 @@ data class BusinessTemplate(
     val maxDailyCapacity: Int,
     val tagline: String,
     val blueprint: List<BlueprintStep>,
-    val workingHours: String = "08:00 AM – 09:30 PM",
+    val workingHours: String = "09:00 AM – 07:30 PM",
     val keyRawMaterials: String = "",
     val unitBreakdownNote: String = "",
     val requiredPermitsNote: String = "",
@@ -98,6 +98,24 @@ data class BalanceSheetSnapshot(
     val ownerNetEquity: Long
 )
 
+@Serializable
+data class CashFlowForecast(
+    val dailyNetCashflow: Long,
+    val projected30dCash: Long,
+    val projected60dCash: Long,
+    val projected90dCash: Long,
+    val runwayDays: Int
+)
+
+@Serializable
+data class FinancialRiskSnapshot(
+    val statusLabel: String,
+    val debtToEquityRatio: Double,
+    val currentRatio: Double,
+    val interestCoverageRatio: Double,
+    val isInsolvencyRisk: Boolean,
+    val advisoryNote: String
+)
 
 @Serializable
 data class ProductSku(
@@ -136,6 +154,9 @@ data class OwnedBusiness(
     val shopCondition: Int = 100,
     val selectedSupplierId: String = "sup_std",
     val customerLoyaltyScore: Int = 62,
+    val openComplaints: Int = 0,
+    val employeeMorale: Int = 78,
+    val supplierDelayDays: Int = 0,
     val autoRestock: Boolean = true,
     val products: List<OwnedProductState> = emptyList(),
     val lastPnL: WeeklyPnL? = null,
@@ -216,6 +237,18 @@ data class FounderProfile(
 )
 
 @Serializable
+data class LuxuryAssetTemplate(
+    val id: String,
+    val name: String,
+    val category: String,
+    val cost: Long,
+    val assetValue: Long,
+    val reputationGain: Int,
+    val stressRelief: Int,
+    val description: String
+)
+
+@Serializable
 enum class LogType { GOOD, WARN, BAD }
 
 @Serializable
@@ -234,6 +267,13 @@ data class CashTransactionEntry(
 data class LedgerLog(
     val type: LogType,
     val text: String
+)
+
+@Serializable
+data class BusinessNewsItem(
+    val dayNumber: Long,
+    val category: String,
+    val headline: String
 )
 
 @Serializable
@@ -328,6 +368,7 @@ data class ExpansionCity(
     val regionTag: String,
     val unlockCost: Long,
     val demandBonusPct: Int,
+    val costOverheadPct: Int = 0,
     val specialty: String,
     val mapX: Float,
     val mapY: Float
@@ -342,7 +383,6 @@ data class BusinessUpgrade(
     val description: String
 )
 
-
 @Serializable
 data class AuditRecord(
     val id: String = "",
@@ -355,7 +395,6 @@ data class AuditRecord(
     val complianceImpact: Int = 0,
     val passed: Boolean = true
 )
-
 
 @Serializable
 data class IndianSeason(
@@ -387,7 +426,6 @@ data class AdvisorRecommendation(
     val reason: String,
     val actionHint: String
 )
-
 
 @Serializable
 data class SupplierCreditOffer(
@@ -421,7 +459,6 @@ data class InsurancePolicy(
     val description: String
 )
 
-
 @Serializable
 data class GovtSchemeGrant(
     val id: String,
@@ -432,7 +469,6 @@ data class GovtSchemeGrant(
     val cooldownDays: Int,
     val description: String
 )
-
 
 @Serializable
 data class FranchisePartnerDeal(
@@ -473,7 +509,6 @@ data class TaxComplianceTracker(
     val lastAdvanceTaxDay: Long = 0L
 )
 
-
 @Serializable
 data class B2bExportOrder(
     val id: String,
@@ -504,7 +539,6 @@ data class DailyRoutineTracker(
     val totalCheckins: Int = 0
 )
 
-
 @Serializable
 data class GlobalMarketZone(
     val id: String,
@@ -528,7 +562,6 @@ data class EmpireDirective(
     val description: String
 )
 
-
 @Serializable
 data class ExecutiveRole(
     val id: String,
@@ -537,6 +570,21 @@ data class ExecutiveRole(
     val minNetWorth: Long,
     val benefitBadge: String,
     val description: String
+)
+
+@Serializable
+data class ExecutiveProfileState(
+    val roleId: String,
+    val skillLevel: Int = 3,
+    val loyaltyScore: Int = 78,
+    val weeksServed: Int = 0
+)
+
+@Serializable
+data class DelegationPolicy(
+    val autoCollectReceivables: Boolean = false,
+    val autoResolveComplaints: Boolean = false,
+    val autoPayWholesalers: Boolean = false
 )
 
 @Serializable
@@ -568,13 +616,20 @@ data class OwnedRealEstate(
     val purchasedDay: Long
 )
 
-
 @Serializable
 data class MonthlyFinancialSummary(
     val monthNumber: Int,
     val revenue: Long,
     val netProfit: Long,
     val endingCash: Long,
+    val endingNetWorth: Long
+)
+
+@Serializable
+data class AnnualFinancialSummary(
+    val yearNumber: Int,
+    val revenue: Long,
+    val netProfit: Long,
     val endingNetWorth: Long
 )
 
@@ -605,7 +660,6 @@ data class MacroEconomyState(
     val lastPolicyDay: Long = 1L,
     val policyNote: String = "RBI holds Repo Rate steady at 6.50%."
 )
-
 
 @Serializable
 data class GlobalSubsidiary(
@@ -638,7 +692,7 @@ data class GameState(
     val totalDebt: Long = 0L,
     val loanInterestRate: Double = 0.11,
     val economyIndex: Int = 0,
-    val selectedBizId: String = "tiffin_cart",
+    val selectedBizId: String = "agency_growth",
     val ownedBusinesses: List<OwnedBusiness> = emptyList(),
     val staffCounts: Map<String, Int> = emptyMap(),
     val licenses: List<String> = listOf("udyam"),
@@ -678,9 +732,14 @@ data class GameState(
     val routineTracker: DailyRoutineTracker = DailyRoutineTracker(),
     val lastAuditDay: Long = 0L,
     val lastEventDay: Long = 0L,
-    val saveVersion: Int = 5,
+    val saveVersion: Int = 6,
     val monthlySummaries: List<MonthlyFinancialSummary> = emptyList(),
+    val annualSummaries: List<AnnualFinancialSummary> = emptyList(),
     val departmentBudgets: DepartmentBudgetState = DepartmentBudgetState(),
+    val executiveProfiles: Map<String, ExecutiveProfileState> = emptyMap(),
+    val delegationPolicy: DelegationPolicy = DelegationPolicy(),
+    val newsFeed: List<BusinessNewsItem> = emptyList(),
+    val ownedLuxuryAssetIds: List<String> = emptyList(),
     val ownedSubsidiaryIds: List<String> = emptyList(),
     val activeRivalWarIndex: Int? = null,
     val rivalWarDaysRemaining: Int = 0,
