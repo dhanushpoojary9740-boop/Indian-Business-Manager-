@@ -255,6 +255,50 @@ object GameCatalog {
         )
     )
 
+
+    val globalSubsidiaries: List<GlobalSubsidiary> = listOf(
+        GlobalSubsidiary(
+            id = "sub_mena_foods",
+            name = "Bharat Foods MENA LLC",
+            zoneId = "wz_gulf_uae",
+            regionLabel = "Dubai, UAE",
+            setupCost = 4_500_000L,
+            dailyIncome = 28_000L,
+            worldScoreBonus = 8,
+            description = "Regional food & spice distribution subsidiary serving Gulf supermarkets."
+        ),
+        GlobalSubsidiary(
+            id = "sub_apac_commerce",
+            name = "Bharat Commerce APAC Pte Ltd",
+            zoneId = "wz_apac_sgp",
+            regionLabel = "Singapore",
+            setupCost = 14_000_000L,
+            dailyIncome = 85_000L,
+            worldScoreBonus = 12,
+            description = "Asia-Pacific trade, supply chain & digital retail holding company."
+        ),
+        GlobalSubsidiary(
+            id = "sub_eu_retail",
+            name = "Bharat Brands Europe Ltd",
+            zoneId = "wz_eu_london",
+            regionLabel = "London, UK",
+            setupCost = 36_000_000L,
+            dailyIncome = 220_000L,
+            worldScoreBonus = 16,
+            description = "European flagship retail and consumer brands subsidiary."
+        ),
+        GlobalSubsidiary(
+            id = "sub_us_holdings",
+            name = "Bharat Global Holdings Inc.",
+            zoneId = "wz_us_ny",
+            regionLabel = "New York, USA",
+            setupCost = 85_000_000L,
+            dailyIncome = 520_000L,
+            worldScoreBonus = 24,
+            description = "North American headquarters competing directly for World No. 1 status."
+        )
+    )
+
     val worldZones: List<GlobalMarketZone> = listOf(
         GlobalMarketZone(
             id = "wz_gulf_uae",
