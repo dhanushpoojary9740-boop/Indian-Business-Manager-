@@ -1166,3 +1166,57 @@ fun FloatingCashDeltaBadge(
         }
     }
 }
+
+
+@Composable
+fun InteractiveStockSparkline(
+    prices: List<Double>,
+    modifier: Modifier = Modifier
+) {
+    val pts = if (prices.size >= 2) prices else listOf(prices.firstOrNull() ?: 100.0, prices.firstOrNull() ?: 100.0)
+    val isUp = pts.last() >= pts.first()
+    val strokeColor = if (isUp) EmeraldBright else RedLoss
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(42.dp)
+    ) {
+        val w = size.width
+        val h = size.height
+        val pad = 4.dp.toPx()
+        val plotW = w - pad * 2f
+        val plotH = h - pad * 2f
+        val minP = pts.min()
+        val maxP = pts.max()
+        val span = (maxP - minP).coerceAtLeast(0.5)
+
+        val linePath = Path()
+        val fillPath = Path()
+        pts.forEachIndexed { idx, p ->
+            val x = pad + (idx.toFloat() / (pts.size - 1).toFloat()) * plotW
+            val y = (pad + plotH * (1f - ((p - minP) / span).toFloat())).coerceIn(pad, h - pad)
+            if (idx == 0) {
+                linePath.moveTo(x, y)
+                fillPath.moveTo(x, h - pad)
+                fillPath.lineTo(x, y)
+            } else {
+                linePath.lineTo(x, y)
+                fillPath.lineTo(x, y)
+            }
+            if (idx == pts.lastIndex) {
+                fillPath.lineTo(x, h - pad)
+                fillPath.close()
+            }
+        }
+        drawPath(
+            path = fillPath,
+            brush = Brush.verticalGradient(listOf(strokeColor.copy(alpha = 0.22f), Color.Transparent))
+        )
+        drawPath(
+            path = linePath,
+            color = strokeColor,
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+    }
+}
