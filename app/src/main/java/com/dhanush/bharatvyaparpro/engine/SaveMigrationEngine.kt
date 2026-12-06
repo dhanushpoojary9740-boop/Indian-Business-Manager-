@@ -5,7 +5,7 @@ import com.dhanush.bharatvyaparpro.model.GameState
 
 object SaveMigrationEngine {
 
-    const val CURRENT_SAVE_VERSION = 9
+    const val CURRENT_SAVE_VERSION = 10
 
     val legacyBusinessIdMap: Map<String, String> = mapOf(
         "tiffin_cart" to "agency_growth",
@@ -63,6 +63,7 @@ object SaveMigrationEngine {
         if (current.saveVersion < 7) current = migrateV6ToV7(current)
         if (current.saveVersion < 8) current = migrateV7ToV8(current)
         if (current.saveVersion < 9) current = migrateV8ToV9(current)
+        if (current.saveVersion < 10) current = migrateV9ToV10(current)
         return ensureInvariants(current)
     }
 
@@ -171,8 +172,15 @@ object SaveMigrationEngine {
         val seededStates = (state.unlockedStateIds + "st_karnataka").distinct()
         val withCapTable = CorporateManager.ensureGovernanceInitialized(state)
         return withCapTable.copy(
-            saveVersion = CURRENT_SAVE_VERSION,
+            saveVersion = 9,
             unlockedStateIds = seededStates
+        )
+    }
+
+    private fun migrateV9ToV10(state: GameState): GameState {
+        return state.copy(
+            saveVersion = CURRENT_SAVE_VERSION,
+            currentMonthRevenueAcc = state.currentMonthRevenueAcc.coerceAtLeast(0L)
         )
     }
 

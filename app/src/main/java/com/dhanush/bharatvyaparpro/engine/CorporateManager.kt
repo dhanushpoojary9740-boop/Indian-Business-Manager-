@@ -250,7 +250,7 @@ object CorporateManager {
                 state.copy(
                     cash = nextCash,
                     corporateOffice = state.corporateOffice.copy(hqLandOwned = true),
-                    founder = state.founder.copy(personalAssetsValue = state.founder.personalAssetsValue + 250_000L, reputation = min(100, state.founder.reputation + 4)),
+                    founder = state.founder.copy(reputation = min(100, state.founder.reputation + 4)),
                     cashTransactions = txns
                 )
             ),
@@ -468,6 +468,86 @@ object CorporateManager {
             } else sh
         }
         return gov.copy(shareholders = updated)
+    }
+
+
+    fun applyPartnerRoundToCapTable(state: GameState, round: EquityPartnerRound): GameState {
+        val gov = ensureGovernanceInitialized(state)
+        val currentTotal = gov.shareholders.sumOf { it.sharesOwned }.coerceAtLeast(100_000L)
+        val dilutionRatio = when {
+            round.capitalInjection >= 500_000L -> 0.08
+            round.capitalInjection >= 150_000L -> 0.06
+            else -> 0.04
+        }
+        val mintedShares = max(1_000L, (currentTotal * dilutionRatio).toLong())
+        val shId = "sh_vc_${round.id}"
+        val updatedShareholders = if (gov.shareholders.any { it.id == shId }) {
+            gov.shareholders.map { if (it.id == shId) it.copy(sharesOwned = it.sharesOwned + mintedShares) else it }
+        } else {
+            gov.shareholders + ShareholderRecord(
+                id = shId,
+                name = round.investorName,
+                type = ShareholderType.VENTURE_CAPITAL,
+                sharesOwned = mintedShares,
+                votingMultiplier = 1.0,
+                boardSeats = if (round.capitalInjection >= 150_000L) 1 else 0,
+                alignmentScore = 82
+            )
+        }
+        val newTotal = updatedShareholders.sumOf { it.sharesOwned }.coerceAtLeast(1L)
+        val promShares = updatedShareholders.firstOrNull { it.type == ShareholderType.PROMOTER }?.sharesOwned ?: 0L
+        val nextPromPct = (promShares.toDouble() / newTotal.toDouble()) * 100.0
+        val nextIpo = gov.ipoState.copy(
+            totalShares = newTotal,
+            promoterOwnershipPct = nextPromPct
+        )
+        return gov.copy(shareholders = updatedShareholders, ipoState = nextIpo)
+    }
+
+    fun acquireRival(state: GameState, index: Int, hostile: Boolean = false): DomainActionResult {
+        val rival = state.rivals.getOrNull(index)
+            ?: return DomainActionResult(state, "Competitor not found.", changed = false, recordCashDelta = false)
+        if (rival.acquired) {
+            return DomainActionResult(state, "${rival.name} is already part of your conglomerate!", changed = false, recordCashDelta = false)
+        }
+        val mult = if (hostile) 1.40 else 1.25
+        val cost = (rival.netWorth * mult).toLong()
+        if (state.cash < cost) {
+            val mode = if (hostile) "Hostile Takeover" else "buy out this rival"
+            return DomainActionResult(state, "Need ${BusinessEngine.formatINR(cost)} cash to $mode.", changed = false, recordCashDelta = false)
+        }
+        val nextCash = state.cash - cost
+        val repBoost = if (hostile) 12 else 10
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays,
+            if (hostile) "HOSTILE TAKEOVER" else "M&A BUYOUT",
+            if (hostile) "Hostile Takeover: ${rival.name}" else "Acquired ${rival.name}",
+            "Capitalized ${BusinessEngine.formatINR(rival.netWorth)} on corporate balance sheet (+$repBoost Rep)",
+            -cost, nextCash
+        )
+        val updatedRivals = state.rivals.mapIndexed { i, r -> if (i == index) r.copy(acquired = true) else r }
+        val logMsg = if (hostile) {
+            "HOSTILE TAKEOVER! Absorbed ${rival.name} into ${state.companyName} for ${BusinessEngine.formatINR(cost)} (corporate asset +${BusinessEngine.formatINR(rival.netWorth)})!"
+        } else {
+            "Rival Buyout: Acquired ${rival.name} for ${BusinessEngine.formatINR(cost)} (corporate asset +${BusinessEngine.formatINR(rival.netWorth)})!"
+        }
+        val news = listOf(
+            BusinessNewsItem(state.totalDays, "M&A DEAL", "${state.companyName} acquires ${rival.name} in ${BusinessEngine.formatINR(cost)} corporate deal!")
+        ) + state.newsFeed
+        val logs = listOf(LedgerLog(LogType.GOOD, logMsg)) + state.logs
+        return DomainActionResult(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    rivals = updatedRivals,
+                    founder = state.founder.copy(reputation = min(100, state.founder.reputation + repBoost)),
+                    newsFeed = news.take(12),
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            if (hostile) "Hostile Takeover of ${rival.name} succeeded!" else "Acquired ${rival.name}!"
+        )
     }
 
     /**

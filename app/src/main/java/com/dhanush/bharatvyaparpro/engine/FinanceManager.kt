@@ -207,4 +207,44 @@ object FinanceManager {
             "Remitted ${BusinessEngine.formatINR(pay)} GST Liability!"
         )
     }
+
+    fun closeEquityPartnerRound(state: GameState, roundId: String): DomainActionResult {
+        val rd = GameCatalog.equityPartnerRounds.firstOrNull { it.id == roundId }
+            ?: return DomainActionResult(state, "Investor round not found.", changed = false, recordCashDelta = false)
+        if (roundId in state.completedPartnerRoundIds) {
+            return DomainActionResult(state, "You already closed ${rd.investorName}.", changed = false, recordCashDelta = false)
+        }
+        val nw = BusinessEngine.getNetWorth(state)
+        if (nw < rd.minNetWorth) {
+            return DomainActionResult(state, "Need ${BusinessEngine.formatINR(rd.minNetWorth)} Net Worth for ${rd.investorName}.", changed = false, recordCashDelta = false)
+        }
+        val nextCash = state.cash + rd.capitalInjection
+        val nextCibil = (state.cibilScore + rd.cibilBoost).coerceIn(300, 900)
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "PARTNER CAPITAL",
+            "Equity Round: ${rd.investorName}", "${rd.focusTag} • Paid-in Capital +${BusinessEngine.formatINR(rd.capitalInjection)} • +${rd.cibilBoost} CIBIL",
+            rd.capitalInjection, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Partner Capital Raised: +${BusinessEngine.formatINR(rd.capitalInjection)} from ${rd.investorName} (added to Share Capital & Cap Table, +${rd.cibilBoost} CIBIL).")
+        ) + state.logs
+        val baseUpdated = state.copy(
+            cash = nextCash,
+            shareCapitalPaidIn = state.shareCapitalPaidIn + rd.capitalInjection,
+            cibilScore = nextCibil,
+            loanInterestRate = if (state.totalDebt == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
+            founder = state.founder.copy(
+                stress = max(0, state.founder.stress - rd.stressRelief),
+                reputation = min(100, state.founder.reputation + 4)
+            ),
+            completedPartnerRoundIds = state.completedPartnerRoundIds + roundId,
+            cashTransactions = txns,
+            logs = logs.take(55)
+        )
+        val withCap = CorporateManager.applyPartnerRoundToCapTable(baseUpdated, rd)
+        return DomainActionResult(
+            BusinessEngine.recalculatePreview(withCap),
+            "Raised +${BusinessEngine.formatINR(rd.capitalInjection)} from ${rd.investorName}!"
+        )
+    }
 }

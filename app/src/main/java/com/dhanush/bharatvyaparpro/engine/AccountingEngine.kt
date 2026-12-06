@@ -15,6 +15,20 @@ object AccountingEngine {
     fun getFamilyOfficeTotalValue(state: GameState): Long =
         state.familyOfficeAssets.sumOf { it.currentValue }
 
+
+    fun getAcquiredRivalsAssetValue(state: GameState): Long =
+        state.rivals.filter { it.acquired }.sumOf { it.netWorth }
+
+    fun getCorporateHqAssetValue(state: GameState): Long {
+        val co = state.corporateOffice
+        val landVal = if (co.hqLandOwned) 250_000L else 0L
+        val archVal = GameCatalog.hqArchitectureStyles.firstOrNull { it.first == co.architectureStyle }?.second ?: 0L
+        val floorVal = co.assignedFloorDepartments.sumOf { dept ->
+            GameCatalog.hqFloorDepartments.firstOrNull { it.first == dept }?.second ?: 0L
+        }
+        return landVal + archVal + floorVal
+    }
+
     fun getVcPortfolioTotalValue(state: GameState): Long =
         state.vcPortfolio.filter { it.status == "ACTIVE" }.sumOf { it.currentValuation }
 
@@ -34,6 +48,8 @@ object AccountingEngine {
         // Standalone Corporate Non-Current Assets (NO Personal Wealth or Family Office mixed in!)
         val fixedNet = BusinessEngine.getFixedAssetsNetValue(state)
         val factoriesVal = SupplyChainEngine.getFactoriesBookValue(state)
+        val corporateHqVal = getCorporateHqAssetValue(state)
+        val acquiredRivalsVal = getAcquiredRivalsAssetValue(state)
         val realEstate = BusinessEngine.getRealEstateTotalValue(state)
         val subsAndHubs = BusinessEngine.getCityAssetValue(state) +
             SupplyChainEngine.getStateAssetValue(state) +
@@ -41,7 +57,7 @@ object AccountingEngine {
             BusinessEngine.getSubsidiaryAssetValue(state)
         val intangibles = getPatentsIntangibleValue(state)
         val vcVal = getVcPortfolioTotalValue(state)
-        val nonCurrentAssets = fixedNet + factoriesVal + realEstate + subsAndHubs + intangibles + vcVal
+        val nonCurrentAssets = fixedNet + factoriesVal + corporateHqVal + acquiredRivalsVal + realEstate + subsAndHubs + intangibles + vcVal
 
         val totalCorporateAssets = currentAssets + nonCurrentAssets
 
@@ -82,13 +98,15 @@ object AccountingEngine {
             currentAssetsTotal = currentAssets,
             fixedAssetsNet = fixedNet,
             factoriesAndSupplyValue = factoriesVal,
+            corporateHqValue = corporateHqVal,
+            acquiredRivalsValue = acquiredRivalsVal,
             realEstateValue = realEstate,
             subsidiariesAndHubsValue = subsAndHubs,
             intangiblePatentsValue = intangibles,
             vcPortfolioValue = vcVal,
             familyOfficeAndPersonalValue = founderPersonal + familyOffice,
             nonCurrentAssetsTotal = nonCurrentAssets,
-            cityHubsAndStocks = subsAndHubs + realEstate + stocks + fds + intangibles + vcVal + factoriesVal,
+            cityHubsAndStocks = subsAndHubs + realEstate + stocks + fds + intangibles + vcVal + factoriesVal + corporateHqVal + acquiredRivalsVal,
             totalAssets = totalCorporateAssets,
             bankLoans = state.totalDebt,
             supplierPayables = state.supplierPayable,

@@ -1088,11 +1088,16 @@ object BusinessEngine {
         } else {
             state.ipoState
         }
+        val preservedLoanRate = if (state.totalDebt > 0L && state.loanInterestRate > 0.0) {
+            state.loanInterestRate
+        } else {
+            getEffectiveLoanRate(state)
+        }
         return state.copy(
             ownedBusinesses = updated,
             treasuryPrices = ensuredPrices,
             ipoState = ensuredIpo,
-            loanInterestRate = getInterestRateForCibil(state.cibilScore)
+            loanInterestRate = preservedLoanRate
         )
     }
 
@@ -1995,16 +2000,20 @@ object BusinessEngine {
                 newLogs.add(0, LedgerLog(logType, label))
             }
 
+            var nextMonthRevAcc = working.currentMonthRevenueAcc + dayRevenue
+            var nextMonthProfAcc = working.currentMonthProfitAcc + dayProfit
             val nextMonthlySummaries = if (dayNum % 30L == 0L) {
                 val mNum = (dayNum / 30L).toInt()
                 val snapNw = getNetWorth(working.copy(cash = nextCash, udhaarReceivable = nextUdhaar, inventoryValue = nextInventory, ownedRealEstate = updatedRealEstate))
                 val entry = MonthlyFinancialSummary(
                     monthNumber = mNum,
-                    revenue = max(dayRevenue * 30L, batchRevenue),
-                    netProfit = max(dayProfit * 30L, batchNetProfit),
+                    revenue = nextMonthRevAcc,
+                    netProfit = nextMonthProfAcc,
                     endingCash = nextCash,
                     endingNetWorth = snapNw
                 )
+                nextMonthRevAcc = 0L
+                nextMonthProfAcc = 0L
                 (listOf(entry) + working.monthlySummaries).take(24)
             } else {
                 working.monthlySummaries
@@ -2093,6 +2102,8 @@ object BusinessEngine {
                 activeLegalCase = nextLegalCase,
                 macroEconomy = nextMacro,
                 familyOfficeAssets = updatedFamilyOffice,
+                currentMonthRevenueAcc = nextMonthRevAcc,
+                currentMonthProfitAcc = nextMonthProfAcc,
                 monthlySummaries = nextMonthlySummaries,
                 annualSummaries = nextAnnualSummaries,
                 executiveProfiles = nextExecProfiles,
