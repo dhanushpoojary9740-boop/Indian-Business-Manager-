@@ -182,12 +182,28 @@ object CorporateCatalog {
             description = "Drives aggressive commercial expansion across all your Indian & global trade hubs."
         ),
         ExecutiveRole(
+            id = "exec_branch_mgr",
+            title = "National Branch Operations Manager",
+            weeklySalary = 12_000L,
+            minNetWorth = 120_000L,
+            benefitBadge = "+14% Branch Efficiency • -Defect Rate",
+            description = "Supervises local branch staff, cuts service defects, and improves client SLA across outlets."
+        ),
+        ExecutiveRole(
+            id = "exec_md",
+            title = "Managing Director (MD)",
+            weeklySalary = 34_000L,
+            minNetWorth = 2_800_000L,
+            benefitBadge = "+12% Synergy • +Board Control",
+            description = "Bridges Founder/Chairman strategy with operating heads, lifting group synergy and board stability."
+        ),
+        ExecutiveRole(
             id = "exec_ceo",
             title = "Group CEO (Empire Automation)",
             weeklySalary = 45_000L,
             minNetWorth = 5_000_000L,
             benefitBadge = "-12 Stress/wk • +15% All Revenue",
-            description = "Directs your entire conglomerate day-to-day so you focus on global M&A and World #1."
+            description = "Directs your entire conglomerate day-to-day. High-ability CEOs surge profit; weak ones hurt margins!"
         )
     )
 
@@ -531,6 +547,7 @@ object CorporateCatalog {
             cibilDelta = 12,
             moraleDelta = 8,
             minOfficeLevel = 2,
+            threshold = ResolutionThreshold.SPECIAL,
             description = "Attracts global institutional funds and lifts CIBIL +12 & Reputation +14."
         ),
         BoardProposalTemplate(
@@ -542,6 +559,7 @@ object CorporateCatalog {
             cibilDelta = 5,
             moraleDelta = 4,
             minOfficeLevel = 3,
+            threshold = ResolutionThreshold.SPECIAL,
             description = "Board approves strategic co-investment tranche (+₹4.50L cash) for global acquisitions."
         )
     )
@@ -550,5 +568,454 @@ object CorporateCatalog {
         Triple("fo_sovereign_bond", "RBI Sovereign Bond Ladder (8.2% p.a.)", 100_000L to 0.00022),
         Triple("fo_startup_syndicate", "India Deep-Tech Seed Fund (High Growth)", 350_000L to 0.00042),
         Triple("fo_global_endowment", "Global Multi-Asset Family Endowment", 1_500_000L to 0.00035)
+    )
+
+    val hqArchitectureStyles: List<Triple<String, Long, String>> = listOf(
+        Triple("Modern Glass Tower", 120_000L, "+4 Reputation • Contemporary Bengaluru Tech HQ"),
+        Triple("Neo-Classical Heritage", 220_000L, "+7 Reputation • Iconic Dalal Street Banking HQ"),
+        Triple("Net-Zero Biophilic Campus", 420_000L, "+11 Reputation • -8% HQ Power & ESG Prestige")
+    )
+
+    val hqFloorDepartments: List<Pair<String, Long>> = listOf(
+        "Legal & Regulatory Desk" to 40_000L,
+        "Business Intelligence & Market Analytics" to 55_000L,
+        "Venture Capital & M&A War Room" to 85_000L,
+        "Global Trade & FX Treasury Floor" to 110_000L,
+        "Founder Trophy & Achievement Gallery" to 35_000L
+    )
+
+    val tradeContractOffers: List<TradeContractOffer> = listOf(
+        TradeContractOffer(
+            id = "tr_imp_lithium",
+            direction = "IMPORT",
+            partnerCountry = "South Korea / Taiwan",
+            commodityLabel = "Semiconductor & Lithium Cell Components",
+            capitalRequired = 80_000L,
+            customsDutyPct = 5.5,
+            durationDays = 10,
+            baseReturnPct = 14.0,
+            fxSensitivity = -0.8
+        ),
+        TradeContractOffer(
+            id = "tr_exp_saas_gulf",
+            direction = "EXPORT",
+            partnerCountry = "UAE & Saudi Arabia",
+            commodityLabel = "Enterprise FinTech & AI Services Export",
+            capitalRequired = 150_000L,
+            customsDutyPct = 2.0,
+            durationDays = 14,
+            baseReturnPct = 18.5,
+            fxSensitivity = 1.2
+        ),
+        TradeContractOffer(
+            id = "tr_exp_ev_eu",
+            direction = "EXPORT",
+            partnerCountry = "European Union (Rotterdam)",
+            commodityLabel = "Solar Modules & Electric 2W Export Container",
+            capitalRequired = 450_000L,
+            customsDutyPct = 4.0,
+            durationDays = 21,
+            baseReturnPct = 24.0,
+            fxSensitivity = 1.5
+        )
+    )
+
+    val vcStartupOffers: List<VentureStartupOffer> = listOf(
+        VentureStartupOffer(
+            id = "vc_upi_agri",
+            startupName = "KrishiPay Agri-FinTech",
+            sector = "Rural FinTech",
+            ticketSize = 75_000L,
+            growthPotentialPct = 0.012,
+            failureRiskPct = 0.08,
+            description = "Voice-based UPI lending startup serving Karnataka & Maharashtra mandis."
+        ),
+        VentureStartupOffer(
+            id = "vc_drone_log",
+            startupName = "Garuda Autonomous Cargo",
+            sector = "Deep-Tech Logistics",
+            ticketSize = 220_000L,
+            growthPotentialPct = 0.018,
+            failureRiskPct = 0.14,
+            description = "Middle-mile autonomous drone & EV logistics network for pharma corridors."
+        ),
+        VentureStartupOffer(
+            id = "vc_indic_llm",
+            startupName = "BhashaAI Sovereign Compute",
+            sector = "Enterprise AI",
+            ticketSize = 600_000L,
+            growthPotentialPct = 0.024,
+            failureRiskPct = 0.18,
+            description = "Indic-language foundation model startup targeting banks and state governments."
+        )
+    )
+
+    val govtTenders: List<GovtTenderTemplate> = listOf(
+        GovtTenderTemplate(
+            id = "ten_smart_city",
+            ministry = "Karnataka Urban Infrastructure",
+            title = "Smart City Digital Payments & Transit Grid",
+            minComplianceScore = 45,
+            minNetWorth = 250_000L,
+            bidBondCost = 20_000L,
+            contractPayout = 115_000L,
+            repGain = 6,
+            cibilGain = 5
+        ),
+        GovtTenderTemplate(
+            id = "ten_solar_rail",
+            ministry = "Ministry of Railways & MNRE",
+            title = "Konkan & Southern Railway Solar Electrification",
+            minComplianceScore = 65,
+            minNetWorth = 1_200_000L,
+            bidBondCost = 85_000L,
+            contractPayout = 460_000L,
+            repGain = 10,
+            cibilGain = 8
+        ),
+        GovtTenderTemplate(
+            id = "ten_india_ai_mission",
+            ministry = "MeitY — IndiaAI Sovereign Mission",
+            title = "National GPU Cloud & Public Sector AI Cluster",
+            minComplianceScore = 80,
+            minNetWorth = 6_000_000L,
+            bidBondCost = 350_000L,
+            contractPayout = 1_850_000L,
+            repGain = 16,
+            cibilGain = 12
+        )
+    )
+
+    val economicShocks: List<EconomicShockTemplate> = listOf(
+        EconomicShockTemplate(
+            id = "shk_rbi_hike",
+            title = "RBI Hikes Repo Rate by +50 bps",
+            tag = "MONETARY SHOCK",
+            durationDays = 30,
+            repoDeltaPct = 0.50,
+            inflationDeltaPct = -0.30,
+            fuelDelta = 0.01,
+            gdpDeltaPct = -0.35,
+            usdInrDelta = -0.40,
+            consumerConfidenceDelta = -5.5,
+            commodityDelta = -0.02,
+            bankingLiquidityDelta = -0.10,
+            description = "Borrowing becomes costlier, consumer spending cools, and leveraged valuations tighten.",
+            managementTip = "Prepay high-cost loans, preserve cash reserves, and lock in higher FD yields."
+        ),
+        EconomicShockTemplate(
+            id = "shk_oil_crisis",
+            title = "Global Crude Oil Price Crisis",
+            tag = "ENERGY SHOCK",
+            durationDays = 30,
+            repoDeltaPct = 0.25,
+            inflationDeltaPct = 0.90,
+            fuelDelta = 0.16,
+            gdpDeltaPct = -0.45,
+            usdInrDelta = 1.40,
+            consumerConfidenceDelta = -6.0,
+            commodityDelta = 0.14,
+            bankingLiquidityDelta = -0.05,
+            description = "Crude oil surges past $105/bbl, driving up freight, diesel, power, and logistics COGS.",
+            managementTip = "Install Solar upgrades, hedge Logistics fuel costs, and shift toward digital margins."
+        ),
+        EconomicShockTemplate(
+            id = "shk_rupee_dep",
+            title = "Sharp Rupee Depreciation (USD/INR Spike)",
+            tag = "FX VOLATILITY",
+            durationDays = 30,
+            repoDeltaPct = 0.25,
+            inflationDeltaPct = 0.45,
+            fuelDelta = 0.06,
+            gdpDeltaPct = -0.15,
+            usdInrDelta = 2.60,
+            consumerConfidenceDelta = -3.0,
+            commodityDelta = 0.08,
+            bankingLiquidityDelta = -0.04,
+            description = "Imported chips & components cost more, but global subsidiaries & export contracts surge in INR.",
+            managementTip = "Launch Export trade contracts and scale global subsidiaries to capture FX tailwinds."
+        ),
+        EconomicShockTemplate(
+            id = "shk_inflation_surge",
+            title = "Consumer & Wholesale Inflation Surge",
+            tag = "INFLATION SPIKE",
+            durationDays = 30,
+            repoDeltaPct = 0.25,
+            inflationDeltaPct = 1.15,
+            fuelDelta = 0.05,
+            gdpDeltaPct = -0.30,
+            usdInrDelta = 0.70,
+            consumerConfidenceDelta = -7.0,
+            commodityDelta = 0.12,
+            bankingLiquidityDelta = -0.06,
+            description = "CPI climbs above RBI comfort band, squeezing input margins across physical businesses.",
+            managementTip = "Raise pricing carefully on high-loyalty lines and research cost-cutting R&D patents."
+        ),
+        EconomicShockTemplate(
+            id = "shk_recession",
+            title = "Global Slowdown & Domestic Recession Risk",
+            tag = "RECESSION",
+            durationDays = 30,
+            repoDeltaPct = -0.50,
+            inflationDeltaPct = -0.60,
+            fuelDelta = -0.08,
+            gdpDeltaPct = -1.40,
+            usdInrDelta = 1.10,
+            consumerConfidenceDelta = -12.0,
+            commodityDelta = -0.10,
+            bankingLiquidityDelta = -0.12,
+            description = "Enterprise IT & consumer demand contract sharply; equity valuations dip into buy zones.",
+            managementTip = "Cut non-essential department spend, protect runway, and accumulate discounted NSE stocks."
+        ),
+        EconomicShockTemplate(
+            id = "shk_housing_boom",
+            title = "Urban Real Estate & Commercial Housing Boom",
+            tag = "PROPERTY BOOM",
+            durationDays = 30,
+            repoDeltaPct = 0.0,
+            inflationDeltaPct = 0.20,
+            fuelDelta = 0.01,
+            gdpDeltaPct = 0.55,
+            usdInrDelta = -0.30,
+            consumerConfidenceDelta = 7.5,
+            commodityDelta = 0.05,
+            bankingLiquidityDelta = 0.08,
+            description = "Tier-1 & coastal commercial rents jump and property valuations appreciate rapidly.",
+            managementTip = "Acquire commercial real estate plazas and IT campuses to lock in rental cash flow."
+        ),
+        EconomicShockTemplate(
+            id = "shk_tech_disruption",
+            title = "AI & Automation Technology Disruption Wave",
+            tag = "TECH SHIFT",
+            durationDays = 30,
+            repoDeltaPct = 0.0,
+            inflationDeltaPct = -0.25,
+            fuelDelta = -0.02,
+            gdpDeltaPct = 0.65,
+            usdInrDelta = -0.50,
+            consumerConfidenceDelta = 5.0,
+            commodityDelta = -0.03,
+            bankingLiquidityDelta = 0.05,
+            description = "AI Cloud, FinTech, and Digital agencies boom while unautomated legacy processes lag.",
+            managementTip = "Fund R&D Patents and expand BharatCloud AI or Venture Capital deep-tech stakes."
+        ),
+        EconomicShockTemplate(
+            id = "shk_banking_crisis",
+            title = "NBFC & Banking Liquidity Crunch",
+            tag = "CREDIT CRUNCH",
+            durationDays = 30,
+            repoDeltaPct = 0.25,
+            inflationDeltaPct = 0.10,
+            fuelDelta = 0.0,
+            gdpDeltaPct = -0.75,
+            usdInrDelta = 0.90,
+            consumerConfidenceDelta = -8.5,
+            commodityDelta = -0.04,
+            bankingLiquidityDelta = -0.22,
+            description = "Banks tighten corporate credit limits and B2B receivables take longer to settle.",
+            managementTip = "Collect overdue B2B A/R immediately and keep 30+ days of liquid bank cash."
+        ),
+        EconomicShockTemplate(
+            id = "shk_govt_infra",
+            title = "Union Budget Mega Infrastructure Capex Push",
+            tag = "FISCAL BOOST",
+            durationDays = 30,
+            repoDeltaPct = 0.0,
+            inflationDeltaPct = 0.15,
+            fuelDelta = 0.02,
+            gdpDeltaPct = 0.85,
+            usdInrDelta = -0.45,
+            consumerConfidenceDelta = 8.0,
+            commodityDelta = 0.06,
+            bankingLiquidityDelta = 0.09,
+            description = "Record government spending boosts Solar, EV, Logistics, Defence stocks, and public tenders.",
+            managementTip = "Bid on Government Tenders and expand into industrial cities & clean energy."
+        ),
+        EconomicShockTemplate(
+            id = "shk_festival_boom",
+            title = "Record Pan-India Festival Season Demand Surge",
+            tag = "FESTIVE SURGE",
+            durationDays = 30,
+            repoDeltaPct = 0.0,
+            inflationDeltaPct = 0.25,
+            fuelDelta = 0.02,
+            gdpDeltaPct = 0.70,
+            usdInrDelta = -0.25,
+            consumerConfidenceDelta = 11.0,
+            commodityDelta = 0.03,
+            bankingLiquidityDelta = 0.07,
+            description = "Record Diwali/Dasara spending drives explosive order volumes across D2C, EV, and FinTech.",
+            managementTip = "Refill inventory to 100%, run Flash Offers, and maximize fulfillment capacity."
+        ),
+        EconomicShockTemplate(
+            id = "shk_export_growth",
+            title = "Global Supply Chain Shift — India Export Boom",
+            tag = "EXPORT BOOM",
+            durationDays = 30,
+            repoDeltaPct = -0.25,
+            inflationDeltaPct = -0.15,
+            fuelDelta = -0.03,
+            gdpDeltaPct = 0.90,
+            usdInrDelta = -0.60,
+            consumerConfidenceDelta = 7.0,
+            commodityDelta = 0.02,
+            bankingLiquidityDelta = 0.10,
+            description = "Global buyers shift orders to India, surging international trade returns and IPO demand.",
+            managementTip = "Execute Export Trade Contracts, open Global Hubs, and consider launching your IPO!"
+        )
+    )
+
+    val indianStates: List<IndianStateRegion> = listOf(
+        IndianStateRegion(
+            id = "st_karnataka",
+            stateName = "Karnataka",
+            capitalHub = "Bengaluru & Udupi-Brahmavara",
+            zoneLabel = "South Tech & HQ",
+            entryCost = 0L,
+            regionalDemandBonusPct = 8,
+            regionalOpexPct = 4,
+            workforceScore = 92,
+            competitorIntensity = "High (Tech & Coastal)",
+            specialtySector = "Cloud AI, Digital Agency & FinTech",
+            mapX = 0.34f,
+            mapY = 0.72f
+        ),
+        IndianStateRegion(
+            id = "st_maharashtra",
+            stateName = "Maharashtra",
+            capitalHub = "Mumbai & Pune",
+            zoneLabel = "West Financial & Logistics",
+            entryCost = 320_000L,
+            regionalDemandBonusPct = 22,
+            regionalOpexPct = 16,
+            workforceScore = 90,
+            competitorIntensity = "Very High (Dalal St)",
+            specialtySector = "Wealth Advisory, Distribution & FinTech",
+            mapX = 0.28f,
+            mapY = 0.56f
+        ),
+        IndianStateRegion(
+            id = "st_tamil_nadu",
+            stateName = "Tamil Nadu",
+            capitalHub = "Chennai & Hosur",
+            zoneLabel = "South Auto & EV Belt",
+            entryCost = 240_000L,
+            regionalDemandBonusPct = 16,
+            regionalOpexPct = 7,
+            workforceScore = 88,
+            competitorIntensity = "Moderate-High",
+            specialtySector = "EV Manufacturing & Industrial Supply",
+            mapX = 0.44f,
+            mapY = 0.81f
+        ),
+        IndianStateRegion(
+            id = "st_gujarat",
+            stateName = "Gujarat",
+            capitalHub = "Ahmedabad, Surat & Mundra",
+            zoneLabel = "West Export & Solar",
+            entryCost = 280_000L,
+            regionalDemandBonusPct = 18,
+            regionalOpexPct = 6,
+            workforceScore = 84,
+            competitorIntensity = "Moderate",
+            specialtySector = "Solar Energy, Ports & Manufacturing",
+            mapX = 0.19f,
+            mapY = 0.44f
+        ),
+        IndianStateRegion(
+            id = "st_telangana",
+            stateName = "Telangana",
+            capitalHub = "Hyderabad HITEC City",
+            zoneLabel = "Deccan Cloud & Pharma",
+            entryCost = 220_000L,
+            regionalDemandBonusPct = 15,
+            regionalOpexPct = 8,
+            workforceScore = 89,
+            competitorIntensity = "Moderate-High",
+            specialtySector = "AI Data Centers & Pharma Logistics",
+            mapX = 0.43f,
+            mapY = 0.63f
+        ),
+        IndianStateRegion(
+            id = "st_delhi_ncr",
+            stateName = "Delhi NCR",
+            capitalHub = "New Delhi, Gurugram & Noida",
+            zoneLabel = "North Capital & Tenders",
+            entryCost = 450_000L,
+            regionalDemandBonusPct = 28,
+            regionalOpexPct = 18,
+            workforceScore = 87,
+            competitorIntensity = "Very High",
+            specialtySector = "D2C Commerce, Govt Tenders & SaaS",
+            mapX = 0.39f,
+            mapY = 0.27f
+        ),
+        IndianStateRegion(
+            id = "st_west_bengal",
+            stateName = "West Bengal",
+            capitalHub = "Kolkata & Haldia Port",
+            zoneLabel = "East Trade Corridor",
+            entryCost = 190_000L,
+            regionalDemandBonusPct = 12,
+            regionalOpexPct = 5,
+            workforceScore = 80,
+            competitorIntensity = "Low-Moderate",
+            specialtySector = "Eastern Logistics & Retail Distribution",
+            mapX = 0.67f,
+            mapY = 0.48f
+        ),
+        IndianStateRegion(
+            id = "st_kerala",
+            stateName = "Kerala",
+            capitalHub = "Kochi & Thiruvananthapuram",
+            zoneLabel = "Coastal High-Literacy",
+            entryCost = 160_000L,
+            regionalDemandBonusPct = 10,
+            regionalOpexPct = 5,
+            workforceScore = 91,
+            competitorIntensity = "Low-Moderate",
+            specialtySector = "Digital Services, D2C & Wealth Tech",
+            mapX = 0.35f,
+            mapY = 0.86f
+        )
+    )
+
+    val procurementContracts: List<ProcurementContractOffer> = listOf(
+        ProcurementContractOffer(
+            id = "proc_bulk_packaging",
+            supplierName = "Deccan Industrial & Packaging Consortium",
+            materialType = "D2C Packaging & Warehouse Consumables",
+            contractType = "BULK REBATE",
+            durationDays = 21,
+            upfrontCommitment = 18_000L,
+            cogsDiscountPct = 6,
+            rawMaterialBonusUnits = 250,
+            priceHedgeProtection = false,
+            description = "Locks in 6% unit cost discount for 21 days and refills +250 raw material units across factories."
+        ),
+        ProcurementContractOffer(
+            id = "proc_fixed_hedge",
+            supplierName = "Gujarat Metals, Silicon & Battery Syndicate",
+            materialType = "Lithium Cells, Solar Wafers & Components",
+            contractType = "FIXED-PRICE HEDGE",
+            durationDays = 30,
+            upfrontCommitment = 55_000L,
+            cogsDiscountPct = 9,
+            rawMaterialBonusUnits = 450,
+            priceHedgeProtection = true,
+            description = "9% COGS discount for 30 days + full hedge shielding factories against commodity & fuel price spikes."
+        ),
+        ProcurementContractOffer(
+            id = "proc_jit_cloud",
+            supplierName = "National Fiber, Power PPA & Tier-1 Vendor Pool",
+            materialType = "Green Power PPA, Cloud Seats & Express Freight",
+            contractType = "TIER-1 SLA BID",
+            durationDays = 30,
+            upfrontCommitment = 125_000L,
+            cogsDiscountPct = 12,
+            rawMaterialBonusUnits = 750,
+            priceHedgeProtection = true,
+            description = "Enterprise tender procurement cutting direct unit costs by 12% and securing priority delivery."
+        )
     )
 }

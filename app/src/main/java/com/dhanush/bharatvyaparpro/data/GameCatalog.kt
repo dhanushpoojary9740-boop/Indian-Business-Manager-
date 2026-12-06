@@ -39,6 +39,14 @@ object GameCatalog {
     val patentCatalog get() = CompanyCatalog.patentCatalog
     val boardProposals get() = CorporateCatalog.boardProposals
     val familyOfficeOfferings get() = CorporateCatalog.familyOfficeOfferings
+    val hqArchitectureStyles get() = CorporateCatalog.hqArchitectureStyles
+    val hqFloorDepartments get() = CorporateCatalog.hqFloorDepartments
+    val tradeContractOffers get() = CorporateCatalog.tradeContractOffers
+    val vcStartupOffers get() = CorporateCatalog.vcStartupOffers
+    val govtTenders get() = CorporateCatalog.govtTenders
+    val economicShocks get() = CorporateCatalog.economicShocks
+    val indianStates get() = CorporateCatalog.indianStates
+    val procurementContracts get() = CorporateCatalog.procurementContracts
 
     val events get() = EventCatalog.events
 
