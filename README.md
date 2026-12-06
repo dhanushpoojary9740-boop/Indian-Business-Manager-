@@ -1,18 +1,9 @@
-# Bharat Vyapar Pro — 100% Native Kotlin Android Game
+# Bharat Tycoon Pro — Native Kotlin Indian Business & Conglomerate Simulator
 
-**Bharat Vyapar Pro** is a realistic Indian business management and accounting simulation game built **100% natively in Kotlin & Jetpack Compose** (zero HTML/WebView).
+**Bharat Tycoon Pro** is a realistic Indian business, corporate governance, supply-chain, and accounting simulation built **100% natively in Kotlin & Jetpack Compose**.
 
-## Tech Stack
-- **Language:** Kotlin 2.0
-- **UI Framework:** Jetpack Compose + Material 3 Dark Fintech Theme
-- **Architecture:** MVVM (`GameViewModel`, `BusinessEngine`, `GameCatalog`, `GameModels`)
-- **Offline Save System:** `SharedPreferences` + `kotlinx.serialization` JSON + Base64 Save Code Backup
-
-## Automatic Signed APK Updates (No Uninstall Needed)
-Configured with `.github/workflows/build-apk.yml` using your repository secrets:
-- `MAFIA_KEYSTORE_BASE64`
-- `MAFIA_KEYSTORE_PASSWORD`
-- `MAFIA_KEY_ALIAS`
-- `MAFIA_KEY_PASSWORD`
-
-Every push to `main` builds `com.dhanush.bharatvyaparpro` with an auto-incremented `versionCode` (`github.run_number`) signed with your keystore so updates install directly over your existing app without losing saved progress.
+## Key Architecture
+- **UI:** Jetpack Compose + Material 3 Dark Fintech Executive Terminal
+- **Engines:** `BusinessEngine`, `AccountingEngine`, `ObligationScheduler`, `IndustryOperationsEngine`, `SupplyChainEngine`, `EconomyEngine`, `CorporateManager`, `FinanceManager`, `VentureManager`, `TreasuryManager`, `SaveManager`, `SaveMigrationEngine`
+- **Persistence:** 3-slot CRC32-verified rotating saves with timestamp ordering (`savedAtMillis`) and sequential `v1 -> v9` schema migrations
+- **Release Signing:** Package ID `com.dhanush.bharatvyaparpro` with monotonic `versionCode` (`100 + github.run_number`) using `MAFIA_*` keystore secrets.
