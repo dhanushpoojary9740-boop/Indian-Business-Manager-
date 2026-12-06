@@ -37,6 +37,7 @@ fun MainGameScreen(vm: GameViewModel) {
     val s = vm.state
     val haptics = LocalHapticFeedback.current
     var selectedTab by remember { mutableIntStateOf(0) }
+    var bankAccSubTab by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(s.isLiveClockRunning) {
         while (s.isLiveClockRunning) {
@@ -312,8 +313,36 @@ fun MainGameScreen(vm: GameViewModel) {
                         2 -> corporateAndEstateSection(s, vm)
                         3 -> worldEmpireSection(s, vm) { selectedTab = 1 }
                         4 -> {
-                            financeSection(s, activeBiz, activeTpl, pnl, vm)
-                            teamAndBankSection(s, vm)
+                            item(key = "bank_acc_subtabs") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    FilterChip(
+                                        selected = bankAccSubTab == 0,
+                                        onClick = { bankAccSubTab = 0 },
+                                        label = { Text("Accounting", fontSize = 11.sp) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    FilterChip(
+                                        selected = bankAccSubTab == 1,
+                                        onClick = { bankAccSubTab = 1 },
+                                        label = { Text("Bank & NSE", fontSize = 11.sp) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    FilterChip(
+                                        selected = bankAccSubTab == 2,
+                                        onClick = { bankAccSubTab = 2 },
+                                        label = { Text("Talent & Life", fontSize = 11.sp) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                            when (bankAccSubTab) {
+                                0 -> financeSection(s, activeBiz, activeTpl, pnl, vm)
+                                1 -> teamAndBankSection(s, vm, showBankingOnly = true, showTalentOnly = false)
+                                else -> teamAndBankSection(s, vm, showBankingOnly = false, showTalentOnly = true)
+                            }
                         }
                     }
 

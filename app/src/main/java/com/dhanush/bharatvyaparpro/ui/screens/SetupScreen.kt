@@ -34,7 +34,7 @@ fun SetupScreen(vm: GameViewModel) {
     var cityName by remember { mutableStateOf("Brahmavara, Karnataka") }
     var companyName by remember { mutableStateOf("Coastal Bharat Enterprises") }
     var selectedCapitalIdx by remember { mutableIntStateOf(0) }
-    var selectedBizId by remember { mutableStateOf("tiffin_cart") }
+    var selectedBizId by remember { mutableStateOf("agency_growth") }
 
     val capitalTiers = listOf(
         Triple("₹15,000 Cash", "No Loan • Start Small From Scratch", 15_000L to 0L),

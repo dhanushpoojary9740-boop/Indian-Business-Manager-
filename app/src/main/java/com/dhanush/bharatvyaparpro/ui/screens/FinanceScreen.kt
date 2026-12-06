@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dhanush.bharatvyaparpro.engine.AccountingEngine
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
 import com.dhanush.bharatvyaparpro.model.BusinessTemplate
 import com.dhanush.bharatvyaparpro.model.GameState
@@ -18,6 +19,7 @@ import com.dhanush.bharatvyaparpro.model.OwnedBusiness
 import com.dhanush.bharatvyaparpro.model.WeeklyPnL
 import com.dhanush.bharatvyaparpro.ui.components.LedgerRow
 import com.dhanush.bharatvyaparpro.ui.components.SectionCard
+import com.dhanush.bharatvyaparpro.ui.components.StatTile
 import com.dhanush.bharatvyaparpro.ui.theme.*
 import com.dhanush.bharatvyaparpro.viewmodel.GameViewModel
 import java.util.Locale
@@ -29,6 +31,38 @@ fun LazyListScope.financeSection(
     pnl: WeeklyPnL,
     vm: GameViewModel
 ) {
+
+    // UPDATE v24: 30 / 60 / 90-Day Cash Flow Forecasting & Financial Risk
+    item(key = "acc_forecast_risk_card") {
+        val fc = AccountingEngine.forecastCashFlow(s)
+        val risk = AccountingEngine.evaluateFinancialRisk(s)
+        val riskCol = when (risk.statusLabel) {
+            "INSOLVENCY RISK" -> RedLoss
+            "LIQUIDITY TIGHT", "HIGH LEVERAGE" -> GoldAccent
+            else -> EmeraldBright
+        }
+        SectionCard(
+            title = "30 / 60 / 90-Day Cash Flow Forecast & Risk",
+            badge = risk.statusLabel,
+            badgeColor = riskCol,
+            subtitle = "Forward liquidity projections and balance-sheet solvency ratios.",
+            accentBorder = true
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                StatTile("+30 Days Cash", BusinessEngine.formatINR(fc.projected30dCash), if (fc.projected30dCash >= 0) EmeraldBright else RedLoss, Modifier.weight(1f))
+                StatTile("+60 Days Cash", BusinessEngine.formatINR(fc.projected60dCash), if (fc.projected60dCash >= 0) EmeraldBright else RedLoss, Modifier.weight(1f))
+                StatTile("+90 Days Cash", BusinessEngine.formatINR(fc.projected90dCash), if (fc.projected90dCash >= 0) EmeraldBright else RedLoss, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            LedgerRow("Projected Daily Net Cashflow", "${if (fc.dailyNetCashflow >= 0) "+" else ""}${BusinessEngine.formatINR(fc.dailyNetCashflow)}/day", if (fc.dailyNetCashflow >= 0) EmeraldBright else RedLoss)
+            LedgerRow("Debt-to-Equity Ratio", String.format(Locale.US, "%.2fx", risk.debtToEquityRatio), if (risk.debtToEquityRatio > 1.5) GoldAccent else EmeraldBright)
+            LedgerRow("Current Liquidity Ratio", String.format(Locale.US, "%.2fx", risk.currentRatio), if (risk.currentRatio < 1.0) RedLoss else EmeraldBright)
+            LedgerRow("Interest Coverage Ratio", String.format(Locale.US, "%.1fx", risk.interestCoverageRatio), SkyInfo)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(risk.advisoryNote, fontSize = 11.5.sp, color = GoldChampagne)
+        }
+    }
+
     item(key = "acc_pnl_card") {
         SectionCard(
             title = "Weekly Profit & Loss Statement (P&L)",
@@ -200,19 +234,52 @@ fun LazyListScope.financeSection(
         }
     }
 
+
+    if (s.annualSummaries.isNotEmpty()) {
+        item(key = "acc_annual_history_card") {
+            SectionCard(
+                title = "Annual Financial Statements",
+                badge = "${s.annualSummaries.size} Year(s)",
+                badgeColor = SkyInfo
+            ) {
+                s.annualSummaries.take(5).forEach { ans ->
+                    LedgerRow(
+                        label = "Year ${ans.yearNumber} • Rev ${BusinessEngine.formatINR(ans.revenue)}",
+                        value = "PAT ${BusinessEngine.formatINR(ans.netProfit)}",
+                        valueColor = if (ans.netProfit >= 0L) EmeraldBright else RedLoss
+                    )
+                }
+            }
+        }
+    }
+
     item(key = "acc_txn_book_card") {
         var filterMode by remember { mutableIntStateOf(0) }
-        val filteredTxns = when (filterMode) {
+        var searchQuery by remember { mutableStateOf("") }
+        val baseList = when (filterMode) {
             1 -> s.cashTransactions.filter { it.isInflow }
             2 -> s.cashTransactions.filter { !it.isInflow }
             else -> s.cashTransactions
+        }
+        val filteredTxns = if (searchQuery.isBlank()) baseList else baseList.filter {
+            it.title.contains(searchQuery, ignoreCase = true) ||
+                it.category.contains(searchQuery, ignoreCase = true) ||
+                it.detail.contains(searchQuery, ignoreCase = true)
         }
         SectionCard(
             title = "Cash Transaction Book",
             badge = "${filteredTxns.size} Entries",
             badgeColor = SkyInfo,
-            subtitle = "Every money inflow (+₹) and outflow (-₹) recorded by day."
+            subtitle = "Search and audit every inflow (+₹) and outflow (-₹) recorded by day."
         ) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                label = { Text("Search transactions, GST, payroll...", fontSize = 11.5.sp) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            Spacer(modifier = Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(selected = filterMode == 0, onClick = { filterMode = 0 }, label = { Text("All", fontSize = 11.sp) })
                 FilterChip(selected = filterMode == 1, onClick = { filterMode = 1 }, label = { Text("Inflows (+₹)", fontSize = 11.sp) })

@@ -142,6 +142,39 @@ fun LazyListScope.businessesSection(
     }
 
 
+
+    // UPDATE v24: Operational Telemetry (Morale, Complaints, Supply Delays)
+    item(key = "biz_ops_telemetry_card") {
+        val complaintCost = ensuredBiz.openComplaints * 600L
+        SectionCard(
+            title = "Operational Telemetry & Quality Control",
+            badge = if (ensuredBiz.openComplaints > 0) "${ensuredBiz.openComplaints} Open Issues" else "SLA Clean ✓",
+            badgeColor = if (ensuredBiz.openComplaints > 0) RedLoss else EmeraldBright,
+            subtitle = "Track team morale, vendor SLA delays, and client escalations impacting revenue."
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Team Morale", "${ensuredBiz.employeeMorale} / 100", if (ensuredBiz.employeeMorale >= 70) EmeraldBright else GoldAccent, Modifier.weight(1f))
+                StatTile("Open Complaints", "${ensuredBiz.openComplaints}", if (ensuredBiz.openComplaints > 0) RedLoss else EmeraldBright, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Vendor Delivery", if (ensuredBiz.supplierDelayDays > 0) "Delayed (${ensuredBiz.supplierDelayDays}d)" else "On Time", if (ensuredBiz.supplierDelayDays > 0) RedLoss else EmeraldBright, Modifier.weight(1f))
+                StatTile("Regional Opex", "${String.format(Locale.US, "%.0f%%", BusinessEngine.getCityOperatingCostMultiplier(s) * 100.0)}", SkyInfo, Modifier.weight(1f))
+            }
+            if (ensuredBiz.openComplaints > 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = { vm.resolveBusinessComplaints() },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(9.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                ) {
+                    Text("Resolve ${ensuredBiz.openComplaints} Complaints (${BusinessEngine.formatINR(complaintCost)} • +5 Loyalty)", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+    }
+
     // UPDATE 2.1: Supplier Partner & Customer Loyalty
     item(key = "biz_supplier_loyalty_card") {
         val curSup = BusinessEngine.getSupplierPartner(ensuredBiz.selectedSupplierId)

@@ -146,12 +146,36 @@ fun LazyListScope.corporateAndEstateSection(
                         Text(role.description, fontSize = 11.sp, color = TextMuted)
                         Spacer(modifier = Modifier.height(6.dp))
                         if (hired) {
-                            OutlinedButton(
-                                onClick = { vm.releaseExecutive(role.id) },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("Release Executive", fontSize = 11.5.sp, color = RedLoss)
+                            val prof = s.executiveProfiles[role.id]
+                            val skillLvl = prof?.skillLevel ?: 3
+                            val loyalty = prof?.loyaltyScore ?: 80
+                            val wks = prof?.weeksServed ?: 0
+                            val trainCost = 15_000L * skillLvl.toLong()
+                            Text(
+                                "Skill Lvl $skillLvl/10 • Loyalty $loyalty% • Tenure ${wks}w",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SkyInfo
+                            )
+                            Spacer(modifier = Modifier.height(5.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { vm.trainExecutive(role.id) },
+                                    enabled = skillLvl < 10,
+                                    modifier = Modifier.weight(1.2f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(vertical = 4.dp)
+                                ) {
+                                    Text(if (skillLvl < 10) "Train/Bonus (${BusinessEngine.formatINR(trainCost)})" else "Max Skill ✓", fontSize = 10.5.sp)
+                                }
+                                OutlinedButton(
+                                    onClick = { vm.releaseExecutive(role.id) },
+                                    modifier = Modifier.weight(0.8f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(vertical = 4.dp)
+                                ) {
+                                    Text("Release", fontSize = 10.5.sp, color = RedLoss)
+                                }
                             }
                         } else {
                             Button(
@@ -168,6 +192,31 @@ fun LazyListScope.corporateAndEstateSection(
         }
     }
 
+
+
+    // UPDATE v24: C-Suite Delegation & Automation Policy
+    item(key = "corp_delegation_card") {
+        val del = s.delegationPolicy
+        SectionCard(
+            title = "Executive Delegation Controls",
+            badge = "Automation",
+            badgeColor = EmeraldBright,
+            subtitle = "Delegate recurring operations to your hired CFO, COO, and CHRO."
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("CFO: Auto-Collect B2B Receivables (A/R)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Switch(checked = del.autoCollectReceivables, onCheckedChange = { vm.toggleDelegation("receivables") })
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("COO/CHRO: Auto-Resolve Client Complaints", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Switch(checked = del.autoResolveComplaints, onCheckedChange = { vm.toggleDelegation("complaints") })
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("CFO: Auto-Settle Vendor Payables", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Switch(checked = del.autoPayWholesalers, onCheckedChange = { vm.toggleDelegation("wholesalers") })
+            }
+        }
+    }
 
     // UPDATE 2.2: Corporate Department Budgets (R&D, Marketing, HR)
     item(key = "corp_dept_budgets_card") {

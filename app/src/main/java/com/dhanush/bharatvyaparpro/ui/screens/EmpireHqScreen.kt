@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dhanush.bharatvyaparpro.engine.AccountingEngine
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
 import com.dhanush.bharatvyaparpro.model.GameState
 import com.dhanush.bharatvyaparpro.model.OwnedBusiness
@@ -57,6 +58,42 @@ fun LazyListScope.empireHqSection(
                     colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
                 ) {
                     Text("Claim World No. 1 Crown Bonus (+₹50,00,000)", fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+    }
+
+
+    // UPDATE v24: Live Business News Channel & Solvency Radar
+    item(key = "hq_news_channel_card") {
+        val risk = AccountingEngine.evaluateFinancialRisk(s)
+        val riskCol = when (risk.statusLabel) {
+            "INSOLVENCY RISK" -> RedLoss
+            "LIQUIDITY TIGHT", "HIGH LEVERAGE" -> GoldAccent
+            else -> EmeraldBright
+        }
+        SectionCard(
+            title = "Bharat Business Wire & Solvency Pulse",
+            badge = risk.statusLabel,
+            badgeColor = riskCol,
+            subtitle = risk.advisoryNote
+        ) {
+            val headlines = s.newsFeed.ifEmpty {
+                listOf(com.dhanush.bharatvyaparpro.model.BusinessNewsItem(s.totalDays, "MARKET", "Markets steady across Indian hubs • RBI Repo ${String.format(Locale.US, "%.2f%%", s.macroEconomy.rbiRepoRatePct)}."))
+            }
+            headlines.take(3).forEach { itemNews ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Text("DAY ${itemNews.dayNumber} • ${itemNews.category}", fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                        Text(itemNews.headline, fontSize = 11.5.sp, color = TextPrimary)
+                    }
                 }
             }
         }

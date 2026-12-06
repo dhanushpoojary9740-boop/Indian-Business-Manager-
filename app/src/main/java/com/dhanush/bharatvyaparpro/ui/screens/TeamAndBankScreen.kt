@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dhanush.bharatvyaparpro.data.GameCatalog
+import com.dhanush.bharatvyaparpro.engine.AccountingEngine
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
 import com.dhanush.bharatvyaparpro.model.GameState
 import com.dhanush.bharatvyaparpro.ui.components.*
@@ -27,8 +28,11 @@ import kotlin.math.roundToLong
 
 fun LazyListScope.teamAndBankSection(
     s: GameState,
-    vm: GameViewModel
+    vm: GameViewModel,
+    showBankingOnly: Boolean = false,
+    showTalentOnly: Boolean = false
 ) {
+    if (!showBankingOnly) {
     item(key = "team_staff_card") {
         val staffSum = BusinessEngine.getStaffSummary(s)
         SectionCard(
@@ -105,6 +109,8 @@ fun LazyListScope.teamAndBankSection(
         }
     }
 
+    }
+    if (!showTalentOnly) {
     item(key = "bank_loans_card") {
         val weeklyInterest = (s.totalDebt * (s.loanInterestRate / 52.0)).roundToLong()
         SectionCard(
@@ -132,6 +138,22 @@ fun LazyListScope.teamAndBankSection(
                 OutlinedButton(onClick = { vm.repayLoan(25_000L) }, modifier = Modifier.weight(1f)) { Text("Pay ₹25K", fontSize = 12.sp) }
                 OutlinedButton(onClick = { vm.repayLoan(100_000L) }, modifier = Modifier.weight(1f)) { Text("Pay ₹1L", fontSize = 12.sp) }
                 OutlinedButton(onClick = { vm.repayLoan(Long.MAX_VALUE) }, modifier = Modifier.weight(1f)) { Text("Pay Full", fontSize = 12.sp) }
+            }
+            val refi = AccountingEngine.getRefinanceQuote(s)
+            if (refi.canRefinance) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = { vm.refinanceLoans() },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(9.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                ) {
+                    Text(
+                        "Refinance Debt to ${String.format(Locale.US, "%.2f%%", refi.newRate * 100.0)} (Save ~${BusinessEngine.formatINR(refi.annualInterestSavings)}/yr)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
             }
         }
     }
@@ -299,6 +321,53 @@ fun LazyListScope.teamAndBankSection(
         }
     }
 
+    }
+
+    // UPDATE v24: Founder Lifestyle & Personal Wealth
+    if (!showBankingOnly) {
+    item(key = "founder_luxury_lifestyle_card") {
+        SectionCard(
+            title = "Founder Lifestyle & Personal Wealth",
+            badge = "${s.ownedLuxuryAssetIds.size} / ${GameCatalog.luxuryAssets.size} Owned",
+            badgeColor = GoldAccent,
+            subtitle = "Acquire luxury homes, vehicles, yachts, and jets to grow personal wealth and public prestige."
+        ) {
+            GameCatalog.luxuryAssets.forEach { lux ->
+                val owned = lux.id in s.ownedLuxuryAssetIds
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (owned) GoldAccent.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, if (owned) BorderGold else BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(lux.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(lux.category, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                        }
+                        Text("${lux.description} (+${lux.reputationGain} Rep, -${lux.stressRelief} Stress)", fontSize = 11.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        if (owned) {
+                            Text("OWNED IN PERSONAL PORTFOLIO ✓", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        } else {
+                            Button(
+                                onClick = { vm.buyLuxuryAsset(lux.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Acquire (${BusinessEngine.formatINR(lux.cost)})", fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    }
+
+    if (!showBankingOnly) {
     item(key = "bank_founder_backup_card") {
         val context = LocalContext.current
         val f = s.founder
@@ -344,7 +413,8 @@ fun LazyListScope.teamAndBankSection(
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedButton(onClick = { vm.resetToSetup() }, modifier = Modifier.fillMaxWidth()) {
                 Text("Start Brand New Game", color = RedLoss)
-            }
-        }
-    }
+}
+}
+}
+}
 }
