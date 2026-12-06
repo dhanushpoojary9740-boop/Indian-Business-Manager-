@@ -653,6 +653,47 @@ object BusinessEngine {
         return GameCatalog.treasuryStocks.associate { it.symbol to it.basePrice }
     }
 
+
+    fun defaultProductsForBusiness(bizId: String, branchCount: Int = 1): List<OwnedProductState> {
+        val skus = GameCatalog.businessProductSkus[bizId] ?: return emptyList()
+        val mult = max(1, branchCount)
+        return skus.map { sku ->
+            val maxS = sku.maxStock * mult
+            OwnedProductState(
+                skuId = sku.id,
+                name = sku.name,
+                stockUnits = (maxS * 0.75).roundToInt(),
+                maxStock = maxS,
+                sellingPrice = sku.basePrice,
+                unitCost = sku.baseCost,
+                demandShare = sku.demandShare
+            )
+        }
+    }
+
+    fun ensureProducts(biz: OwnedBusiness): OwnedBusiness {
+        if (biz.products.isNotEmpty()) return biz
+        return biz.copy(products = defaultProductsForBusiness(biz.id, biz.branches))
+    }
+
+    fun getProductStockFulfillmentFactor(biz: OwnedBusiness): Double {
+        if (biz.products.isEmpty()) return 1.0
+        var availableShare = 0.0
+        for (p in biz.products) {
+            if (p.stockUnits > 0) availableShare += p.demandShare
+        }
+        return availableShare.coerceIn(0.20, 1.0)
+    }
+
+    fun getShopConditionFactor(biz: OwnedBusiness): Double {
+        return when {
+            biz.shopCondition >= 80 -> 1.0
+            biz.shopCondition >= 60 -> 0.94
+            biz.shopCondition >= 40 -> 0.85
+            else -> 0.72
+        }
+    }
+
     fun createNewGame(
         playerName: String,
         cityName: String,
@@ -678,7 +719,10 @@ object BusinessEngine {
             qualityMultiplier = 1.0f,
             weeklyMarketing = 500L,
             udhaarPercent = starter.defaultUdhaarPct,
-            rating = 4.10
+            rating = 4.10,
+            shopCondition = 100,
+            autoRestock = true,
+            products = defaultProductsForBusiness(starter.id, 1)
         )
 
         val initTxns = recordCashTxn(
@@ -752,7 +796,7 @@ object BusinessEngine {
         val qualityFactor = 0.75 + (biz.qualityMultiplier * 0.28)
         val marketingFactor = 1.0 + min(0.45, sqrt(biz.weeklyMarketing / 2500.0) * 0.12)
         val udhaarFactor = 1.0 + (biz.udhaarPercent / 100.0) * 0.25
-        val ratingFactor = 0.80 + (biz.rating / 5.0) * 0.30
+        val ratingFactor = (0.80 + (biz.rating / 5.0) * 0.30) * getShopConditionFactor(biz) * getProductStockFulfillmentFactor(biz)
         val flashSaleBoost = if (biz.flashSaleDaysRemaining > 0) 1.25 else 1.0
         val crmBoost = if (hasWhatsappCrm) 1.14 else 1.0
         val variance = if (applyVariance) Random.nextDouble(0.93, 1.08) else 1.0
@@ -877,7 +921,8 @@ object BusinessEngine {
     }
 
     fun recalculatePreview(state: GameState): GameState {
-        val updated = state.ownedBusinesses.map { biz ->
+        val updated = state.ownedBusinesses.map { rawBiz ->
+            val biz = ensureProducts(rawBiz)
             val pnl = calculateBusinessWeek(state, biz, applyVariance = false)
             val bridge = CashFlowBridge(
                 netProfit = pnl.netProfit,
@@ -987,6 +1032,12 @@ object BusinessEngine {
         }
 
         val daysToSimulate = min(60, rawCompletedDays)
+        val unsimulatedDays = max(0, rawCompletedDays - daysToSimulate)
+        val effectiveEpoch = if (unsimulatedDays > 0) {
+            prevEpoch + (daysToSimulate.toLong() * REAL_MILLIS_PER_GAME_DAY)
+        } else {
+            nowMillis
+        }
         val reportTitle = if (isResume) {
             val realHours = elapsedRealMs / 3_600_000L
             val realMins = (elapsedRealMs % 3_600_000L) / 60_000L
@@ -996,13 +1047,13 @@ object BusinessEngine {
         }
 
         val simulated = advanceDays(
-            state = state.copy(dayProgressMillis = leftoverProgress, lastTickEpochMillis = nowMillis),
+            state = state.copy(dayProgressMillis = leftoverProgress, lastTickEpochMillis = effectiveEpoch),
             days = daysToSimulate,
             reportTitle = reportTitle
         )
         return simulated.copy(
             dayProgressMillis = leftoverProgress,
-            lastTickEpochMillis = nowMillis
+            lastTickEpochMillis = effectiveEpoch
         )
     }
 
@@ -1026,8 +1077,11 @@ object BusinessEngine {
         val profitHist = working.dailyProfitHistory.toMutableList()
         var streakDays = working.profitStreakDays
         var supplierLateCibilPenalty = 0
+        var lastEventDayTracker = working.lastEventDay
+        var daysActuallySimulated = 0
 
         for (step in 1..safeDays) {
+            daysActuallySimulated = step
             val dayNum = working.totalDays + 1L
             supplierLateCibilPenalty = 0
             val econ = getEconomy(working)
@@ -1065,10 +1119,42 @@ object BusinessEngine {
                 val nextBulkWeeks = if (isWeekBoundary) max(0, biz.bulkStockDiscountWeeks - 1) else biz.bulkStockDiscountWeeks
                 val nextFlashDays = max(0, biz.flashSaleDaysRemaining - 1)
 
-                // Record detailed cash flow steps for single-day or final day of batch
-                if (safeDays == 1 || step == safeDays) {
+                // Phase 1 Fix: Exact same cash accounting on EVERY simulated day
+                val ensuredBiz = ensureProducts(biz)
+                curCash += dailyCashSales
+                curCash -= dailyCogsCash
+                curCash -= dailyOpexCash
+                curCash -= dailyInterestCash
+                if (idx == 0 && collectedToday > 0L) {
+                    curCash += collectedToday
+                }
+
+                // Phase 2: Consume product inventory & auto-restock if enabled
+                val updatedProducts = ensuredBiz.products.map { prod ->
+                    val soldQty = max(1, (weeklyPnl.actualDailyCustomers * prod.demandShare).roundToInt())
+                    val afterSale = max(0, prod.stockUnits - soldQty)
+                    if (ensuredBiz.autoRestock && afterSale < (prod.maxStock * 0.35).roundToInt()) {
+                        val restockQty = prod.maxStock - afterSale
+                        val restockCost = restockQty.toLong() * prod.unitCost.toLong()
+                        if (curCash >= restockCost && restockQty > 0) {
+                            curCash -= restockCost
+                            prod.copy(stockUnits = prod.maxStock)
+                        } else {
+                            prod.copy(stockUnits = afterSale)
+                        }
+                    } else {
+                        prod.copy(stockUnits = afterSale)
+                    }
+                }
+
+                val nextCondition = if (isWeekBoundary) {
+                    max(25, ensuredBiz.shopCondition - (if (weeklyPnl.capacityPct >= 85) 3 else 1))
+                } else {
+                    ensuredBiz.shopCondition
+                }
+
+                if (safeDays == 1 || step == safeDays || isWeekBoundary) {
                     if (dailyCashSales > 0L) {
-                        curCash += dailyCashSales
                         txns = recordCashTxn(
                             txns, dayNum, "SALES INFLOW",
                             "${tpl.name} Cash & UPI Sales",
@@ -1077,7 +1163,6 @@ object BusinessEngine {
                         )
                     }
                     if (dailyCogsCash > 0L) {
-                        curCash -= dailyCogsCash
                         txns = recordCashTxn(
                             txns, dayNum, "STOCK / COGS",
                             "${tpl.name} Raw Materials & Stock",
@@ -1086,7 +1171,6 @@ object BusinessEngine {
                         )
                     }
                     if (dailyOpexCash > 0L) {
-                        curCash -= dailyOpexCash
                         txns = recordCashTxn(
                             txns, dayNum, "SHOP & GST",
                             "${tpl.name} Rent, Staff, Power & GST/Tax",
@@ -1094,17 +1178,7 @@ object BusinessEngine {
                             -dailyOpexCash, curCash
                         )
                     }
-                    if (dailyInterestCash > 0L) {
-                        curCash -= dailyInterestCash
-                        txns = recordCashTxn(
-                            txns, dayNum, "LOAN INTEREST",
-                            "Bank Loan Interest (${String.format(Locale.US, "%.2f%%", working.loanInterestRate * 100.0)} p.a.)",
-                            "Daily interest cost on ${formatINR(working.totalDebt)} debt",
-                            -dailyInterestCash, curCash
-                        )
-                    }
                     if (idx == 0 && collectedToday > 0L) {
-                        curCash += collectedToday
                         txns = recordCashTxn(
                             txns, dayNum, "UDHAAR COLLECTED",
                             "Customer Khata / Udhaar Recovery",
@@ -1112,9 +1186,6 @@ object BusinessEngine {
                             collectedToday, curCash
                         )
                     }
-                } else {
-                    val shareCollected = if (idx == 0) collectedToday else 0L
-                    curCash += (dailyProfit + dailyDep - dailyNewCredit + shareCollected)
                 }
 
                 dayRevenue += dailySales
@@ -1122,10 +1193,12 @@ object BusinessEngine {
                 dayNewUdhaar += dailyNewCredit
                 totalWeeklyCogs += weeklyPnl.cogs
 
-                biz.copy(
+                ensuredBiz.copy(
                     rating = nextRating,
                     bulkStockDiscountWeeks = nextBulkWeeks,
                     flashSaleDaysRemaining = nextFlashDays,
+                    shopCondition = nextCondition,
+                    products = updatedProducts,
                     accumulatedDepreciation = biz.accumulatedDepreciation + dailyDep,
                     lastPnL = weeklyPnl,
                     lastCashBridge = CashFlowBridge(
@@ -1421,8 +1494,9 @@ object BusinessEngine {
                 working.ipoState
             }
 
-            // Dynamic Situation-Adaptive Scenario Trigger (~22% daily chance)
-            if (triggeredEvent == null && Random.nextDouble() < 0.22) {
+            // Phase 1 Fix: Dynamic Scenario Trigger with 4-day cooldown
+            if (triggeredEvent == null && (dayNum - lastEventDayTracker) >= 4L && Random.nextDouble() < 0.22) {
+                lastEventDayTracker = dayNum
                 val situations = detectActiveSituations(
                     working.copy(
                         cash = nextCash,
@@ -1489,6 +1563,7 @@ object BusinessEngine {
                 ),
                 activeEvent = triggeredEvent,
                 activeEventSituationLabel = triggeredSituationLabel,
+                lastEventDay = lastEventDayTracker,
                 recentEventTitles = recentTitles,
                 logs = newLogs.take(55)
             )
@@ -1497,12 +1572,17 @@ object BusinessEngine {
             profitHist.add(dayProfit)
             if (nwHist.size > 30) nwHist.removeAt(0)
             if (profitHist.size > 30) profitHist.removeAt(0)
+
+            // Phase 1 Fix: Pause time-skip immediately when a decision event triggers
+            if (triggeredEvent != null && safeDays > 1) {
+                break
+            }
         }
 
         val totalCashDelta = working.cash - startingCash
         val report = if (reportTitle != null) {
             val note = buildString {
-                append("Ran $safeDays business days across ${working.ownedBusinesses.size} venture(s). ")
+                append("Ran $daysActuallySimulated business day(s) across ${working.ownedBusinesses.size} venture(s). ")
                 if (triggeredEvent != null) {
                     append("New Decision Needed: '${triggeredEvent.title}' is waiting for your choice!")
                 } else {
@@ -1511,7 +1591,7 @@ object BusinessEngine {
             }
             TimeJumpReport(
                 title = reportTitle,
-                daysAdvanced = safeDays,
+                daysAdvanced = daysActuallySimulated,
                 totalRevenue = batchRevenue,
                 totalNetProfit = batchNetProfit,
                 udhaarCollected = batchUdhaarCollected,
