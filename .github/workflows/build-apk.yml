@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-native-apk:
-    name: Build & Sign Native Android APK
+    name: Test, Build & Sign Native Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -29,6 +29,9 @@ jobs:
         with:
           gradle-version: "8.7"
 
+      - name: Run Automated Unit & Integration Tests
+        run: gradle testDebugUnitTest --no-daemon
+
       - name: Decode Release Keystore from GitHub Secret
         env:
           KEYSTORE_BASE64: ${{ secrets.MAFIA_KEYSTORE_BASE64 }}
@@ -45,22 +48,22 @@ jobs:
 
       - name: Rename Signed APK
         run: |
-          cp app/build/outputs/apk/release/app-release.apk Bharat-Vyapar-Pro-Kotlin-v1.0.${{ github.run_number }}.apk
+          cp app/build/outputs/apk/release/app-release.apk Bharat-Tycoon-Pro-Kotlin-v1.0.${{ github.run_number }}.apk
 
       - name: Upload Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Bharat-Vyapar-Pro-Kotlin-v1.0.${{ github.run_number }}
-          path: Bharat-Vyapar-Pro-Kotlin-v1.0.${{ github.run_number }}.apk
+          name: Bharat-Tycoon-Pro-Kotlin-v1.0.${{ github.run_number }}
+          path: Bharat-Tycoon-Pro-Kotlin-v1.0.${{ github.run_number }}.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Bharat Vyapar Pro (Native Kotlin) v1.0.${{ github.run_number }}
+          name: Bharat Tycoon Pro (Native Kotlin) v1.0.${{ github.run_number }}
           body: |
-            100% Native Kotlin + Jetpack Compose Release APK.
+            100% Native Kotlin + Jetpack Compose Release APK (verified with 90+ automated JUnit tests).
             - **Package ID:** `com.dhanush.bharatvyaparpro`
-            - **Version Code:** `${{ github.run_number }}`
+            - **Monotonic Version Code:** `100 + ${{ github.run_number }}`
             - Installs cleanly over previous versions without losing saved progress!
-          files: Bharat-Vyapar-Pro-Kotlin-v1.0.${{ github.run_number }}.apk
+          files: Bharat-Tycoon-Pro-Kotlin-v1.0.${{ github.run_number }}.apk
