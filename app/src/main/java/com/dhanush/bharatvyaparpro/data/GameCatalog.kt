@@ -5,11 +5,11 @@ import com.dhanush.bharatvyaparpro.model.*
 object GameCatalog {
 
     val stages: List<Pair<Long, String>> = listOf(
-        0L to "Stage 1: Hometown Starter",
-        200_000L to "Stage 2: Established Town Shopkeeper",
-        1_500_000L to "Stage 3: District Multi-Branch Owner",
-        10_000_000L to "Stage 4: State Business Leader",
-        50_000_000L to "Stage 5: National Brand & IPO Tycoon"
+        0L to "Stage 1: Lean Startup Founder",
+        200_000L to "Stage 2: Growth-Stage CEO",
+        1_500_000L to "Stage 3: Multi-Company Chairman",
+        10_000_000L to "Stage 4: National Conglomerate",
+        50_000_000L to "Stage 5: Global Business Titan"
     )
 
 
@@ -135,47 +135,46 @@ object GameCatalog {
 
     val businessProductSkus: Map<String, List<ProductSku>> = mapOf(
         "tiffin_cart" to listOf(
-            ProductSku("tif_idli", "Idli-Vada & Chutney Plate", 50, 18, 0.45, 220),
-            ProductSku("tif_coffee", "Udupi Filter Coffee", 35, 12, 0.35, 260),
-            ProductSku("tif_buns", "Mangalore Buns & Kurma", 65, 26, 0.20, 140)
+            ProductSku("tif_idli", "Performance Ad Campaigns", 1_800, 620, 0.45, 180),
+            ProductSku("tif_coffee", "Brand & UI Design Retainer", 2_400, 800, 0.35, 150),
+            ProductSku("tif_buns", "SEO & Growth Analytics", 1_500, 480, 0.20, 140)
         ),
         "kirana_store" to listOf(
-            ProductSku("kir_rice", "Sona Masoori Rice (5kg)", 280, 232, 0.40, 120),
-            ProductSku("kir_oil", "Cooking Oil & Dal Pack", 195, 154, 0.35, 150),
-            ProductSku("kir_fmcg", "Snacks, Tea & Soaps", 110, 76, 0.25, 200)
+            ProductSku("kir_rice", "Premium Wellness D2C Kit", 850, 420, 0.40, 160),
+            ProductSku("kir_oil", "Smart Home Accessories", 1_250, 680, 0.35, 140),
+            ProductSku("kir_fmcg", "Subscription Lifestyle Box", 650, 310, 0.25, 200)
         ),
         "digital_hub" to listOf(
-            ProductSku("dig_forms", "Online Govt Forms & Print", 120, 22, 0.45, 300),
-            ProductSku("dig_glass", "Tempered Glass & Cables", 240, 85, 0.35, 180),
-            ProductSku("dig_repair", "Fast Phone Servicing", 420, 150, 0.20, 80)
+            ProductSku("dig_forms", "Algo Trading & Quant Signals", 2_200, 450, 0.45, 220),
+            ProductSku("dig_glass", "HNI Portfolio Advisory", 3_500, 900, 0.35, 150),
+            ProductSku("dig_repair", "Corporate Treasury Desk", 4_800, 1_400, 0.20, 90)
         ),
         "cloud_kitchen" to listOf(
-            ProductSku("cld_biryani", "Coastal Dum Biryani Box", 260, 108, 0.45, 160),
-            ProductSku("cld_ghee", "Kundapura Ghee Roast", 310, 140, 0.30, 120),
-            ProductSku("cld_combo", "Evening Snack & Chai Box", 180, 72, 0.25, 150)
+            ProductSku("cld_biryani", "Same-Day B2B Express Fleet", 1_450, 680, 0.45, 160),
+            ProductSku("cld_ghee", "Cold-Chain Pharma Delivery", 2_100, 980, 0.30, 120),
+            ProductSku("cld_combo", "E-Commerce Last-Mile Hub", 950, 440, 0.25, 180)
         ),
         "areca_spice_unit" to listOf(
-            ProductSku("sp_areca", "Graded Areca Nut Lot", 1950, 1320, 0.45, 90),
-            ProductSku("sp_pepper", "Malnad Black Pepper Bag", 1750, 1140, 0.35, 80),
-            ProductSku("sp_cashew", "Coastal Roasted Cashews", 1800, 1180, 0.20, 60)
+            ProductSku("sp_areca", "Merchant UPI & Soundbox API", 2_800, 950, 0.45, 140),
+            ProductSku("sp_pepper", "Instant B2B Invoice Credit", 3_600, 1_450, 0.35, 110),
+            ProductSku("sp_cashew", "Enterprise Payroll Gateway", 4_200, 1_600, 0.20, 90)
         ),
         "apparel_showroom" to listOf(
-            ProductSku("app_ethnic", "Festive Ethnic & Sarees", 1850, 1040, 0.40, 120),
-            ProductSku("app_casual", "Cotton Shirts & Denims", 1250, 700, 0.35, 160),
-            ProductSku("app_foot", "Family Footwear Range", 1100, 620, 0.25, 140)
+            ProductSku("app_ethnic", "Industrial Rooftop Solar MW", 6_500, 3_400, 0.40, 120),
+            ProductSku("app_casual", "Grid-Scale Lithium Storage", 8_200, 4_500, 0.35, 100),
+            ProductSku("app_foot", "Green Carbon Credit Lots", 4_800, 1_900, 0.25, 140)
         ),
         "logistics_fleet" to listOf(
-            ProductSku("log_nh66", "NH-66 Coastal Cargo Trip", 5200, 2550, 0.45, 60),
-            ProductSku("log_port", "Mangaluru Port Container", 6100, 3050, 0.35, 50),
-            ProductSku("log_metro", "Bengaluru Overnight Run", 5000, 2400, 0.20, 45)
+            ProductSku("log_nh66", "Electric 2-Wheeler Fleet Lot", 14_500, 8_200, 0.45, 80),
+            ProductSku("log_port", "Commercial EV Cargo Van", 19_000, 11_400, 0.35, 65),
+            ProductSku("log_metro", "Fast-Charging Station Kit", 12_000, 6_500, 0.20, 75)
         ),
         "fmcg_factory" to listOf(
-            ProductSku("fac_snacks", "Namkeen & Chips Master Box", 11800, 6300, 0.45, 180),
-            ProductSku("fac_masala", "Blended Spices Case", 13200, 7100, 0.35, 150),
-            ProductSku("fac_rtc", "Ready-to-Cook Mix Case", 12600, 6900, 0.20, 120)
+            ProductSku("fac_snacks", "GPU AI Inference Clusters", 28_000, 12_500, 0.45, 160),
+            ProductSku("fac_masala", "Enterprise Cloud Hosting Rack", 22_000, 9_800, 0.35, 150),
+            ProductSku("fac_rtc", "Sovereign Data Security Vault", 34_000, 15_000, 0.20, 120)
         )
     )
-
 
     val executiveRoles: List<ExecutiveRole> = listOf(
         ExecutiveRole(
@@ -632,300 +631,300 @@ object GameCatalog {
     val businesses: List<BusinessTemplate> = listOf(
         BusinessTemplate(
             id = "tiffin_cart",
-            name = "Udupi Tiffin & Filter Coffee Cart",
-            sector = "Street Food & Quick Service",
+            name = "Apex Digital & Growth Agency",
+            sector = "Digital Services & Marketing",
             isStarter = true,
             setupCost = 12_000L,
-            baseDailyCustomers = 65,
-            basePrice = 55,
-            baseUnitCost = 22,
-            gstRate = 0.05,
+            baseDailyCustomers = 32,
+            basePrice = 180,
+            baseUnitCost = 62,
+            gstRate = 0.18,
             weeklyRent = 1_500L,
-            weeklyUtilities = 1_200L,
+            weeklyUtilities = 1_000L,
             weeklyMaintenance = 400L,
-            spoilageRate = 0.06,
-            defaultUdhaarPct = 0,
-            maxDailyCapacity = 110,
-            tagline = "Fast morning idli-vada, Mangalore buns, and filter coffee stall near the bus stand.",
-            workingHours = "05:30 AM – 11:30 AM & 04:30 PM – 08:30 PM",
-            keyRawMaterials = "Idli rice, urad dal, fresh coconut, Nandini milk, Chikmagalur coffee powder, sunflower oil, banana leaves & paper cups.",
-            unitBreakdownNote = "₹55 Avg Bill = ₹17 Ingredients + ₹5 Commercial LPG/Packing = ₹22 Direct Cost (60% Gross Margin).",
-            requiredPermitsNote = "FSSAI Basic Registration + Municipal Street Vendor / Trade License + Udyam MSME.",
+            spoilageRate = 0.01,
+            defaultUdhaarPct = 10,
+            maxDailyCapacity = 75,
+            tagline = "High-margin performance marketing, branding, and web growth agency for Indian startups.",
+            workingHours = "09:30 AM – 07:30 PM (Client Sprints & Campaign Ops)",
+            keyRawMaterials = "Cloud design tools, ad-tech software seats, analytics APIs, and creator networks.",
+            unitBreakdownNote = "65% Gross Margin — lean overhead with strong recurring monthly retainers.",
+            requiredPermitsNote = "Udyam MSME Registration + Current Account + GSTIN (18% B2B services).",
             realLifeTips = listOf(
-                "Peak 75% of daily sales happen between 7:00 AM and 10:00 AM—never run out of chutney or coffee decoction.",
-                "Leftover idli/dosa batter turns sour after 24 hours; batch carefully to keep spoilage under 6%.",
-                "Zero Udhaar policy keeps 100% cash/UPI flowing into your bank every single day."
-            ),
-            equipmentDepreciationRate = 0.005,
-            platformFeeRate = 0.005,
-            blueprint = listOf(
-                BlueprintStep("1. Morning Buying (5:00 AM)", "Fresh Mandi & Dairy Stock", "Buy rice, urad dal, coconut, Nandini milk, and coffee powder every morning at wholesale rates."),
-                BlueprintStep("2. Kitchen Prep", "Batter & Chutney Batching", "Steam idlis, fry vadas, and brew decoction. Leftover batter after 24 hours creates spoilage loss."),
-                BlueprintStep("3. Counter Rush", "Morning & Evening Crowd", "Serve office commuters, college students, and travelers with fast 3-minute token service."),
-                BlueprintStep("4. Cash & Tax", "Instant UPI & Cash", "Almost 100% instant cash/UPI payments. 5% restaurant GST applies on sales.")
-            )
-        ),
-        BusinessTemplate(
-            id = "kirana_store",
-            name = "Neighborhood Kirana & Grocery Store",
-            sector = "Daily Essentials Retail",
-            isStarter = true,
-            setupCost = 35_000L,
-            baseDailyCustomers = 52,
-            basePrice = 185,
-            baseUnitCost = 142,
-            gstRate = 0.05,
-            weeklyRent = 3_500L,
-            weeklyUtilities = 1_100L,
-            weeklyMaintenance = 500L,
-            spoilageRate = 0.03,
-            defaultUdhaarPct = 20,
-            maxDailyCapacity = 95,
-            tagline = "Local grocery shop selling Sona Masoori rice, cooking oil, pulses, soaps, and daily home items.",
-            workingHours = "07:00 AM – 10:00 PM (All 7 Days)",
-            keyRawMaterials = "Sona Masoori rice bags, toor/urad dal, refined & coconut oil, atta, sugar, tea, soaps, biscuits & dairy packs.",
-            unitBreakdownNote = "₹185 Avg Basket = ₹138 Wholesale FMCG/Grains + ₹4 Carry Bags/Weighing = ₹142 Cost (23% Gross Margin).",
-            requiredPermitsNote = "Karnataka Shops & Establishment Act + FSSAI Basic License + Legal Metrology Weighing Stamp.",
-            realLifeTips = listOf(
-                "Staples like rice & oil give 12–15% margin, while snacks, spices, and soaps give 25–32% margin.",
-                "Always sell older expiry packets first (FIFO) to avoid expired-stock write-offs.",
-                "Keep monthly family Khata (Udhaar) under 20% so your bank cash doesn't get trapped."
+                "Lock in 6-month retainer contracts to turn one-off projects into predictable cash flow.",
+                "Keep Receivables (A/R) under 15% by billing 50% upfront before campaign launch.",
+                "Reinvest early agency profits into higher-scale D2C or FinTech ventures."
             ),
             equipmentDepreciationRate = 0.004,
             platformFeeRate = 0.010,
             blueprint = listOf(
-                BlueprintStep("1. Stock Buying", "Wholesale Distributors & APMC", "Buy grains, oils, and packed FMCG items from district distributors on 7-day credit."),
-                BlueprintStep("2. Shelf Care", "FIFO Stock Rotation", "Pack loose staples, offer MRP discounts, and sell older packs before expiry."),
-                BlueprintStep("3. Shop & Khata", "Walk-In & Monthly Udhaar", "Serve daily walk-ins plus trusted local families buying groceries on monthly Khata."),
-                BlueprintStep("4. Cash & Tax", "High Volume Repeat Sales", "Steady 20–24% margins powered by repeat weekly family orders and GST Input Tax Credits.")
+                BlueprintStep("1. Client Acquisition", "Outbound & Founder Network", "Pitch growing Indian brands on ROI-driven digital marketing and UI/UX retainers."),
+                BlueprintStep("2. Sprint Delivery", "Design, Ads & Analytics", "Execute campaigns with lean cloud tools and track conversion metrics daily."),
+                BlueprintStep("3. Retainer Scaling", "Recurring Monthly Billing", "Upgrade clients from one-off projects to high-margin annual growth retainers."),
+                BlueprintStep("4. Cash & Tax", "18% GST & Input Credits", "Collect B2B invoices via NEFT/UPI and claim GST Input Tax Credit on software.")
+            )
+        ),
+        BusinessTemplate(
+            id = "kirana_store",
+            name = "Bharat D2C E-Commerce Brand",
+            sector = "Direct-to-Consumer Commerce",
+            isStarter = true,
+            setupCost = 35_000L,
+            baseDailyCustomers = 48,
+            basePrice = 240,
+            baseUnitCost = 135,
+            gstRate = 0.12,
+            weeklyRent = 3_200L,
+            weeklyUtilities = 1_200L,
+            weeklyMaintenance = 600L,
+            spoilageRate = 0.02,
+            defaultUdhaarPct = 10,
+            maxDailyCapacity = 95,
+            tagline = "Online-first consumer brand selling lifestyle, wellness, and smart home goods across India.",
+            workingHours = "24×7 Automated Storefront + Daily Dispatch Cut-Off at 5:00 PM",
+            keyRawMaterials = "Contract-manufactured SKUs, branded rigid boxes, courier labels, and fulfillment storage.",
+            unitBreakdownNote = "44% Gross Margin — scales rapidly with performance marketing and repeat buyers.",
+            requiredPermitsNote = "Company Registration + GSTIN (Mandatory for Online Marketplaces) + Trademark.",
+            realLifeTips = listOf(
+                "Prepaid UPI orders convert faster and cut COD return losses.",
+                "Scale marketing spend during Festive Peak seasons to multiply order volume.",
+                "Unlock multi-city hubs to cut shipping times and boost nationwide demand."
+            ),
+            equipmentDepreciationRate = 0.004,
+            platformFeeRate = 0.020,
+            blueprint = listOf(
+                BlueprintStep("1. Contract Manufacturing", "White-Label Sourcing", "Source high-margin consumer SKUs from verified Indian manufacturers."),
+                BlueprintStep("2. Brand & Storefront", "Website + Marketplaces", "Sell direct on your website and major Indian e-commerce platforms."),
+                BlueprintStep("3. Pan-India Fulfillment", "Express Courier Dispatch", "Pack and ship daily orders with automated tracking and WhatsApp updates."),
+                BlueprintStep("4. Cash & Scale", "Prepaid UPI & Repeat Buyers", "Reinvest cash flow into new product lines and regional warehouses.")
             )
         ),
         BusinessTemplate(
             id = "digital_hub",
-            name = "Digital Seva, Xerox & Mobile Shop",
-            sector = "Services & Tech Accessories",
+            name = "Dalal Quant & Wealth Advisory",
+            sector = "Financial Services & Trading",
             isStarter = true,
             setupCost = 45_000L,
-            baseDailyCustomers = 34,
-            basePrice = 220,
-            baseUnitCost = 75,
+            baseDailyCustomers = 30,
+            basePrice = 310,
+            baseUnitCost = 88,
             gstRate = 0.18,
             weeklyRent = 4_000L,
-            weeklyUtilities = 1_600L,
-            weeklyMaintenance = 900L,
-            spoilageRate = 0.01,
+            weeklyUtilities = 1_500L,
+            weeklyMaintenance = 800L,
+            spoilageRate = 0.0,
             defaultUdhaarPct = 10,
-            maxDailyCapacity = 65,
-            tagline = "Printouts, online govt/exam forms, lamination, fast chargers, tempered glass, and phone fixes.",
-            workingHours = "09:00 AM – 09:00 PM (Peak during College & Govt Portal Hours)",
-            keyRawMaterials = "JK Copier A4 paper reams, laser toner cartridges, lamination pouches, PVC ID cards, tempered glass, cables & chargers.",
-            unitBreakdownNote = "₹220 Avg Bill = ₹55 Wholesale Accessories/Paper + ₹20 Toner/Power = ₹75 Cost (66% Gross Margin).",
-            requiredPermitsNote = "Municipal Trade License + Udyam MSME + Regular GSTIN (for 18% ITC on printers & accessories).",
+            maxDailyCapacity = 68,
+            tagline = "Boutique wealth management, algorithmic research, and corporate treasury advisory desk.",
+            workingHours = "09:00 AM – 04:00 PM (Market Hours + Evening Research)",
+            keyRawMaterials = "Market data terminals, quant servers, compliance software, and research reports.",
+            unitBreakdownNote = "71% Gross Margin — zero inventory spoilage and elite EBITDA margins.",
+            requiredPermitsNote = "SEBI RIA / Research Registration + GSTIN + Corporate Compliance.",
             realLifeTips = listOf(
-                "Online application & printout services have almost zero raw material cost—upsell tempered glass & cables at billing.",
-                "Keep spare printer toner and drum units ready before university exam & scholarship deadlines.",
-                "Claim 18% GST Input Tax Credit on all wholesale mobile accessory and paper invoices."
+                "Zero inventory spoilage makes this one of the cleanest cash-generating businesses.",
+                "High customer ratings attract HNI clients willing to pay premium advisory fees.",
+                "Use surplus profits to buy NSE/BSE stocks and commercial real estate."
             ),
-            equipmentDepreciationRate = 0.006,
-            platformFeeRate = 0.012,
+            equipmentDepreciationRate = 0.005,
+            platformFeeRate = 0.010,
             blueprint = listOf(
-                BlueprintStep("1. Stock Buying", "Paper, Toner & Phone Spares", "Order A4 paper bundles, toner, and mobile accessories from Mangaluru/Bengaluru wholesalers."),
-                BlueprintStep("2. Counter Work", "Fast Form & Print Service", "Help students and citizens with online applications, printouts, lamination, and screen guards."),
-                BlueprintStep("3. High Margins", "Services + Accessories", "Print services earn 65%+ margin while mobile accessories boost average bill value."),
-                BlueprintStep("4. Cash & Tax", "18% GST & Instant UPI", "Collect 18% GST on accessories and claim GST credit on wholesale purchase bills.")
+                BlueprintStep("1. Market Intelligence", "Live Data & Quant Models", "Track Nifty, RBI policy, and sector trends using automated models."),
+                BlueprintStep("2. Client Portfolios", "HNI & Startup Treasuries", "Advise founders and families on equity, debt, and risk management."),
+                BlueprintStep("3. Performance Fees", "High-Margin Retainers", "Earn recurring advisory fees with minimal direct operating costs."),
+                BlueprintStep("4. Compliance", "SEBI & GST Clean Books", "Maintain top audit readiness to build institutional credibility.")
             )
         ),
         BusinessTemplate(
             id = "cloud_kitchen",
-            name = "Quick-Bite Cloud Kitchen & Delivery",
-            sector = "Online Food Delivery",
+            name = "SwiftRoute Logistics Tech",
+            sector = "Tech-Enabled Supply Chain",
             isStarter = true,
             setupCost = 60_000L,
             baseDailyCustomers = 42,
-            basePrice = 260,
-            baseUnitCost = 112,
-            gstRate = 0.05,
+            basePrice = 290,
+            baseUnitCost = 128,
+            gstRate = 0.12,
             weeklyRent = 4_500L,
-            weeklyUtilities = 2_400L,
-            weeklyMaintenance = 1_000L,
-            spoilageRate = 0.05,
-            defaultUdhaarPct = 5,
-            maxDailyCapacity = 85,
-            tagline = "Delivery-only biryani, coastal ghee roast, snacks, and meal boxes on Swiggy, Zomato & WhatsApp.",
-            workingHours = "11:30 AM – 03:30 PM (Lunch) & 06:30 PM – 11:30 PM (Dinner)",
-            keyRawMaterials = "Fresh chicken, coastal fish/prawns, basmati rice, cold-pressed oils, whole spices, spill-proof containers & tamper-evident bags.",
-            unitBreakdownNote = "₹260 Avg Order = ₹92 Meat/Spices + ₹20 Leak-Proof Packaging = ₹112 Direct Cost (57% Gross Margin).",
-            requiredPermitsNote = "Mandatory FSSAI License (required for Swiggy/Zomato) + Municipal Trade License + Fire Extinguisher NOC.",
+            weeklyUtilities = 2_200L,
+            weeklyMaintenance = 1_100L,
+            spoilageRate = 0.01,
+            defaultUdhaarPct = 15,
+            maxDailyCapacity = 88,
+            tagline = "Asset-light B2B express delivery and cold-chain routing platform connecting Indian hubs.",
+            workingHours = "24×7 Automated Dispatch & Route Optimization",
+            keyRawMaterials = "GPS telematics, route-optimization cloud, partner fleet contracts, and hub scanners.",
+            unitBreakdownNote = "56% Gross Margin — strong enterprise volume with scalable hub networks.",
+            requiredPermitsNote = "GSTIN + E-Way Bill Integration + Commercial Transport Aggregator Permit.",
             realLifeTips = listOf(
-                "Keep kitchen prep under 15 minutes—ratings above 4.4 stars unlock higher visibility on delivery apps.",
-                "Put a direct WhatsApp reorder card inside every parcel to convert app buyers into zero-commission repeat orders.",
-                "Weekend dinner orders (Fri–Sun) generate nearly 50% of weekly cloud kitchen profit."
+                "Corporate clients pay on 15-day credit—keep an eye on Receivables (A/R).",
+                "Expanding into Bengaluru, Mumbai, and Delhi multiplies B2B shipping volume.",
+                "Watch the RBI Fuel & Power Index in Corp/RE to protect margins."
             ),
             equipmentDepreciationRate = 0.005,
-            platformFeeRate = 0.045,
+            platformFeeRate = 0.018,
             blueprint = listOf(
-                BlueprintStep("1. Morning Buying", "Fresh Meat, Spices & Boxes", "Buy fresh chicken, seafood, spices, and leak-proof delivery boxes every morning."),
-                BlueprintStep("2. Fast Cooking", "15-Minute Order Prep", "Cook orders on app alert and pack neatly to keep a 4.5+ star customer rating."),
-                BlueprintStep("3. Delivery Apps", "Apps + Direct WhatsApp", "Get new buyers on food apps, then turn repeat buyers into direct WhatsApp orders."),
-                BlueprintStep("4. Cash & Tax", "Weekly App Settlements", "Food apps transfer payouts every week after platform fees and 5% GST.")
+                BlueprintStep("1. Fleet Aggregation", "Partner Carrier Network", "Onboard commercial vans and trucks without buying heavy vehicles upfront."),
+                BlueprintStep("2. Smart Routing", "Live GPS & Load Matching", "Eliminate empty return trips with AI route matching."),
+                BlueprintStep("3. Enterprise Contracts", "E-Commerce & Pharma", "Lock in high-volume daily B2B shipping lanes."),
+                BlueprintStep("4. Cash & Tax", "12% GST & Fast Settlement", "Invoice enterprises digitally with automated E-Way bills.")
             )
         ),
         BusinessTemplate(
             id = "areca_spice_unit",
-            name = "Areca Nut & Spice Processing Unit",
-            sector = "Agri-Processing & Wholesale",
+            name = "BharatPay FinTech & Payments",
+            sector = "FinTech & Digital Banking",
             isStarter = false,
             setupCost = 280_000L,
-            baseDailyCustomers = 18,
-            basePrice = 1_850,
-            baseUnitCost = 1_240,
-            gstRate = 0.05,
+            baseDailyCustomers = 24,
+            basePrice = 1_950,
+            baseUnitCost = 880,
+            gstRate = 0.18,
             weeklyRent = 9_500L,
-            weeklyUtilities = 5_200L,
-            weeklyMaintenance = 2_500L,
-            spoilageRate = 0.02,
-            defaultUdhaarPct = 30,
-            maxDailyCapacity = 40,
-            tagline = "Grade, sun/machine dry, pack, and supply coastal Karnataka areca nut, black pepper, and cashews.",
-            workingHours = "08:00 AM – 06:30 PM (Grading, Drying & Dispatch Shifts)",
-            keyRawMaterials = "Raw Malnad/coastal supari (areca nut), bold black pepper, raw cashew nuts, jute/PP 25kg bags & moisture meters.",
-            unitBreakdownNote = "₹1,850 Wholesale Lot = ₹1,190 Farm-Gate Produce + ₹50 Drying/Grading/Bags = ₹1,240 Cost (33% Margin).",
-            requiredPermitsNote = "APMC Mandi Trader License + FSSAI State License + GSTIN + E-Way Bill Portal.",
+            weeklyUtilities = 4_800L,
+            weeklyMaintenance = 2_400L,
+            spoilageRate = 0.0,
+            defaultUdhaarPct = 20,
+            maxDailyCapacity = 52,
+            tagline = "Merchant payment gateway, B2B invoice financing, and automated corporate payroll platform.",
+            workingHours = "24×7 Cloud Uptime (99.99% SLA)",
+            keyRawMaterials = "Cloud banking APIs, NPCI/UPI switches, cybersecurity audits, and merchant hardware.",
+            unitBreakdownNote = "55% Gross Margin — massive transaction scale and high IPO valuation multiples.",
+            requiredPermitsNote = "RBI Payment Aggregator License + ISO 27001 + GSTIN.",
             realLifeTips = listOf(
-                "Moisture level below 11% prevents fungal spoilage and commands a 10–15% higher mandi price.",
-                "B2B spice buyers usually ask for 15–30 day credit—hire an Accountant early to recover Udhaar faster.",
-                "Buying directly from grower cooperatives during harvest locks in your lowest raw material cost."
+                "Hire a CFO early to maximize GST credits and lower corporate borrowing costs.",
+                "High compliance scores unlock government digital infrastructure grants.",
+                "Strong EBITDA makes FinTech a prime anchor for an NSE/BSE Mainboard IPO."
             ),
             equipmentDepreciationRate = 0.004,
             platformFeeRate = 0.008,
             blueprint = listOf(
-                BlueprintStep("1. Farm Buying", "Direct From Local Growers", "Buy raw supari, black pepper, and cashews directly from farmers and societies."),
-                BlueprintStep("2. Drying & Sorting", "Quality & Moisture Check", "Grade by size, dry to export standards, and pack in clean 25kg bags."),
-                BlueprintStep("3. Bulk Selling", "Mandi & Interstate Buyers", "Supply bulk lots to wholesale merchants in Mangaluru, Hubballi, and Mumbai."),
-                BlueprintStep("4. Cash & Tax", "15–30 Day Buyer Credit", "Big order values with 30% trade credit; collecting Udhaar on time is key.")
+                BlueprintStep("1. Core Switch", "UPI & Card Gateway", "Process millions in merchant payments with instant settlement APIs."),
+                BlueprintStep("2. B2B Credit", "Invoice Financing", "Offer short-term working capital to verified MSMEs on your network."),
+                BlueprintStep("3. Enterprise SaaS", "Payroll & Compliance", "Cross-sell automated payroll and tax software to corporate clients."),
+                BlueprintStep("4. Valuation", "IPO & Global Scale", "High recurring revenue drives premium Dalal Street market cap.")
             )
         ),
         BusinessTemplate(
             id = "apparel_showroom",
-            name = "Family Clothing & Footwear Showroom",
-            sector = "Branded Retail Showroom",
+            name = "SuryaGrid Solar & Green Energy",
+            sector = "Renewable Energy & Infrastructure",
             isStarter = false,
             setupCost = 750_000L,
-            baseDailyCustomers = 38,
-            basePrice = 1_450,
-            baseUnitCost = 820,
+            baseDailyCustomers = 36,
+            basePrice = 1_650,
+            baseUnitCost = 860,
             gstRate = 0.12,
-            weeklyRent = 22_000L,
-            weeklyUtilities = 6_500L,
-            weeklyMaintenance = 3_000L,
-            spoilageRate = 0.02,
-            defaultUdhaarPct = 5,
-            maxDailyCapacity = 80,
-            tagline = "Main-road air-conditioned showroom selling ethnic wear, casuals, kids' wear, and footwear.",
-            workingHours = "09:30 AM – 09:30 PM (Peak on Weekends & Wedding Muhurat Dates)",
-            keyRawMaterials = "Tiruppur cotton knitwear, Surat sarees & ethnic sets, Mumbai denims/shirts, branded footwear & barcode tags.",
-            unitBreakdownNote = "₹1,450 Avg Bill = ₹790 Textile Hub Sourcing + ₹30 Packaging/Alteration = ₹820 Cost (43% Margin).",
-            requiredPermitsNote = "Karnataka Shops & Establishment License + Regular GSTIN (12% ITC on textiles & commercial rent) + Fire NOC.",
+            weeklyRent = 20_000L,
+            weeklyUtilities = 5_800L,
+            weeklyMaintenance = 3_200L,
+            spoilageRate = 0.01,
+            defaultUdhaarPct = 15,
+            maxDailyCapacity = 78,
+            tagline = "Utility-scale solar parks, industrial rooftop EPC, and grid-scale battery storage systems.",
+            workingHours = "07:00 AM – 07:00 PM (Plant Ops & Grid Dispatch)",
+            keyRawMaterials = "Mono-PERC solar modules, inverters, lithium storage packs, and substation switchgear.",
+            unitBreakdownNote = "48% Gross Margin — backed by long-term power purchase agreements (PPAs).",
+            requiredPermitsNote = "MNRE Approval + State Electricity Grid NOC + Pollution & Fire NOC.",
             realLifeTips = listOf(
-                "Sourcing directly from Tiruppur & Surat instead of local sub-agents adds 12–15% straight to gross margin.",
-                "Wedding muhurat weeks and Dasara/Diwali drive huge family basket sizes—stock festive combos ahead of time.",
-                "Commercial AC power is a major fixed bill; Commercial Solar & Lithium Backup cuts it by 25%."
+                "Green energy projects qualify for lower-cost infrastructure debt and subsidies.",
+                "Commercial real estate ownership cuts your industrial lease costs.",
+                "Predictable power sales cushion your conglomerate during economic slowdowns."
             ),
             equipmentDepreciationRate = 0.004,
-            platformFeeRate = 0.015,
+            platformFeeRate = 0.010,
             blueprint = listOf(
-                BlueprintStep("1. Direct Sourcing", "Tiruppur, Surat & Mumbai", "Buy seasonal clothing lots and footwear straight from textile hubs for 43%+ margins."),
-                BlueprintStep("2. Store Display", "Combo Offers & Billing", "Tag items cleanly, run festive family combos, and train staff to suggest add-ons."),
-                BlueprintStep("3. Store Footfall", "Weekend & Wedding Shoppers", "Strong weekend traffic and wedding family shopping bring high daily sales."),
-                BlueprintStep("4. Cash & Tax", "Card/UPI + 12% GST Credit", "Instant card/UPI payments plus full GST credit on rent and clothing bills.")
+                BlueprintStep("1. Land & Grid", "Solar Park Development", "Acquire high-irradiance land and grid connectivity."),
+                BlueprintStep("2. EPC Execution", "Industrial Installations", "Deploy rooftop solar and lithium backup for factories and tech parks."),
+                BlueprintStep("3. Power Sales", "Long-Term PPAs", "Sell clean electricity to corporate campuses and state grids."),
+                BlueprintStep("4. Carbon Credits", "Global ESG Revenue", "Monetize verified carbon credits with international buyers.")
             )
         ),
         BusinessTemplate(
             id = "logistics_fleet",
-            name = "Intercity Mini-Truck & Cargo Fleet",
-            sector = "Transport & Supply Chain",
+            name = "VayuMotors EV & Auto Plant",
+            sector = "EV Manufacturing & Mobility",
             isStarter = false,
             setupCost = 2_200_000L,
-            baseDailyCustomers = 16,
-            basePrice = 5_400,
-            baseUnitCost = 2_650,
+            baseDailyCustomers = 20,
+            basePrice = 5_800,
+            baseUnitCost = 2_950,
             gstRate = 0.12,
-            weeklyRent = 18_000L,
-            weeklyUtilities = 28_000L,
-            weeklyMaintenance = 12_000L,
+            weeklyRent = 22_000L,
+            weeklyUtilities = 24_000L,
+            weeklyMaintenance = 11_000L,
             spoilageRate = 0.0,
-            defaultUdhaarPct = 35,
-            maxDailyCapacity = 36,
-            tagline = "Commercial pickup trucks moving goods along NH-66 between Udupi, Mangaluru, Goa & Bengaluru.",
-            workingHours = "24×7 Linehaul Dispatch (Night Highway Runs + Morning Unloading)",
-            keyRawMaterials = "Commercial diesel, NHAI FASTag tolls, engine oil & radial tyres, GPS tracking & E-Way bill PODs.",
-            unitBreakdownNote = "₹5,400 Avg Trip = ₹2,150 Diesel & Tolls + ₹500 Driver Trip Bata = ₹2,650 Cost (51% Gross Margin).",
-            requiredPermitsNote = "RTO Commercial Goods Permit + E-Way Bill Portal + Regular GSTIN + Fleet Insurance.",
+            defaultUdhaarPct = 25,
+            maxDailyCapacity = 44,
+            tagline = "Automated electric two-wheeler, cargo EV van, and highway fast-charging manufacturing plant.",
+            workingHours = "24×7 Automated Robotic Assembly Lines",
+            keyRawMaterials = "Lithium-ion battery cells, BLDC motors, aluminum chassis, and smart BMS chips.",
+            unitBreakdownNote = "49% Gross Margin — high ticket size with huge national & export demand.",
+            requiredPermitsNote = "ARAI Vehicle Homologation + Factory License + ISO 9001 + GSTIN.",
             realLifeTips = listOf(
-                "Avoid empty return trips—matching return cargo from Mangaluru/Bengaluru doubles profit per kilometer.",
-                "Corporate factories pay in 30 days (35% Udhaar), so maintain a healthy bank buffer for weekly diesel bills.",
-                "Preventive servicing every 10,000 km avoids costly highway breakdowns."
+                "Hire a COO to boost plant capacity by +25% and slow equipment wear.",
+                "Expand into Dubai, Singapore, and Europe hubs to export EV fleets globally.",
+                "Use IPO capital instead of expensive debt to fund mega-factory expansion."
             ),
             equipmentDepreciationRate = 0.006,
             platformFeeRate = 0.008,
             blueprint = listOf(
-                BlueprintStep("1. Truck Readiness", "Diesel, FASTag & Servicing", "Plan regular servicing, diesel cards, and return loads so trucks never run empty."),
-                BlueprintStep("2. Live Dispatch", "On-Time Cargo Trips", "Send drivers on factory, FMCG, and port cargo routes with digital delivery proof."),
-                BlueprintStep("3. Monthly Clients", "Factory & Warehouse Deals", "Sign monthly transport contracts with local factories and wholesale depots."),
-                BlueprintStep("4. Cash & Tax", "30-Day Corporate Billing", "High-value trips with 35% corporate credit; fuel efficiency drives your profit.")
+                BlueprintStep("1. Battery & R&D", "Powertrain Engineering", "Design high-range battery packs built for Indian roads and climate."),
+                BlueprintStep("2. Giga-Assembly", "Robotic Production", "Manufacture electric scooters and commercial EV vans at scale."),
+                BlueprintStep("3. Charging Grid", "Nationwide Fast Chargers", "Build recurring revenue from highway and city fast-charging stations."),
+                BlueprintStep("4. Global Export", "International Markets", "Ship Indian-engineered EVs across Asia, Middle East, and Europe.")
             )
         ),
         BusinessTemplate(
             id = "fmcg_factory",
-            name = "Bharat Packaged Foods & Snacks Factory",
-            sector = "Manufacturing & National Brand",
+            name = "BharatCloud AI & Data Centers",
+            sector = "Global Cloud, AI & Sovereign Tech",
             isStarter = false,
             setupCost = 8_500_000L,
-            baseDailyCustomers = 45,
-            basePrice = 12_500,
-            baseUnitCost = 6_800,
-            gstRate = 0.12,
+            baseDailyCustomers = 48,
+            basePrice = 13_500,
+            baseUnitCost = 6_200,
+            gstRate = 0.18,
             weeklyRent = 55_000L,
-            weeklyUtilities = 48_000L,
-            weeklyMaintenance = 24_000L,
-            spoilageRate = 0.02,
-            defaultUdhaarPct = 30,
-            maxDailyCapacity = 110,
-            tagline = "Automated snacks, spices, and ready-to-cook food plant supplying super-stockists across India.",
-            workingHours = "06:00 AM – 10:00 PM (2 Automated Production Shifts + Lab QA)",
-            keyRawMaterials = "Bulk grains & pulses, edible oils, roasted spices, nitrogen-flushed laminated film rolls & corrugated master cartons.",
-            unitBreakdownNote = "₹12,500 Distributor Case Lot = ₹5,900 Bulk Ingredients + ₹900 Nitrogen Pouch/Carton = ₹6,800 Cost (46% Margin).",
-            requiredPermitsNote = "FSSAI Central Manufacturing License + KSPCB Pollution NOC + Fire Safety + ISO 9001 + GSTIN.",
+            weeklyUtilities = 45_000L,
+            weeklyMaintenance = 22_000L,
+            spoilageRate = 0.0,
+            defaultUdhaarPct = 20,
+            maxDailyCapacity = 115,
+            tagline = "Hyperscale AI GPU clusters, sovereign cloud data centers, and global enterprise infrastructure.",
+            workingHours = "24×7 Tier-4 Hyperscale Operations",
+            keyRawMaterials = "AI GPU server racks, liquid cooling systems, fiber-optic subsea links, and green power.",
+            unitBreakdownNote = "54% Gross Margin — the ultimate trillion-dollar engine to reach World No. 1.",
+            requiredPermitsNote = "Tier-4 Data Center Certification + CERT-In Compliance + ISO 27001 + GSTIN.",
             realLifeTips = listOf(
-                "Running 2 shifts spreads fixed factory rent and machine depreciation across larger production volumes.",
-                "Nitrogen-flushed packaging gives a 6-month shelf life, allowing distribution across South & West India.",
-                "Once listed on NSE/BSE, use IPO equity funds rather than high-interest debt to scale nationwide."
+                "Pair with Global Subsidiaries in Dubai, Singapore, London, and New York to dominate World #1.",
+                "Install Commercial Solar upgrades to slash massive data-center power bills by 25%.",
+                "Use your Group CEO executive to automate operations while you execute global M&A."
             ),
             equipmentDepreciationRate = 0.005,
             platformFeeRate = 0.005,
             blueprint = listOf(
-                BlueprintStep("1. Bulk Buying", "Forward Grain & Oil Deals", "Lock in multi-ton grain, cooking oil, and pouch film rates to protect unit cost."),
-                BlueprintStep("2. Factory Line", "2-Shift Packing Plant", "Run automated roasting, spice blending, pouch sealing, and food safety lab checks."),
-                BlueprintStep("3. Wide Reach", "State Super-Stockists", "Send full truckloads to super-stockists, supermarket chains, and export buyers."),
-                BlueprintStep("4. Cash & Tax", "High Cash & Market Value", "Strong weekly cash flow, full GST credits, and high Dalal Street valuation.")
+                BlueprintStep("1. Hyperscale Build", "Tier-4 GPU Campuses", "Deploy liquid-cooled AI compute clusters in Mumbai, Bengaluru, and Hyderabad."),
+                BlueprintStep("2. Enterprise Cloud", "Mission-Critical Hosting", "Host banks, telecoms, and global SaaS platforms on sovereign infrastructure."),
+                BlueprintStep("3. AI Compute", "Global Inference Cloud", "Rent high-margin GPU capacity to AI labs worldwide."),
+                BlueprintStep("4. World No. 1", "Global Tech Titan", "Generate massive daily cash flow to surpass every global conglomerate.")
             )
         )
     )
 
     val staffRoles: List<StaffRole> = listOf(
-        StaffRole("helper", "Shop / Kitchen Helper", 2_500L, 18, 4, "Helps with cleaning, packing, and faster customer service (+18 daily capacity)."),
-        StaffRole("operator", "Skilled Cook / Technician / Driver", 4_500L, 28, 6, "Boosts order speed and product quality (+28 daily capacity)."),
-        StaffRole("accountant", "Accountant & GST Clerk", 5_500L, 8, 8, "Cuts GST leaks by 15% and speeds up pending Udhaar recovery."),
-        StaffRole("sales_exec", "Sales & Marketing Executive", 6_000L, 20, 5, "Brings +12% extra customers every week through local outreach."),
-        StaffRole("manager", "Branch Operations Manager", 9_500L, 40, 14, "Handles daily operations smoothly (+40 daily capacity, big stress relief).")
+        StaffRole("helper", "Operations Analyst", 2_500L, 18, 4, "Streamlines daily workflows and client delivery (+18 daily capacity)."),
+        StaffRole("operator", "Senior Product Engineer", 4_500L, 28, 6, "Improves product quality and throughput (+28 daily capacity)."),
+        StaffRole("accountant", "Chartered Accountant & Tax Lead", 5_500L, 8, 8, "Cuts GST leaks by 15% and speeds up B2B Receivables (A/R) recovery."),
+        StaffRole("sales_exec", "Enterprise Sales Director", 6_000L, 20, 5, "Brings +12% extra B2B & retail clients every week."),
+        StaffRole("manager", "VP of Operations", 9_500L, 40, 14, "Runs multi-unit operations smoothly (+40 capacity, major stress relief).")
     )
 
     val licenses: List<BusinessLicense> = listOf(
-        BusinessLicense("udyam", "Udyam MSME Certificate", 1_500L, 10, "Official Govt MSME registration. Unlocks lower bank loan rates and subsidies."),
-        BusinessLicense("shop_act", "Municipal Shop & Trade License", 3_000L, 12, "Required local shop permit; protects you from municipal inspection fines."),
-        BusinessLicense("fssai", "FSSAI Food Safety License", 4_500L, 15, "Needed for food & spice businesses; builds buyer trust and app approvals."),
-        BusinessLicense("gst_reg", "Regular GSTIN & E-Way Bill", 5_000L, 18, "Lets you bill corporate clients and claim full GST Input Tax Credits."),
-        BusinessLicense("iso_noc", "Fire Safety, Pollution NOC & ISO 9001", 25_000L, 25, "Required for factories, showrooms, and fleet contracts; raises company value.")
+        BusinessLicense("udyam", "Udyam MSME & Startup India", 1_500L, 10, "Official Govt Startup/MSME recognition. Unlocks lower bank rates and grants."),
+        BusinessLicense("shop_act", "Private Limited Incorporation (MCA)", 3_000L, 12, "Corporate entity status; protects against compliance fines and unlocks B2B deals."),
+        BusinessLicense("fssai", "Trademark & Brand IP Protection", 4_500L, 15, "Protects your brand nationwide and boosts enterprise buyer trust."),
+        BusinessLicense("gst_reg", "Regular GSTIN & Export IEC Code", 5_000L, 18, "Enables corporate B2B invoicing, global exports, and full GST Input Credits."),
+        BusinessLicense("iso_noc", "ISO 9001, SOC2 & SEBI Readiness", 25_000L, 25, "Enterprise-grade governance required for Mainboard IPO and global subsidiaries.")
     )
 
     val initialRivals: List<RivalCompany> = listOf(
