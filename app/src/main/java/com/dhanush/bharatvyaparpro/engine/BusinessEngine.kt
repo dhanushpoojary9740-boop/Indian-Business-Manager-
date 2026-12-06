@@ -186,7 +186,7 @@ object BusinessEngine {
 
     fun calculateBalanceSheet(state: GameState): BalanceSheetSnapshot {
         val fixedNet = getFixedAssetsNetValue(state)
-        val hubsAndStocks = getCityAssetValue(state) + getWorldZoneAssetValue(state) + getRealEstateTotalValue(state) + getTreasuryPortfolioValue(state) + getFixedDepositTotalValue(state) + state.founder.personalAssetsValue
+        val hubsAndStocks = getCityAssetValue(state) + getWorldZoneAssetValue(state) + getSubsidiaryAssetValue(state) + getRealEstateTotalValue(state) + getTreasuryPortfolioValue(state) + getFixedDepositTotalValue(state) + state.founder.personalAssetsValue
         val totalAssets = state.cash + state.udhaarReceivable + state.inventoryValue + fixedNet + hubsAndStocks
         val totalLiabilities = state.totalDebt + state.supplierPayable + getTotalSupplierCreditOwed(state)
         val ownerEquity = totalAssets - totalLiabilities
@@ -307,6 +307,29 @@ object BusinessEngine {
 
 
 
+
+    fun getSubsidiaryDailyIncome(state: GameState): Long {
+        return state.ownedSubsidiaryIds.sumOf { sId ->
+            GameCatalog.globalSubsidiaries.firstOrNull { it.id == sId }?.dailyIncome ?: 0L
+        }
+    }
+
+    fun getSubsidiaryAssetValue(state: GameState): Long {
+        return state.ownedSubsidiaryIds.sumOf { sId ->
+            GameCatalog.globalSubsidiaries.firstOrNull { it.id == sId }?.setupCost ?: 0L
+        }
+    }
+
+    fun getSubsidiaryWorldScoreBonus(state: GameState): Int {
+        return state.ownedSubsidiaryIds.sumOf { sId ->
+            GameCatalog.globalSubsidiaries.firstOrNull { it.id == sId }?.worldScoreBonus ?: 0
+        }
+    }
+
+    fun getRivalWarCost(rival: RivalCompany): Long {
+        return (rival.netWorth * 0.06).roundToLong().coerceIn(25_000L, 1_500_000L)
+    }
+
     fun getWorldZoneDemandBonusPct(state: GameState): Int {
         return state.unlockedWorldZoneIds.sumOf { zId ->
             GameCatalog.worldZones.firstOrNull { it.id == zId }?.demandBonusPct ?: 0
@@ -337,7 +360,7 @@ object BusinessEngine {
     fun getWorldEmpireStanding(state: GameState): WorldEmpireStanding {
         val nw = getNetWorth(state).coerceAtLeast(0L)
         val zones = state.unlockedWorldZoneIds.size
-        val scorePoints = (nw / 2_000_000L) + (zones * 18L) + (state.unlockedCities.size * 4L)
+        val scorePoints = (nw / 2_000_000L) + (zones * 18L) + (state.unlockedCities.size * 4L) + getSubsidiaryWorldScoreBonus(state).toLong()
         val rank = max(1, (100L - scorePoints).toInt())
         val isNo1 = rank == 1 && nw >= 25_000_000L && zones >= 2
         val effectiveRank = if (isNo1) 1 else max(2, rank)
@@ -1327,13 +1350,17 @@ object BusinessEngine {
             dayRevenue += contractDailyIncome
             dayProfit += contractDailyIncome + contractBonusIncome
 
-            // Treasury Stock Prices & Weekly Dividends
+            // Treasury Stock Prices, History & Weekly Dividends
             val currentPrices = ensureDefaultTreasuryPrices(working).toMutableMap()
+            val nextStockHist = working.stockPriceHistory.toMutableMap()
             val econBias = (econ.demandMult - 1.0) * 0.015
             for (stock in GameCatalog.treasuryStocks) {
                 val oldP = currentPrices[stock.symbol] ?: stock.basePrice
                 val deltaPct = econBias + Random.nextDouble(-stock.volatility, stock.volatility * 1.12)
-                currentPrices[stock.symbol] = max(10.0, oldP * (1.0 + deltaPct))
+                val newP = max(10.0, oldP * (1.0 + deltaPct))
+                currentPrices[stock.symbol] = newP
+                val prevList = nextStockHist[stock.symbol] ?: listOf(oldP)
+                nextStockHist[stock.symbol] = (prevList + newP).takeLast(14)
             }
 
             var treasuryDividend = 0L
@@ -1468,6 +1495,23 @@ object BusinessEngine {
                 newLogs.add(0, LedgerLog(LogType.WARN, "RBI Policy [Day $dayNum]: $note"))
             }
 
+
+            // Phase 5: Global Subsidiaries Daily Payout
+            val subIncomeToday = getSubsidiaryDailyIncome(working)
+            if (subIncomeToday > 0L) {
+                curCash += subIncomeToday
+                dayRevenue += subIncomeToday
+                dayProfit += subIncomeToday
+                if (safeDays == 1 || step == safeDays || isWeekBoundary) {
+                    txns = recordCashTxn(
+                        txns, dayNum, "SUBSIDIARY INCOME",
+                        "Global Subsidiary Profits",
+                        "Daily profit across ${working.ownedSubsidiaryIds.size} international subsidiary(ies)",
+                        subIncomeToday, curCash
+                    )
+                }
+            }
+
             // Global Empire Hubs Daily Payout
             val worldZoneToday = getWorldZoneDailyPayout(working)
             if (worldZoneToday > 0L) {
@@ -1594,12 +1638,30 @@ object BusinessEngine {
                 newLogs.add(0, LedgerLog(LogType.WARN, "Market Change: Entered '${newEcon.name}' — ${newEcon.description}"))
             }
 
-            val updatedRivals = if (isWeekBoundary) {
-                working.rivals.map { r ->
-                    if (r.acquired) r else r.copy(netWorth = (r.netWorth * r.growthRate).roundToLong())
+            var nextWarIdx = working.activeRivalWarIndex
+            var nextWarDays = working.rivalWarDaysRemaining
+            var rivalWeakenedIdx: Int? = null
+            if (nextWarIdx != null) {
+                nextWarDays = max(0, nextWarDays - 1)
+                if (nextWarDays <= 0) {
+                    rivalWeakenedIdx = nextWarIdx
+                    nextWarIdx = null
                 }
-            } else {
-                working.rivals
+            }
+
+            val updatedRivals = working.rivals.mapIndexed { idx, r ->
+                if (r.acquired) {
+                    r
+                } else if (rivalWeakenedIdx == idx) {
+                    val weakenedNw = max(100_000L, (r.netWorth * 0.85).roundToLong())
+                    newLogs.add(0, LedgerLog(LogType.GOOD, "Price War Won! ${r.name} lost 15% market value — now cheaper to acquire!"))
+                    r.copy(netWorth = weakenedNw)
+                } else if (isWeekBoundary) {
+                    val effectiveGrowth = if (nextWarIdx == idx) 0.99 else r.growthRate
+                    r.copy(netWorth = max(100_000L, (r.netWorth * effectiveGrowth).roundToLong()))
+                } else {
+                    r
+                }
             }
 
             val nextIpo = if (working.ipoState.isListed) {
@@ -1613,6 +1675,11 @@ object BusinessEngine {
                 )
             } else {
                 working.ipoState
+            }
+            val nextIpoHist = if (nextIpo.isListed) {
+                (working.ipoPriceHistory + nextIpo.sharePrice).takeLast(14)
+            } else {
+                working.ipoPriceHistory
             }
 
             // Phase 1 Fix: Dynamic Scenario Trigger with 4-day cooldown
@@ -1676,6 +1743,10 @@ object BusinessEngine {
                 activeSupplierCredits = nextSupplierCredits,
                 ipoState = nextIpo,
                 treasuryPrices = currentPrices,
+                stockPriceHistory = nextStockHist,
+                ipoPriceHistory = nextIpoHist,
+                activeRivalWarIndex = nextWarIdx,
+                rivalWarDaysRemaining = nextWarDays,
                 profitStreakDays = streakDays,
                 cashTransactions = txns,
                 founder = working.founder.copy(
