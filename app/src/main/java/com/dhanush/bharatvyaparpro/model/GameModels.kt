@@ -134,6 +134,8 @@ data class OwnedBusiness(
     val flashSaleDaysRemaining: Int = 0,
     val accumulatedDepreciation: Long = 0L,
     val shopCondition: Int = 100,
+    val selectedSupplierId: String = "sup_std",
+    val customerLoyaltyScore: Int = 62,
     val autoRestock: Boolean = true,
     val products: List<OwnedProductState> = emptyList(),
     val lastPnL: WeeklyPnL? = null,
@@ -566,11 +568,40 @@ data class OwnedRealEstate(
     val purchasedDay: Long
 )
 
+
+@Serializable
+data class MonthlyFinancialSummary(
+    val monthNumber: Int,
+    val revenue: Long,
+    val netProfit: Long,
+    val endingCash: Long,
+    val endingNetWorth: Long
+)
+
+@Serializable
+data class SupplierPartner(
+    val id: String,
+    val name: String,
+    val reliabilityPct: Int,
+    val costMultiplier: Double,
+    val description: String
+)
+
+@Serializable
+data class DepartmentBudgetState(
+    val rdBudgetWeekly: Long = 0L,
+    val marketingBudgetWeekly: Long = 0L,
+    val hrBudgetWeekly: Long = 0L
+)
+
 @Serializable
 data class MacroEconomyState(
     val rbiRepoRatePct: Double = 6.50,
     val inflationPct: Double = 5.10,
     val fuelCostIndex: Double = 1.00,
+    val gdpGrowthPct: Double = 6.80,
+    val unemploymentPct: Double = 7.40,
+    val usdInrRate: Double = 84.50,
     val lastPolicyDay: Long = 1L,
     val policyNote: String = "RBI holds Repo Rate steady at 6.50%."
 )
@@ -647,7 +678,9 @@ data class GameState(
     val routineTracker: DailyRoutineTracker = DailyRoutineTracker(),
     val lastAuditDay: Long = 0L,
     val lastEventDay: Long = 0L,
-    val saveVersion: Int = 4,
+    val saveVersion: Int = 5,
+    val monthlySummaries: List<MonthlyFinancialSummary> = emptyList(),
+    val departmentBudgets: DepartmentBudgetState = DepartmentBudgetState(),
     val ownedSubsidiaryIds: List<String> = emptyList(),
     val activeRivalWarIndex: Int? = null,
     val rivalWarDaysRemaining: Int = 0,
