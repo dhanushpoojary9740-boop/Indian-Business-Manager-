@@ -1477,6 +1477,212 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
 
+
+    fun upgradeCorporateOffice() {
+        val curLvl = state.corporateOffice.officeLevel
+        if (curLvl >= 4) {
+            notifyUser("Your Global Empire HQ is already at max Level 4!")
+            return
+        }
+        val cost = BusinessEngine.getCorporateOfficeUpgradeCost(curLvl)
+        if (state.cash < cost) {
+            notifyUser("Need ${BusinessEngine.formatINR(cost)} cash to upgrade Corporate HQ.")
+            return
+        }
+        val nextCash = state.cash - cost
+        val nextOffice = state.corporateOffice.copy(officeLevel = curLvl + 1)
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "CORPORATE HQ",
+            BusinessEngine.getCorporateOfficeTitle(curLvl + 1),
+            "Upgraded headquarters & executive capacity",
+            -cost, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Corporate HQ Upgraded: ${BusinessEngine.getCorporateOfficeTitle(curLvl + 1)}!")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    corporateOffice = nextOffice,
+                    founder = state.founder.copy(reputation = min(100, state.founder.reputation + 5)),
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Corporate HQ upgraded to Level ${curLvl + 1}!")
+    }
+
+    fun toggleCorporateAutoRepair() {
+        if (state.corporateOffice.officeLevel < 1) {
+            notifyUser("Build at least Level 1 Corporate Office to enable Auto-Repair.")
+            return
+        }
+        val nextVal = !state.corporateOffice.autoRepairShops
+        persist(
+            state.copy(corporateOffice = state.corporateOffice.copy(autoRepairShops = nextVal)),
+            recordCashDelta = false
+        )
+        notifyUser(if (nextVal) "Auto-Repair Shops Enabled!" else "Auto-Repair Paused")
+    }
+
+    fun holdBoardMeeting() {
+        if (state.corporateOffice.officeLevel < 1) {
+            notifyUser("Build Level 1 Corporate Office first to hold Board Meetings.")
+            return
+        }
+        val daysSince = state.totalDays - state.corporateOffice.lastBoardMeetingDay
+        if (state.corporateOffice.lastBoardMeetingDay > 0L && daysSince < 14L) {
+            notifyUser("Next Board Meeting available in ${14L - daysSince} day(s).")
+            return
+        }
+        val bonus = 15_000L * state.corporateOffice.officeLevel.toLong() + (state.hiredExecutiveIds.size * 8_000L)
+        val nextCash = state.cash + bonus
+        val nextCibil = (state.cibilScore + 5).coerceIn(300, 900)
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "BOARD MEETING",
+            "Executive Board Review #${state.corporateOffice.boardMeetingsHeld + 1}",
+            "Strategic efficiency gain • +5 CIBIL & +4 Rep",
+            bonus, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Board Meeting Held: Generated +${BusinessEngine.formatINR(bonus)} efficiency bonus (+5 CIBIL, +4 Rep).")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    cibilScore = nextCibil,
+                    loanInterestRate = BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)),
+                    founder = state.founder.copy(
+                        reputation = min(100, state.founder.reputation + 4),
+                        stress = max(0, state.founder.stress - 5)
+                    ),
+                    corporateOffice = state.corporateOffice.copy(
+                        boardMeetingsHeld = state.corporateOffice.boardMeetingsHeld + 1,
+                        lastBoardMeetingDay = state.totalDays
+                    ),
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Board Meeting complete! +${BusinessEngine.formatINR(bonus)}")
+    }
+
+    fun hireExecutive(roleId: String) {
+        if (state.corporateOffice.officeLevel < 1) {
+            notifyUser("Build Level 1 Corporate Office before hiring C-Suite Executives.")
+            return
+        }
+        if (roleId in state.hiredExecutiveIds) {
+            notifyUser("This executive is already on your leadership team!")
+            return
+        }
+        val role = GameCatalog.executiveRoles.firstOrNull { it.id == roleId } ?: return
+        val nw = BusinessEngine.getNetWorth(state)
+        if (nw < role.minNetWorth) {
+            notifyUser("Need ${BusinessEngine.formatINR(role.minNetWorth)} Net Worth to attract ${role.title}.")
+            return
+        }
+        if (state.cash < role.weeklySalary) {
+            notifyUser("Need at least 1 week salary (${BusinessEngine.formatINR(role.weeklySalary)}) in bank.")
+            return
+        }
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Executive Hired: ${role.title} joined ${state.companyName} (${role.benefitBadge})!")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    hiredExecutiveIds = state.hiredExecutiveIds + roleId,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = false
+        )
+        notifyUser("Hired ${role.title}!")
+    }
+
+    fun releaseExecutive(roleId: String) {
+        if (roleId !in state.hiredExecutiveIds) return
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(hiredExecutiveIds = state.hiredExecutiveIds - roleId)
+            ),
+            recordCashDelta = false
+        )
+        notifyUser("Executive released.")
+    }
+
+    fun buyRealEstate(propertyId: String) {
+        if (state.ownedRealEstate.any { it.propertyId == propertyId }) {
+            notifyUser("You already own this commercial property!")
+            return
+        }
+        val tpl = GameCatalog.realEstateCatalog.firstOrNull { it.id == propertyId } ?: return
+        if (state.cash < tpl.purchaseCost) {
+            notifyUser("Need ${BusinessEngine.formatINR(tpl.purchaseCost)} cash to buy ${tpl.name}.")
+            return
+        }
+        val nextCash = state.cash - tpl.purchaseCost
+        val owned = OwnedRealEstate(
+            propertyId = tpl.id,
+            name = tpl.name,
+            currentValue = tpl.purchaseCost,
+            dailyRentIncome = tpl.dailyRentIncome,
+            purchasedDay = state.totalDays
+        )
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "REAL ESTATE BUY",
+            "Purchased ${tpl.name}", "${tpl.cityTag} • +${BusinessEngine.formatINR(tpl.dailyRentIncome)}/day rent",
+            -tpl.purchaseCost, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Real Estate Acquired: ${tpl.name} (${BusinessEngine.formatINR(tpl.purchaseCost)}) — earning +${BusinessEngine.formatINR(tpl.dailyRentIncome)}/day rent!")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    ownedRealEstate = state.ownedRealEstate + owned,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Bought ${tpl.name}!")
+    }
+
+    fun sellRealEstate(propertyId: String) {
+        val owned = state.ownedRealEstate.firstOrNull { it.propertyId == propertyId } ?: return
+        val nextCash = state.cash + owned.currentValue
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "REAL ESTATE SELL",
+            "Sold ${owned.name}", "Realized appreciated commercial property value",
+            owned.currentValue, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Sold Property: ${owned.name} for ${BusinessEngine.formatINR(owned.currentValue)}.")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    ownedRealEstate = state.ownedRealEstate.filterNot { it.propertyId == propertyId },
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Sold ${owned.name} for ${BusinessEngine.formatINR(owned.currentValue)}!")
+    }
+
     fun restockProduct(skuId: String) {
         val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
         val ensured = BusinessEngine.ensureProducts(biz)
