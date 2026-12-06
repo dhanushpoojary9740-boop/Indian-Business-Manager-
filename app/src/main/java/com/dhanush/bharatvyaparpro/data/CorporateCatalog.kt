@@ -487,4 +487,68 @@ object CorporateCatalog {
         InsurancePolicy("ins_credit_shield", "B2B Trade Receivables Shield", 2_400L, "A/R & DEFAULT", 50_000L, "Protects against unpaid corporate B2B invoices and bad debt."),
         InsurancePolicy("ins_key_founder", "Key-Executive & Continuity Cover", 3_200L, "CONTINUITY", 75_000L, "Reduces executive stress and cushions unexpected operational shocks.")
     )
+
+    val boardProposals: List<BoardProposalTemplate> = listOf(
+        BoardProposalTemplate(
+            id = "bp_esop_pool",
+            title = "Expand Employee ESOP & Retention Pool",
+            category = "TALENT & GOVERNANCE",
+            cashDelta = -35_000L,
+            reputationDelta = 6,
+            cibilDelta = 4,
+            moraleDelta = 12,
+            minOfficeLevel = 1,
+            description = "Board votes on allocating ₹35K into employee ESOPs to lift morale +12 across all companies."
+        ),
+        BoardProposalTemplate(
+            id = "bp_rd_grant",
+            title = "Authorize Corporate R&D Innovation Reserve",
+            category = "INNOVATION",
+            cashDelta = -60_000L,
+            reputationDelta = 8,
+            cibilDelta = 6,
+            moraleDelta = 6,
+            minOfficeLevel = 1,
+            description = "Funds internal engineering sprints, boosting institutional trust (+8 Rep, +6 CIBIL)."
+        ),
+        BoardProposalTemplate(
+            id = "bp_cost_audit",
+            title = "Mandate Zero-Based Expense Restructuring",
+            category = "EFFICIENCY",
+            cashDelta = 85_000L,
+            reputationDelta = 3,
+            cibilDelta = 8,
+            moraleDelta = -4,
+            minOfficeLevel = 1,
+            description = "Trims corporate overhead to unlock +₹85K immediate cash and +8 CIBIL (minor morale dip)."
+        ),
+        BoardProposalTemplate(
+            id = "bp_esg_mandate",
+            title = "Adopt Net-Zero ESG & Global Governance Charter",
+            category = "GLOBAL ESG",
+            cashDelta = -120_000L,
+            reputationDelta = 14,
+            cibilDelta = 12,
+            moraleDelta = 8,
+            minOfficeLevel = 2,
+            description = "Attracts global institutional funds and lifts CIBIL +12 & Reputation +14."
+        ),
+        BoardProposalTemplate(
+            id = "bp_war_chest",
+            title = "Release Syndicate M&A Capital Tranche",
+            category = "M&A WAR CHEST",
+            cashDelta = 450_000L,
+            reputationDelta = 5,
+            cibilDelta = 5,
+            moraleDelta = 4,
+            minOfficeLevel = 3,
+            description = "Board approves strategic co-investment tranche (+₹4.50L cash) for global acquisitions."
+        )
+    )
+
+    val familyOfficeOfferings: List<Triple<String, String, Pair<Long, Double>>> = listOf(
+        Triple("fo_sovereign_bond", "RBI Sovereign Bond Ladder (8.2% p.a.)", 100_000L to 0.00022),
+        Triple("fo_startup_syndicate", "India Deep-Tech Seed Fund (High Growth)", 350_000L to 0.00042),
+        Triple("fo_global_endowment", "Global Multi-Asset Family Endowment", 1_500_000L to 0.00035)
+    )
 }

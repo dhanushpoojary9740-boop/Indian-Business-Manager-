@@ -528,4 +528,62 @@ object CompanyCatalog {
             description = "Optimizes working capital, captures 15% extra GST ITC, and lowers executive stress."
         )
     )
+
+    val patentCatalog: List<PatentTemplate> = listOf(
+        PatentTemplate(
+            id = "pat_ai_ad_engine",
+            name = "Neural Ad-Targeting & Conversion Engine",
+            sectorTag = "Digital & D2C",
+            researchCost = 95_000L,
+            assetValuation = 140_000L,
+            costReductionPct = 4,
+            demandBoostPct = 6,
+            moatStrength = 10,
+            description = "Proprietary attribution model slashing client acquisition costs and lifting digital demand."
+        ),
+        PatentTemplate(
+            id = "pat_upi_switch",
+            name = "Zero-Latency Sovereign UPI Switch IP",
+            sectorTag = "FinTech & Advisory",
+            researchCost = 320_000L,
+            assetValuation = 480_000L,
+            costReductionPct = 5,
+            demandBoostPct = 7,
+            moatStrength = 16,
+            description = "High-throughput payment settlement architecture creating a strong FinTech competitive moat."
+        ),
+        PatentTemplate(
+            id = "pat_perovskite_solar",
+            name = "High-Yield Perovskite Solar Cell Patent",
+            sectorTag = "Clean Energy",
+            researchCost = 900_000L,
+            assetValuation = 1_350_000L,
+            costReductionPct = 6,
+            demandBoostPct = 8,
+            moatStrength = 22,
+            description = "Next-gen solar module efficiency cutting energy costs and winning utility-scale PPAs."
+        ),
+        PatentTemplate(
+            id = "pat_solid_state_ev",
+            name = "Tropical Solid-State EV Battery Patent",
+            sectorTag = "EV & Mobility",
+            researchCost = 2_400_000L,
+            assetValuation = 3_600_000L,
+            costReductionPct = 7,
+            demandBoostPct = 10,
+            moatStrength = 28,
+            description = "Fast-charging heat-resistant EV battery IP slowing rival expansion and boosting exports."
+        ),
+        PatentTemplate(
+            id = "pat_liquid_gpu",
+            name = "Immersion Liquid-Cooled AI Cluster IP",
+            sectorTag = "Cloud & AI",
+            researchCost = 6_500_000L,
+            assetValuation = 9_500_000L,
+            costReductionPct = 9,
+            demandBoostPct = 12,
+            moatStrength = 35,
+            description = "Hyperscale sovereign cloud cooling patent powering World No. 1 data-center margins."
+        )
+    )
 }
