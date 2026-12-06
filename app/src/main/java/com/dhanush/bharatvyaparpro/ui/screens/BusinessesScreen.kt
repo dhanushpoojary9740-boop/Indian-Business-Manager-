@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dhanush.bharatvyaparpro.data.GameCatalog
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
 import com.dhanush.bharatvyaparpro.model.BusinessTemplate
 import com.dhanush.bharatvyaparpro.model.EconomySeason
@@ -140,6 +141,57 @@ fun LazyListScope.businessesSection(
         }
     }
 
+
+    // UPDATE 2.1: Supplier Partner & Customer Loyalty
+    item(key = "biz_supplier_loyalty_card") {
+        val curSup = BusinessEngine.getSupplierPartner(ensuredBiz.selectedSupplierId)
+        SectionCard(
+            title = "Supplier Partner & Client Loyalty",
+            badge = "Loyalty ${ensuredBiz.customerLoyaltyScore}/100",
+            badgeColor = if (ensuredBiz.customerLoyaltyScore >= 70) EmeraldBright else GoldAccent,
+            subtitle = "Active Supplier: ${curSup.name} (${curSup.reliabilityPct}% reliable). Higher loyalty boosts repeat demand.",
+            accentBorder = true
+        ) {
+            AnimatedMetricBar(
+                progress = ensuredBiz.customerLoyaltyScore / 100f,
+                barColor = if (ensuredBiz.customerLoyaltyScore >= 70) EmeraldBright else GoldAccent
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            GameCatalog.supplierPartners.forEach { sup ->
+                val isSelected = sup.id == ensuredBiz.selectedSupplierId
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (isSelected) EmeraldPrimary.copy(alpha = 0.14f) else BgCard,
+                    border = BorderStroke(1.dp, if (isSelected) EmeraldBright else BorderSlate)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(9.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${sup.name} (${sup.reliabilityPct}%)", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                            Text(sup.description, fontSize = 11.sp, color = TextMuted)
+                        }
+                        if (isSelected) {
+                            Text("ACTIVE ✓", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        } else {
+                            OutlinedButton(
+                                onClick = { vm.selectBusinessSupplier(sup.id) },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                            ) {
+                                Text("Select", fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // 3. PHASE 2: Product Menu & Per-Item Inventory Management
     item(key = "biz_products_inventory_card") {
         val stockFulfillmentPct = (BusinessEngine.getProductStockFulfillmentFactor(ensuredBiz) * 100.0).roundToInt()
@@ -183,7 +235,7 @@ fun LazyListScope.businessesSection(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(prod.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                                 Text(
-                                    "Sell: ₹${prod.sellingPrice} • Cost: ₹${prod.unitCost} • Demand Share: ${(prod.demandShare * 100).roundToInt()}%",
+                                    "Sell: ₹${prod.sellingPrice} • Cost: ₹${prod.unitCost} • Profit/Unit: ₹${prod.sellingPrice - prod.unitCost} (${(prod.demandShare * 100).roundToInt()}% share)",
                                     fontSize = 11.sp,
                                     color = TextMuted
                                 )

@@ -18,6 +18,7 @@ import com.dhanush.bharatvyaparpro.ui.components.LiveCityNetworkRadar
 import com.dhanush.bharatvyaparpro.ui.components.SectionCard
 import com.dhanush.bharatvyaparpro.ui.theme.*
 import com.dhanush.bharatvyaparpro.viewmodel.GameViewModel
+import java.util.Locale
 import kotlin.math.roundToInt
 
 fun LazyListScope.worldEmpireSection(
@@ -142,9 +143,11 @@ fun LazyListScope.worldEmpireSection(
                             Text(rival.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             Text(BusinessEngine.formatINR(rival.netWorth), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
                         }
+                        val mktShare = BusinessEngine.getRivalMarketSharePct(s, rival)
+                        val hostileCost = (rival.netWorth * 1.40).toLong()
                         Text(
-                            if (isWarTarget) "PRICE WAR ACTIVE (${s.rivalWarDaysRemaining}d left) • ${rival.style}"
-                            else rival.style,
+                            if (isWarTarget) "PRICE WAR ACTIVE (${s.rivalWarDaysRemaining}d left) • Share: ${String.format(Locale.US, "%.1f%%", mktShare)} • ${rival.style}"
+                            else "Market Share: ${String.format(Locale.US, "%.1f%%", mktShare)} • ${rival.style}",
                             fontSize = 11.sp,
                             color = if (isWarTarget) RedLoss else TextMuted
                         )
@@ -152,21 +155,32 @@ fun LazyListScope.worldEmpireSection(
                         if (rival.acquired) {
                             Text("MERGED INTO YOUR EMPIRE ✓", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
                         } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedButton(
                                     onClick = { vm.launchRivalPriceWar(idx) },
                                     enabled = s.activeRivalWarIndex == null,
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                                 ) {
-                                    Text("Price War (${BusinessEngine.formatINR(warCost)})", fontSize = 10.5.sp, color = RedLoss)
+                                    Text("War ${BusinessEngine.formatINR(warCost)}", fontSize = 10.sp, color = RedLoss)
                                 }
                                 Button(
                                     onClick = { vm.acquireRival(idx) },
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                                 ) {
-                                    Text("Buy Out (${BusinessEngine.formatINR(buyoutCost)})", fontSize = 10.5.sp)
+                                    Text("Buy ${BusinessEngine.formatINR(buyoutCost)}", fontSize = 10.sp)
+                                }
+                                Button(
+                                    onClick = { vm.hostileTakeoverRival(idx) },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                                ) {
+                                    Text("Hostile ${BusinessEngine.formatINR(hostileCost)}", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                                 }
                             }
                         }

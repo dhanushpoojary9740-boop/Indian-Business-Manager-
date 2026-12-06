@@ -179,6 +179,27 @@ fun LazyListScope.financeSection(
         }
     }
 
+
+    // UPDATE 2.0: Monthly Financial History
+    if (s.monthlySummaries.isNotEmpty()) {
+        item(key = "acc_monthly_history_card") {
+            SectionCard(
+                title = "Monthly Financial History",
+                badge = "${s.monthlySummaries.size} Month(s)",
+                badgeColor = GoldAccent,
+                subtitle = "Retained 30-day closing statements for long-term performance tracking."
+            ) {
+                s.monthlySummaries.take(6).forEach { ms ->
+                    LedgerRow(
+                        label = "Month ${ms.monthNumber} • Cash ${BusinessEngine.formatINR(ms.endingCash)}",
+                        value = "NW ${BusinessEngine.formatINR(ms.endingNetWorth)}",
+                        valueColor = if (ms.netProfit >= 0L) EmeraldBright else RedLoss
+                    )
+                }
+            }
+        }
+    }
+
     item(key = "acc_txn_book_card") {
         var filterMode by remember { mutableIntStateOf(0) }
         val filteredTxns = when (filterMode) {

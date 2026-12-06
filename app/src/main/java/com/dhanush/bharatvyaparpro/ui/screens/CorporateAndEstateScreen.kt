@@ -19,6 +19,7 @@ import com.dhanush.bharatvyaparpro.ui.components.StatTile
 import com.dhanush.bharatvyaparpro.ui.theme.*
 import com.dhanush.bharatvyaparpro.viewmodel.GameViewModel
 import java.util.Locale
+import kotlin.math.roundToLong
 
 fun LazyListScope.corporateAndEstateSection(
     s: GameState,
@@ -43,6 +44,11 @@ fun LazyListScope.corporateAndEstateSection(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile("Fuel & Power Index", String.format(Locale.US, "%.0f%%", macro.fuelCostIndex * 100.0), SkyInfo, Modifier.weight(1f))
                 StatTile("Your Loan Rate", effLoanPct, EmeraldBright, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("India GDP Growth", String.format(Locale.US, "%.1f%%", macro.gdpGrowthPct), EmeraldBright, Modifier.weight(1f))
+                StatTile("USD / INR", String.format(Locale.US, "₹%.2f", macro.usdInrRate), GoldChampagne, Modifier.weight(1f))
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(macro.policyNote, fontSize = 11.5.sp, color = GoldChampagne)
@@ -159,6 +165,38 @@ fun LazyListScope.corporateAndEstateSection(
                     }
                 }
             }
+        }
+    }
+
+
+    // UPDATE 2.2: Corporate Department Budgets (R&D, Marketing, HR)
+    item(key = "corp_dept_budgets_card") {
+        val db = s.departmentBudgets
+        val totalDept = BusinessEngine.getDepartmentWeeklyBudget(s)
+        SectionCard(
+            title = "Corporate Department Budgets",
+            badge = "${BusinessEngine.formatINR(totalDept)}/wk",
+            badgeColor = SkyInfo,
+            subtitle = "Invest in R&D (lower direct costs), Marketing (global demand), and HR (lower founder stress)."
+        ) {
+            Text("R&D & Innovation Budget: ${BusinessEngine.formatINR(db.rdBudgetWeekly)}/wk", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+            Slider(
+                value = db.rdBudgetWeekly.toFloat(),
+                onValueChange = { vm.updateDepartmentBudgets(rd = (it / 5_000f).roundToLong() * 5_000L) },
+                valueRange = 0f..150_000f
+            )
+            Text("Global Marketing Budget: ${BusinessEngine.formatINR(db.marketingBudgetWeekly)}/wk", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+            Slider(
+                value = db.marketingBudgetWeekly.toFloat(),
+                onValueChange = { vm.updateDepartmentBudgets(marketing = (it / 5_000f).roundToLong() * 5_000L) },
+                valueRange = 0f..150_000f
+            )
+            Text("HR & Culture Budget: ${BusinessEngine.formatINR(db.hrBudgetWeekly)}/wk", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+            Slider(
+                value = db.hrBudgetWeekly.toFloat(),
+                onValueChange = { vm.updateDepartmentBudgets(hr = (it / 5_000f).roundToLong() * 5_000L) },
+                valueRange = 0f..100_000f
+            )
         }
     }
 
