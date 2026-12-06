@@ -89,11 +89,22 @@ data class BalanceSheetSnapshot(
     val bankCash: Long,
     val customerUdhaar: Long,
     val inventoryOnHand: Long,
+    val fixedDepositsValue: Long = 0L,
+    val shortTermInvestments: Long = 0L,
+    val currentAssetsTotal: Long = 0L,
     val fixedAssetsNet: Long,
+    val realEstateValue: Long = 0L,
+    val subsidiariesAndHubsValue: Long = 0L,
+    val intangiblePatentsValue: Long = 0L,
+    val familyOfficeAndPersonalValue: Long = 0L,
+    val nonCurrentAssetsTotal: Long = 0L,
     val cityHubsAndStocks: Long,
     val totalAssets: Long,
     val bankLoans: Long,
     val supplierPayables: Long,
+    val supplierCreditLinesOwed: Long = 0L,
+    val currentLiabilitiesTotal: Long = 0L,
+    val longTermLiabilitiesTotal: Long = 0L,
     val totalLiabilities: Long,
     val ownerNetEquity: Long
 )
@@ -113,6 +124,8 @@ data class FinancialRiskSnapshot(
     val debtToEquityRatio: Double,
     val currentRatio: Double,
     val interestCoverageRatio: Double,
+    val hasZeroDebt: Boolean = false,
+    val hasNegativeEbitda: Boolean = false,
     val isInsolvencyRisk: Boolean,
     val advisoryNote: String
 )
@@ -341,6 +354,8 @@ data class IpoState(
     val previousSharePrice: Double = 100.0,
     val totalShares: Long = 100_000L,
     val promoterOwnershipPct: Double = 100.0,
+    val institutionalOwnershipPct: Double = 0.0,
+    val ipoSubscriptionMultiple: Double = 0.0,
     val totalDividendsPaid: Long = 0L
 )
 
@@ -650,6 +665,9 @@ data class DepartmentBudgetState(
 )
 
 @Serializable
+enum class MarketRegime { BULL_RUN, STEADY_GROWTH, CORRECTION, MARKET_CRASH }
+
+@Serializable
 data class MacroEconomyState(
     val rbiRepoRatePct: Double = 6.50,
     val inflationPct: Double = 5.10,
@@ -657,6 +675,7 @@ data class MacroEconomyState(
     val gdpGrowthPct: Double = 6.80,
     val unemploymentPct: Double = 7.40,
     val usdInrRate: Double = 84.50,
+    val marketRegime: MarketRegime = MarketRegime.STEADY_GROWTH,
     val lastPolicyDay: Long = 1L,
     val policyNote: String = "RBI holds Repo Rate steady at 6.50%."
 )
@@ -671,6 +690,71 @@ data class GlobalSubsidiary(
     val dailyIncome: Long,
     val worldScoreBonus: Int,
     val description: String
+)
+
+
+@Serializable
+data class PatentTemplate(
+    val id: String,
+    val name: String,
+    val sectorTag: String,
+    val researchCost: Long,
+    val assetValuation: Long,
+    val costReductionPct: Int,
+    val demandBoostPct: Int,
+    val moatStrength: Int,
+    val description: String
+)
+
+@Serializable
+data class BoardProposalTemplate(
+    val id: String,
+    val title: String,
+    val category: String,
+    val cashDelta: Long,
+    val reputationDelta: Int,
+    val cibilDelta: Int,
+    val moraleDelta: Int,
+    val minOfficeLevel: Int,
+    val description: String
+)
+
+@Serializable
+data class BoardVoteResult(
+    val proposalId: String,
+    val title: String,
+    val dayNumber: Long,
+    val votesForPct: Int,
+    val passed: Boolean,
+    val outcomeSummary: String
+)
+
+@Serializable
+data class FamilyOfficeAsset(
+    val id: String,
+    val name: String,
+    val riskTag: String,
+    val principalInvested: Long,
+    val currentValue: Long,
+    val dailyYieldRate: Double
+)
+
+@Serializable
+data class SuccessionState(
+    val heirName: String = "",
+    val heirTrainingLevel: Int = 0,
+    val familyTrustEstablished: Boolean = false,
+    val legacyScore: Int = 0
+)
+
+@Serializable
+data class SaveSlotMetadata(
+    val slotIndex: Int,
+    val savedAtMillis: Long,
+    val dayNumber: Long,
+    val companyName: String,
+    val netWorth: Long,
+    val checksumValid: Boolean
 )
 
 @Serializable
@@ -732,7 +816,12 @@ data class GameState(
     val routineTracker: DailyRoutineTracker = DailyRoutineTracker(),
     val lastAuditDay: Long = 0L,
     val lastEventDay: Long = 0L,
-    val saveVersion: Int = 6,
+    val saveVersion: Int = 7,
+    val unlockedPatentIds: List<String> = emptyList(),
+    val boardVoteHistory: List<BoardVoteResult> = emptyList(),
+    val lastBoardVoteDay: Long = 0L,
+    val familyOfficeAssets: List<FamilyOfficeAsset> = emptyList(),
+    val succession: SuccessionState = SuccessionState(),
     val monthlySummaries: List<MonthlyFinancialSummary> = emptyList(),
     val annualSummaries: List<AnnualFinancialSummary> = emptyList(),
     val departmentBudgets: DepartmentBudgetState = DepartmentBudgetState(),
