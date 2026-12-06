@@ -17,7 +17,11 @@ import com.dhanush.bharatvyaparpro.engine.DomainActionResult
 import com.dhanush.bharatvyaparpro.engine.EconomyEngine
 import com.dhanush.bharatvyaparpro.engine.FinanceManager
 import com.dhanush.bharatvyaparpro.engine.OperationsManager
+import com.dhanush.bharatvyaparpro.engine.IndustryOperationsEngine
 import com.dhanush.bharatvyaparpro.engine.SaveManager
+import com.dhanush.bharatvyaparpro.engine.SupplyChainEngine
+import com.dhanush.bharatvyaparpro.engine.TreasuryManager
+import com.dhanush.bharatvyaparpro.engine.VentureManager
 import com.dhanush.bharatvyaparpro.model.*
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -450,37 +454,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openNewBranch() {
-        val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
-        val tpl = BusinessEngine.getTemplate(biz.id)
-        val branchCost = (tpl.setupCost * 0.85 * biz.branches).roundToLong()
-        if (state.cash < branchCost) {
-            notifyUser("Need ${BusinessEngine.formatINR(branchCost)} cash to open Branch #${biz.branches + 1}.")
-            return
-        }
-        val nextCash = state.cash - branchCost
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "NEW BRANCH",
-            "Opened Branch #${biz.branches + 1} (${tpl.name})", "Expanded local branch capacity in ${state.cityName}",
-            -branchCost, nextCash
-        )
-        val updated = state.ownedBusinesses.map {
-            if (it.id == biz.id) it.copy(branches = it.branches + 1) else it
-        }
-        val logs = listOf(
-            LedgerLog(LogType.GOOD, "Opened Branch #${biz.branches + 1} of ${tpl.name} in ${state.cityName} (${BusinessEngine.formatINR(branchCost)})!")
-        ) + state.logs
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(
-                    cash = nextCash,
-                    ownedBusinesses = updated,
-                    cashTransactions = txns,
-                    logs = logs.take(55)
-                )
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("Branch #${biz.branches + 1} opened!")
+        applyDomainResult(VentureManager.openNewBranch(state))
     }
 
     fun startFlashSale() {
@@ -617,15 +591,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val logs = listOf(
             LedgerLog(LogType.WARN, "Issued New Shares (${ipo.tickerSymbol}): Raised +${BusinessEngine.formatINR(raised)} fresh cash.")
         ) + state.logs
-        persist(
+        val updated = CorporateManager.applySecondaryIssuanceToCapTable(
             state.copy(
                 cash = nextCash,
+                shareCapitalPaidIn = max(0L, state.shareCapitalPaidIn + (nextCash - state.cash)),
                 ipoState = nextIpo,
                 cashTransactions = txns,
                 logs = logs.take(55)
             ),
-            recordCashDelta = true
+            newShares
         )
+        persist(updated, recordCashDelta = true)
         notifyUser("Raised ${BusinessEngine.formatINR(raised)} from new shares!")
     }
 
@@ -659,15 +635,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val logs = listOf(
             LedgerLog(LogType.GOOD, "Share Buyback (${ipo.tickerSymbol}): Bought back 5,000 shares for ${BusinessEngine.formatINR(cost)} — Share price up +5%!")
         ) + state.logs
-        persist(
+        val updated = CorporateManager.applyBuybackToCapTable(
             state.copy(
                 cash = nextCash,
+                shareCapitalPaidIn = max(0L, state.shareCapitalPaidIn + (nextCash - state.cash)),
                 ipoState = nextIpo,
                 cashTransactions = txns,
                 logs = logs.take(55)
             ),
-            recordCashDelta = true
+            buybackShares
         )
+        persist(updated, recordCashDelta = true)
         notifyUser("Share buyback done! Share price +5%.")
     }
 
@@ -1542,50 +1520,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser("Board Meeting complete! +${BusinessEngine.formatINR(bonus)}")
     }
 
-    fun hireExecutive(roleId: String) {
-        if (state.corporateOffice.officeLevel < 1) {
-            notifyUser("Build Level 1 Corporate Office before hiring C-Suite Executives.")
-            return
-        }
-        if (roleId in state.hiredExecutiveIds) {
-            notifyUser("This executive is already on your leadership team!")
-            return
-        }
-        val role = GameCatalog.executiveRoles.firstOrNull { it.id == roleId } ?: return
-        val nw = BusinessEngine.getNetWorth(state)
-        if (nw < role.minNetWorth) {
-            notifyUser("Need ${BusinessEngine.formatINR(role.minNetWorth)} Net Worth to attract ${role.title}.")
-            return
-        }
-        if (state.cash < role.weeklySalary) {
-            notifyUser("Need at least 1 week salary (${BusinessEngine.formatINR(role.weeklySalary)}) in bank.")
-            return
-        }
-        val logs = listOf(
-            LedgerLog(LogType.GOOD, "Executive Hired: ${role.title} joined ${state.companyName} (${role.benefitBadge})!")
-        ) + state.logs
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(
-                    hiredExecutiveIds = state.hiredExecutiveIds + roleId,
-                    executiveProfiles = state.executiveProfiles + (roleId to ExecutiveProfileState(roleId = roleId, skillLevel = 3, loyaltyScore = 80, weeksServed = 0)),
-                    logs = logs.take(55)
-                )
-            ),
-            recordCashDelta = false
-        )
-        notifyUser("Hired ${role.title}!")
+    fun hireExecutive(roleId: String, candidateId: String? = null) {
+        applyDomainResult(CorporateManager.hireExecutiveCandidate(state, roleId, candidateId))
     }
 
     fun releaseExecutive(roleId: String) {
-        if (roleId !in state.hiredExecutiveIds) return
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(hiredExecutiveIds = state.hiredExecutiveIds - roleId)
-            ),
-            recordCashDelta = false
-        )
-        notifyUser("Executive released.")
+        applyDomainResult(CorporateManager.dismissExecutive(state, roleId))
     }
 
     fun buyRealEstate(propertyId: String) {
@@ -1801,35 +1741,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun upgradeBusinessCapacity() {
-        val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
-        val tpl = BusinessEngine.getTemplate(biz.id)
-        val cost = (tpl.setupCost * 0.65 * biz.level).roundToLong()
-        if (state.cash < cost) {
-            notifyUser("Need ${BusinessEngine.formatINR(cost)} cash to upgrade.")
-            return
-        }
-        val nextCash = state.cash - cost
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "SHOP UPGRADE",
-            "Upgraded ${tpl.name} to Level ${biz.level + 1}", "Higher customer demand & capacity",
-            -cost, nextCash
-        )
-        val updated = state.ownedBusinesses.map {
-            if (it.id == biz.id) it.copy(level = it.level + 1) else it
-        }
-        val logs = listOf(LedgerLog(LogType.GOOD, "Upgraded ${tpl.name} to Level ${biz.level + 1} for ${BusinessEngine.formatINR(cost)}.")) + state.logs
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(
-                    cash = nextCash,
-                    ownedBusinesses = updated,
-                    cashTransactions = txns,
-                    logs = logs.take(55)
-                )
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("Upgraded to Level ${biz.level + 1}!")
+        applyDomainResult(VentureManager.upgradeBusinessCapacity(state))
     }
 
     fun buyBulkInventory() {
@@ -1870,41 +1782,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun launchNewBusiness(bizId: String) {
-        if (state.ownedBusinesses.any { it.id == bizId }) {
-            notifyUser("You already own this business!")
-            return
-        }
-        val tpl = BusinessEngine.getTemplate(bizId)
-        if (state.cash < tpl.setupCost) {
-            notifyUser("Need ${BusinessEngine.formatINR(tpl.setupCost)} cash to start.")
-            return
-        }
-        val nextCash = state.cash - tpl.setupCost
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "NEW VENTURE",
-            "Launched ${tpl.name}", "Initial setup capital & equipment",
-            -tpl.setupCost, nextCash
-        )
-        val newBiz = OwnedBusiness(
-            id = tpl.id,
-            udhaarPercent = tpl.defaultUdhaarPct
-        )
-        val initialStock = tpl.baseUnitCost.toLong() * tpl.baseDailyCustomers.toLong() * 2L
-        val logs = listOf(LedgerLog(LogType.GOOD, "New Business Launched: Started ${tpl.name} for ${BusinessEngine.formatINR(tpl.setupCost)}.")) + state.logs
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(
-                    cash = nextCash,
-                    inventoryValue = state.inventoryValue + initialStock,
-                    selectedBizId = tpl.id,
-                    ownedBusinesses = state.ownedBusinesses + newBiz,
-                    cashTransactions = txns,
-                    logs = logs.take(55)
-                )
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("Started ${tpl.name}!")
+        applyDomainResult(VentureManager.launchNewBusiness(state, bizId))
+    }
+
+    fun sellBusiness(bizId: String) {
+        applyDomainResult(VentureManager.sellBusiness(state, bizId))
     }
 
     fun hireStaff(roleId: String) {
@@ -2170,38 +2052,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun trainExecutive(roleId: String) {
-        if (roleId !in state.hiredExecutiveIds) return
-        val cur = state.executiveProfiles[roleId] ?: ExecutiveProfileState(roleId = roleId)
-        if (cur.skillLevel >= 10) {
-            notifyUser("This executive is already at max Skill Level 10!")
-            return
-        }
-        val cost = 15_000L * cur.skillLevel.toLong()
-        if (state.cash < cost) {
-            notifyUser("Need ${BusinessEngine.formatINR(cost)} cash for executive training & bonus.")
-            return
-        }
-        val nextCash = state.cash - cost
-        val nextProf = cur.copy(
-            skillLevel = min(10, cur.skillLevel + 1),
-            loyaltyScore = min(100, cur.loyaltyScore + 8)
-        )
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "EXEC TRAINING",
-            "Executive Bonus & Leadership Training", "Upgraded to Skill Lvl ${nextProf.skillLevel} • Loyalty ${nextProf.loyaltyScore}%",
-            -cost, nextCash
-        )
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(
-                    cash = nextCash,
-                    executiveProfiles = state.executiveProfiles + (roleId to nextProf),
-                    cashTransactions = txns
-                )
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("Executive promoted to Skill Level ${nextProf.skillLevel}!")
+        applyDomainResult(CorporateManager.awardExecutiveBonusOrTrain(state, roleId))
     }
 
     fun toggleDelegation(policyKey: String) {
@@ -2437,6 +2288,68 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 notifyUser("Bought commercial land in ${state.cityName}!")
             }
         }
+    }
+
+
+    fun performIndustryAction(isPrimary: Boolean) {
+        applyDomainResult(IndustryOperationsEngine.performIndustryAction(state, isPrimary))
+    }
+
+    fun buyHqLand() {
+        applyDomainResult(CorporateManager.buyHqLand(state))
+    }
+
+    fun selectHqArchitecture(styleName: String) {
+        applyDomainResult(CorporateManager.selectHqArchitecture(state, styleName))
+    }
+
+    fun assignHqFloorDepartment(deptName: String) {
+        applyDomainResult(CorporateManager.assignHqFloorDepartment(state, deptName))
+    }
+
+    fun resolveLegalCase(defendInCourt: Boolean) {
+        applyDomainResult(CorporateManager.resolveLegalCase(state, defendInCourt))
+    }
+
+    fun launchTradeContract(offerId: String) {
+        applyDomainResult(TreasuryManager.launchTradeContract(state, offerId))
+    }
+
+    fun investInVcStartup(startupId: String) {
+        applyDomainResult(TreasuryManager.investInVcStartup(state, startupId))
+    }
+
+    fun exitVcStartup(startupId: String) {
+        applyDomainResult(TreasuryManager.exitVcStartup(state, startupId))
+    }
+
+    fun bidGovtTender(tenderId: String) {
+        applyDomainResult(TreasuryManager.bidGovtTender(state, tenderId))
+    }
+
+    fun updatePlannedCapex(amount: Long) {
+        applyDomainResult(TreasuryManager.updatePlannedCapex(state, amount))
+    }
+
+
+    fun unlockIndianState(stateId: String) {
+        applyDomainResult(SupplyChainEngine.unlockIndianState(state, stateId))
+    }
+
+    fun buildFactoryInState(stateId: String, bizId: String = state.selectedBizId) {
+        applyDomainResult(SupplyChainEngine.buildFactoryInState(state, stateId, bizId))
+    }
+
+    fun upgradeFactoryAutomation(factoryId: String) {
+        applyDomainResult(SupplyChainEngine.upgradeFactoryAutomation(state, factoryId))
+    }
+
+    fun signProcurementContract(offerId: String) {
+        applyDomainResult(SupplyChainEngine.signProcurementContract(state, offerId))
+    }
+
+    fun remitGstLiabilityManually() {
+        applyDomainResult(FinanceManager.remitGstLiabilityManually(state))
     }
 
     fun exportSaveCode(): String {
