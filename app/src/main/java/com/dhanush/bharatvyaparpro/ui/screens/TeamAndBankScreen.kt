@@ -58,12 +58,15 @@ fun LazyListScope.teamAndBankSection(
                         StatTile("Interest / Wk", BusinessEngine.formatINR(weeklyInterest), TextPrimary, Modifier.weight(1f))
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { vm.takeLoan(50_000L) }, modifier = Modifier.weight(1f).bouncyPressScale(0.97f), shape = RoundedCornerShape(10.dp)) {
-                            Text("₹50K Mudra", fontSize = 11.5.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button(onClick = { vm.takeLoan(50_000L) }, modifier = Modifier.weight(1f).bouncyPressScale(0.97f), shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                            Text("₹50K Shishu", fontSize = 10.5.sp)
                         }
-                        Button(onClick = { vm.takeLoan(250_000L) }, modifier = Modifier.weight(1f).bouncyPressScale(0.97f), shape = RoundedCornerShape(10.dp)) {
-                            Text("₹2.5L Loan", fontSize = 11.5.sp)
+                        Button(onClick = { vm.takeLoan(300_000L) }, modifier = Modifier.weight(1f).bouncyPressScale(0.97f), shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                            Text("₹3L Kishore", fontSize = 10.5.sp)
+                        }
+                        Button(onClick = { vm.takeLoan(1_000_000L) }, modifier = Modifier.weight(1f).bouncyPressScale(0.97f), shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                            Text("₹10L Tarun", fontSize = 10.5.sp)
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))

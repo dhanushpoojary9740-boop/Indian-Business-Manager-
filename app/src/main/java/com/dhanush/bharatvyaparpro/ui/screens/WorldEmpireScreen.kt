@@ -439,40 +439,62 @@ fun LazyListScope.worldEmpireSection(
             }
         }
 
-        // SUB-TAB 3: START A NEW BUSINESS
+        // SUB-TAB 3: START A NEW BUSINESS (16 Realistic Indian Businesses with Clean Category Filter)
         else -> {
-            itemsIndexed(GameCatalog.businesses) { _, tpl ->
-                val owned = s.ownedBusinesses.firstOrNull { it.id == tpl.id }
-                SectionCard(
-                    title = tpl.name,
-                    badge = if (owned != null) "Owned ✓" else BusinessEngine.formatINR(tpl.setupCost),
-                    badgeColor = if (owned != null) EmeraldBright else GoldAccent,
-                    subtitle = "${tpl.sector} • ${tpl.tagline}"
-                ) {
-                    Text(
-                        "Avg Bill: ${BusinessEngine.formatINR(tpl.basePrice.toLong())} • Cost: ${BusinessEngine.formatINR(tpl.baseUnitCost.toLong())} • GST: ${(tpl.gstRate * 100).roundToInt()}%",
-                        fontSize = 11.5.sp,
-                        color = SkyInfo
+            item(key = "expand_biz_catalog_filtered") {
+                var tierFilter by remember { mutableIntStateOf(0) }
+                val filtered = when (tierFilter) {
+                    1 -> GameCatalog.businesses.filter { it.setupCost <= 250_000L }
+                    2 -> GameCatalog.businesses.filter { it.setupCost in 250_001L..2_000_000L }
+                    3 -> GameCatalog.businesses.filter { it.setupCost > 2_000_000L }
+                    else -> GameCatalog.businesses
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PremiumSubTabBar(
+                        tabs = listOf("All (${GameCatalog.businesses.size})", "Starter", "SME & Shop", "Big Empire"),
+                        selectedIndex = tierFilter,
+                        onSelect = { tierFilter = it }
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    if (owned != null) {
-                        OutlinedButton(
-                            onClick = {
-                                vm.selectActiveBusiness(tpl.id)
-                                onOpenMyBusinesses()
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp)
+                    filtered.forEach { tpl ->
+                        val owned = s.ownedBusinesses.firstOrNull { it.id == tpl.id }
+                        val gstLabel = if (tpl.gstRate == 0.0) "0% GST (Exempt)" else "${(tpl.gstRate * 100).roundToInt()}% GST"
+                        SectionCard(
+                            title = tpl.name,
+                            badge = if (owned != null) "Owned ✓" else BusinessEngine.formatINR(tpl.setupCost),
+                            badgeColor = if (owned != null) EmeraldBright else GoldAccent,
+                            subtitle = "${tpl.sector} • ${tpl.tagline}"
                         ) {
-                            Text("Open in Business Tab →")
-                        }
-                    } else {
-                        Button(
-                            onClick = { vm.launchNewBusiness(tpl.id) },
-                            modifier = Modifier.fillMaxWidth().bouncyPressScale(0.98f),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("Start Business (${BusinessEngine.formatINR(tpl.setupCost)})")
+                            Text(
+                                "Avg Bill: ${BusinessEngine.formatINR(tpl.basePrice.toLong())} • Cost: ${BusinessEngine.formatINR(tpl.baseUnitCost.toLong())} • $gstLabel",
+                                fontSize = 11.5.sp,
+                                color = SkyInfo
+                            )
+                            Text(
+                                "Est. Rent: ${BusinessEngine.formatINR(tpl.weeklyRent * 4L)}/mo • ~${tpl.baseDailyCustomers} buyers/day",
+                                fontSize = 11.sp,
+                                color = TextMuted
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            if (owned != null) {
+                                OutlinedButton(
+                                    onClick = {
+                                        vm.selectActiveBusiness(tpl.id)
+                                        onOpenMyBusinesses()
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("Open in Business Tab →")
+                                }
+                            } else {
+                                Button(
+                                    onClick = { vm.launchNewBusiness(tpl.id) },
+                                    modifier = Modifier.fillMaxWidth().bouncyPressScale(0.98f),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("Start Business (${BusinessEngine.formatINR(tpl.setupCost)})")
+                                }
+                            }
                         }
                     }
                 }

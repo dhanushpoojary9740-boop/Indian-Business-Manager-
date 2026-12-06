@@ -36,12 +36,12 @@ fun SetupScreen(vm: GameViewModel) {
     var cityName by remember { mutableStateOf("Brahmavara, Karnataka") }
     var companyName by remember { mutableStateOf("Coastal Bharat Enterprises") }
     var selectedCapitalIdx by remember { mutableIntStateOf(0) }
-    var selectedBizId by remember { mutableStateOf("agency_growth") }
+    var selectedBizId by remember { mutableStateOf("chai_tiffin_cafe") }
 
     val capitalTiers = listOf(
-        Triple("₹15,000 Starting Cash", "No loan • Start small from scratch", 15_000L to 0L),
-        Triple("₹75,000 Starting Cash", "No loan • Personal & family savings", 75_000L to 0L),
-        Triple("₹2.50 Lakh Starting Cash", "Includes ₹1.50 Lakh starter bank loan @ 11%", 250_000L to 150_000L)
+        Triple("₹75,000 Starting Cash", "No loan • Personal savings (Chai Cafe or Agency)", 75_000L to 0L),
+        Triple("₹2.50 Lakh Starting Cash", "No loan • Family seed fund (Any starter business)", 250_000L to 0L),
+        Triple("₹6.00 Lakh Starting Cash", "Includes ₹3.50 Lakh PMMY Mudra Kishore loan @ 11%", 600_000L to 350_000L)
     )
 
     Box(
