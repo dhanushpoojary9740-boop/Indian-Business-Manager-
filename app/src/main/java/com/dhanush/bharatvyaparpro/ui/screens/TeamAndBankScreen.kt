@@ -1,0 +1,266 @@
+package com.dhanush.bharatvyaparpro.ui.screens
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.dhanush.bharatvyaparpro.data.GameCatalog
+import com.dhanush.bharatvyaparpro.engine.BusinessEngine
+import com.dhanush.bharatvyaparpro.model.GameState
+import com.dhanush.bharatvyaparpro.ui.components.*
+import com.dhanush.bharatvyaparpro.ui.theme.*
+import com.dhanush.bharatvyaparpro.viewmodel.GameViewModel
+import kotlin.math.max
+import kotlin.math.roundToLong
+
+fun LazyListScope.teamAndBankSection(
+    s: GameState,
+    vm: GameViewModel
+) {
+    item(key = "team_staff_card") {
+        val staffSum = BusinessEngine.getStaffSummary(s)
+        SectionCard(
+            title = "Hire & Manage Staff",
+            badge = "${staffSum.count} Staff • ${BusinessEngine.formatINR(staffSum.totalWages)}/wk",
+            subtitle = "Staff increase daily shop capacity, support sales, and reduce your workload.",
+            accentBorder = true
+        ) {
+            GameCatalog.staffRoles.forEach { role ->
+                val qty = s.staffCounts[role.id] ?: 0
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${role.title} ($qty)", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                            Text("${role.description} Wage: ${BusinessEngine.formatINR(role.weeklyWage)}/wk", fontSize = 11.5.sp, color = TextMuted)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(onClick = { vm.hireStaff(role.id) }, contentPadding = PaddingValues(horizontal = 10.dp)) {
+                                Text("+ Hire", fontSize = 12.sp)
+                            }
+                            if (qty > 0) {
+                                OutlinedButton(onClick = { vm.releaseStaff(role.id) }, contentPadding = PaddingValues(horizontal = 10.dp)) {
+                                    Text("-", fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    item(key = "team_licenses_card") {
+        val compScore = BusinessEngine.getComplianceScore(s)
+        SectionCard(
+            title = "Licenses & Permits",
+            badge = "Score $compScore%",
+            badgeColor = GoldAccent
+        ) {
+            AnimatedMetricBar(progress = compScore / 100f, barColor = GoldAccent)
+            Spacer(modifier = Modifier.height(10.dp))
+            GameCatalog.licenses.forEach { lic ->
+                val active = s.licenses.contains(lic.id)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(lic.name, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                            Text(lic.description, fontSize = 11.5.sp, color = TextMuted)
+                        }
+                        if (active) {
+                            Text("APPROVED", color = EmeraldBright, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                        } else {
+                            Button(onClick = { vm.obtainLicense(lic.id) }) {
+                                Text(BusinessEngine.formatINR(lic.cost), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    item(key = "bank_loans_card") {
+        val weeklyInterest = (s.totalDebt * (s.loanInterestRate / 52.0)).roundToLong()
+        SectionCard(
+            title = "CIBIL & Bank Loans",
+            badge = "Debt: ${BusinessEngine.formatINR(s.totalDebt)}",
+            badgeColor = if (s.totalDebt > 0) RedLoss else EmeraldBright,
+            accentBorder = true
+        ) {
+            LiveCibilGaugeBar(cibilScore = s.cibilScore, interestRate = s.loanInterestRate)
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Loan Balance", BusinessEngine.formatINR(s.totalDebt), RedLoss, Modifier.weight(1f))
+                StatTile("Weekly Interest", "${BusinessEngine.formatINR(weeklyInterest)}/wk", modifier = Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Button(onClick = { vm.takeLoan(50_000L) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
+                Text("Take ₹50,000 Mudra Loan")
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Button(onClick = { vm.takeLoan(250_000L) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
+                Text("Take ₹2.50 Lakh Business Loan")
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { vm.repayLoan(25_000L) }, modifier = Modifier.weight(1f)) { Text("Pay ₹25K", fontSize = 12.sp) }
+                OutlinedButton(onClick = { vm.repayLoan(100_000L) }, modifier = Modifier.weight(1f)) { Text("Pay ₹1L", fontSize = 12.sp) }
+                OutlinedButton(onClick = { vm.repayLoan(Long.MAX_VALUE) }, modifier = Modifier.weight(1f)) { Text("Pay Full", fontSize = 12.sp) }
+            }
+        }
+    }
+
+    item(key = "bank_fd_card") {
+        val fdTotal = BusinessEngine.getFixedDepositTotalValue(s)
+        SectionCard(
+            title = "Bank Fixed Deposits",
+            badge = "FDs: ${BusinessEngine.formatINR(fdTotal)}",
+            badgeColor = EmeraldBright
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { vm.bookFixedDeposit(25_000L, 14) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(9.dp)) {
+                    Text("₹25K • 14d (7.0%)", fontSize = 11.sp)
+                }
+                Button(
+                    onClick = { vm.bookFixedDeposit(100_000L, 30) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(9.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                ) {
+                    Text("₹1L • 30d (7.75%)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+            if (s.fixedDeposits.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                s.fixedDeposits.forEach { fd ->
+                    val daysLeft = max(0L, fd.maturityDay - s.totalDays)
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                        shape = RoundedCornerShape(9.dp),
+                        color = BgCard,
+                        border = BorderStroke(1.dp, BorderSlate)
+                    ) {
+                        Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(fd.label, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                Text("Principal: ${BusinessEngine.formatINR(fd.principal)} • Matures in ${daysLeft}d", fontSize = 11.sp, color = EmeraldBright)
+                            }
+                            OutlinedButton(onClick = { vm.breakFixedDepositEarly(fd.id) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
+                                Text("Break", fontSize = 11.sp, color = GoldAccent)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    item(key = "bank_ipo_card") {
+        val ipo = s.ipoState
+        SectionCard(
+            title = "Stock Market IPO",
+            badge = if (ipo.isListed) ipo.tickerSymbol else "Private",
+            badgeColor = if (ipo.isListed) EmeraldBright else GoldAccent
+        ) {
+            if (ipo.isListed) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatTile("Share Price", BusinessEngine.formatPrice(ipo.sharePrice), EmeraldBright, Modifier.weight(1f))
+                    StatTile("Market Cap", BusinessEngine.formatINR(BusinessEngine.getMarketCap(s)), GoldAccent, Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { vm.issueSecondaryShares() }, modifier = Modifier.weight(1f)) { Text("Issue Shares", fontSize = 11.5.sp) }
+                    OutlinedButton(onClick = { vm.buyBackShares() }, modifier = Modifier.weight(1f)) { Text("Buy Back", fontSize = 11.5.sp) }
+                }
+            } else {
+                Button(onClick = { vm.launchIpo(isMainboard = false) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Launch SME IPO (₹15L+ Net Worth)", fontSize = 12.sp)
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Button(
+                    onClick = { vm.launchIpo(isMainboard = true) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                ) {
+                    Text("Launch Main NSE/BSE IPO (₹50L+ Net Worth)", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+    }
+
+    item(key = "bank_founder_backup_card") {
+        val context = LocalContext.current
+        val f = s.founder
+        var saveCodeInput by remember { mutableStateOf("") }
+        SectionCard(
+            title = "Founder Health & Save Backup (v${s.saveVersion})",
+            badge = "Age ${f.age}",
+            accentBorder = true
+        ) {
+            LedgerRow("Health / Stress", "${f.health}/100 • Stress ${f.stress}/100")
+            LedgerRow("Reputation / Personal Assets", "${f.reputation}/100 • ${BusinessEngine.formatINR(f.personalAssetsValue)}", GoldAccent)
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(onClick = { vm.founderAction("rest") }, modifier = Modifier.fillMaxWidth()) {
+                Text("Take Rest Break (₹3,000 • -25 Stress)")
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedButton(onClick = { vm.founderAction("gold") }, modifier = Modifier.fillMaxWidth()) {
+                Text("Buy Gold / Index Savings (₹25,000)")
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = saveCodeInput,
+                onValueChange = { saveCodeInput = it },
+                label = { Text("Save Backup Code") },
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 2
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        val code = vm.exportSaveCode()
+                        saveCodeInput = code
+                        val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cb.setPrimaryClip(ClipData.newPlainText("BharatVyaparSave", code))
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Copy Code", fontSize = 12.sp) }
+                OutlinedButton(onClick = { vm.importSaveCode(saveCodeInput) }, modifier = Modifier.weight(1f)) {
+                    Text("Load Code", fontSize = 12.sp)
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(onClick = { vm.resetToSetup() }, modifier = Modifier.fillMaxWidth()) {
+                Text("Start Brand New Game", color = RedLoss)
+            }
+        }
+    }
+}

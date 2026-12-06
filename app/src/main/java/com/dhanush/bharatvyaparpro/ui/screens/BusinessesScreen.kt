@@ -1,0 +1,328 @@
+package com.dhanush.bharatvyaparpro.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.dhanush.bharatvyaparpro.engine.BusinessEngine
+import com.dhanush.bharatvyaparpro.model.BusinessTemplate
+import com.dhanush.bharatvyaparpro.model.EconomySeason
+import com.dhanush.bharatvyaparpro.model.GameState
+import com.dhanush.bharatvyaparpro.model.IndianSeason
+import com.dhanush.bharatvyaparpro.model.OwnedBusiness
+import com.dhanush.bharatvyaparpro.model.WeeklyPnL
+import com.dhanush.bharatvyaparpro.ui.components.*
+import com.dhanush.bharatvyaparpro.ui.theme.*
+import com.dhanush.bharatvyaparpro.viewmodel.GameViewModel
+import java.util.Locale
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+
+fun LazyListScope.businessesSection(
+    s: GameState,
+    activeBiz: OwnedBusiness,
+    activeTpl: BusinessTemplate,
+    pnl: WeeklyPnL,
+    dayProgress: Float,
+    isNight: Boolean,
+    seasonNow: IndianSeason,
+    econNow: EconomySeason,
+    vm: GameViewModel
+) {
+    val ensuredBiz = BusinessEngine.ensureProducts(activeBiz)
+
+    // 1. Business Picker
+    item(key = "biz_picker_card") {
+        SectionCard(
+            title = "Your Active Businesses",
+            badge = "${s.ownedBusinesses.size} Owned",
+            badgeColor = SkyInfo,
+            subtitle = "Select a business to manage its products, stock, condition, and controls.",
+            accentBorder = true
+        ) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(s.ownedBusinesses) { _, bizItem ->
+                    val bizTpl = BusinessEngine.getTemplate(bizItem.id)
+                    FilterChip(
+                        selected = bizItem.id == activeBiz.id,
+                        onClick = { vm.selectActiveBusiness(bizItem.id) },
+                        label = { Text("${bizTpl.name} (Lvl ${bizItem.level})") }
+                    )
+                }
+            }
+        }
+    }
+
+    // 2. Live Status & Shop Condition
+    item(key = "biz_live_status_card") {
+        val isProfitable = pnl.netProfit >= 0L
+        val bridge = activeBiz.lastCashBridge
+        val totalDemandBonusPct = ((BusinessEngine.getCityDemandMultiplier(s) - 1.0) * 100.0).roundToInt()
+        val seasonDemPct = (seasonNow.demandMult * 100.0).roundToInt()
+        val dailyGross = (pnl.grossSales / 7.0).roundToLong()
+        val dailyNetPat = (pnl.netProfit / 7.0).roundToLong()
+        val repairCost = max(1_200L, (activeTpl.setupCost * 0.004 * (100 - ensuredBiz.shopCondition)).roundToLong())
+
+        SectionCard(
+            title = "${activeTpl.name} — Live Status",
+            badge = if (isProfitable) "Profitable" else "Loss Making",
+            badgeColor = if (isProfitable) EmeraldBright else RedLoss,
+            subtitle = "${activeTpl.sector} • Level ${activeBiz.level} • ${activeBiz.branches} ${if (activeBiz.branches == 1) "Branch" else "Branches"}",
+            accentBorder = true
+        ) {
+            LiveCitySkylineBanner(
+                cityName = s.cityName,
+                activeBizName = activeTpl.name,
+                branchCount = activeBiz.branches,
+                dailyCustomers = pnl.actualDailyCustomers,
+                dayProgress = dayProgress,
+                isNight = isNight,
+                isFlashSaleActive = activeBiz.flashSaleDaysRemaining > 0
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Daily Buyers", "${pnl.actualDailyCustomers} / day", TextPrimary, Modifier.weight(1f))
+                StatTile("Est. Daily Sales", BusinessEngine.formatINR(dailyGross), SkyInfo, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Est. Daily Profit", BusinessEngine.formatINR(dailyNetPat), if (dailyNetPat >= 0L) EmeraldBright else RedLoss, Modifier.weight(1f))
+                StatTile("Weekly Profit", BusinessEngine.formatINR(pnl.netProfit), if (pnl.netProfit >= 0L) EmeraldBright else RedLoss, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Shop Condition Bar & Repair Button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Shop Condition: ${ensuredBiz.shopCondition}%",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (ensuredBiz.shopCondition >= 70) EmeraldBright else GoldAccent
+                )
+                if (ensuredBiz.shopCondition < 98) {
+                    TextButton(onClick = { vm.repairBusinessShop() }) {
+                        Text("Repair (${BusinessEngine.formatINR(repairCost)})", fontSize = 11.5.sp, color = GoldAccent)
+                    }
+                }
+            }
+            AnimatedMetricBar(
+                progress = ensuredBiz.shopCondition / 100f,
+                barColor = if (ensuredBiz.shopCondition >= 70) EmeraldBright else GoldAccent
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+            UnitEconomicsBreakdownBar(pnl = pnl)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            LedgerRow("Capacity Used", "${pnl.actualDailyCustomers} / ${pnl.maxCapacity} (${pnl.capacityPct}%)", if (pnl.capacityPct >= 85) GoldAccent else EmeraldBright)
+            LedgerRow("Customer Rating", String.format(Locale.US, "★ %.2f / 5.00", activeBiz.rating), GoldChampagne)
+            LedgerRow("Price vs. Unit Cost", "${BusinessEngine.formatINR(pnl.sellingPrice.toLong())} vs. ${BusinessEngine.formatINR(pnl.unitCost.toLong())} (${String.format(Locale.US, "%.1f%%", pnl.grossMarginPct)} GM)", EmeraldBright)
+            LedgerRow("Break-Even Weekly Sales", "${BusinessEngine.formatINR(pnl.breakEvenWeeklySales)} / wk", GoldAccent)
+            LedgerRow("Season & Market", "${seasonNow.name.substringBefore(" (")} (${seasonDemPct}% dem) • ${econNow.name}", SkyInfo)
+            LedgerRow("City + World Demand Bonus", "+$totalDemandBonusPct% buyers", EmeraldBright)
+            LedgerRow("Udhaar Credit Share", "${activeBiz.udhaarPercent}% (${BusinessEngine.formatINR(pnl.newUdhaarGiven)}/wk new credit)", GoldAccent)
+            if (bridge != null) {
+                LedgerRow("Net Cash Impact", BusinessEngine.formatINR(bridge.netCashImpact), if (bridge.netCashImpact >= 0L) EmeraldBright else RedLoss, bold = true)
+            }
+        }
+    }
+
+    // 3. PHASE 2: Product Menu & Per-Item Inventory Management
+    item(key = "biz_products_inventory_card") {
+        val stockFulfillmentPct = (BusinessEngine.getProductStockFulfillmentFactor(ensuredBiz) * 100.0).roundToInt()
+        SectionCard(
+            title = "Products & Live Inventory (SKUs)",
+            badge = "$stockFulfillmentPct% In Stock",
+            badgeColor = if (stockFulfillmentPct >= 90) EmeraldBright else GoldAccent,
+            subtitle = "Each business sells its own real items. Running out of stock lowers daily customer sales.",
+            accentBorder = true
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Auto-Restock Low Items", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Switch(
+                    checked = ensuredBiz.autoRestock,
+                    onCheckedChange = { vm.toggleAutoRestock() }
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            ensuredBiz.products.forEach { prod ->
+                val stockRatio = (prod.stockUnits.toFloat() / max(1, prod.maxStock).toFloat()).coerceIn(0f, 1f)
+                val missing = max(0, prod.maxStock - prod.stockUnits)
+                val restockCost = missing.toLong() * prod.unitCost.toLong()
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, if (prod.stockUnits == 0) RedLoss else BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(prod.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                Text(
+                                    "Sell: ₹${prod.sellingPrice} • Cost: ₹${prod.unitCost} • Demand Share: ${(prod.demandShare * 100).roundToInt()}%",
+                                    fontSize = 11.sp,
+                                    color = TextMuted
+                                )
+                            }
+                            Text(
+                                "${prod.stockUnits} / ${prod.maxStock}",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (stockRatio >= 0.35f) EmeraldBright else RedLoss
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(5.dp))
+                        AnimatedMetricBar(
+                            progress = stockRatio,
+                            barColor = if (stockRatio >= 0.35f) EmeraldBright else RedLoss
+                        )
+                        if (missing > 0) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            OutlinedButton(
+                                onClick = { vm.restockProduct(prod.skuId) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(vertical = 4.dp)
+                            ) {
+                                Text("Restock +$missing units (${BusinessEngine.formatINR(restockCost)})", fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Button(
+                onClick = { vm.restockAllProducts() },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(9.dp)
+            ) {
+                Text("Restock All Items to 100%", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+
+    // 4. Daily Controls & Scaling
+    item(key = "biz_controls_card") {
+        val upgradeCost = (activeTpl.setupCost * 0.65 * activeBiz.level).roundToLong()
+        val branchCost = (activeTpl.setupCost * 0.85 * activeBiz.branches).roundToLong()
+        val bulkCost = activeTpl.baseUnitCost.toLong() * activeTpl.baseDailyCustomers.toLong() * 14L
+        val flashCost = max(1_500L, (activeTpl.setupCost * 0.08).roundToLong())
+
+        SectionCard(
+            title = "Daily Controls & Scaling",
+            badge = "Live Effect",
+            badgeColor = EmeraldBright,
+            subtitle = "Tune price, quality, ads, and Udhaar or expand this business."
+        ) {
+            Text("Selling Price: ${BusinessEngine.formatINR(pnl.sellingPrice.toLong())} (${(activeBiz.priceMultiplier * 100).roundToInt()}%)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Slider(value = activeBiz.priceMultiplier, onValueChange = { vm.updateBusinessControls(priceMult = it) }, valueRange = 0.60f..1.80f)
+
+            Text("Quality Level: ${(activeBiz.qualityMultiplier * 100).roundToInt()}%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Slider(value = activeBiz.qualityMultiplier, onValueChange = { vm.updateBusinessControls(qualityMult = it) }, valueRange = 0.75f..1.40f)
+
+            Text("Weekly Marketing: ${BusinessEngine.formatINR(activeBiz.weeklyMarketing)}/wk", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Slider(value = activeBiz.weeklyMarketing.toFloat(), onValueChange = { vm.updateBusinessControls(marketing = (it / 500f).roundToLong() * 500L) }, valueRange = 0f..50_000f)
+
+            Text("Udhaar Credit Share: ${activeBiz.udhaarPercent}%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Slider(value = activeBiz.udhaarPercent.toFloat(), onValueChange = { vm.updateBusinessControls(udhaarPct = it.roundToInt()) }, valueRange = 0f..50f)
+
+            Button(onClick = { vm.upgradeBusinessCapacity() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
+                Text("Upgrade to Level ${activeBiz.level + 1} (${BusinessEngine.formatINR(upgradeCost)})")
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Button(
+                onClick = { vm.openNewBranch() },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+            ) {
+                Text("Open Branch #${activeBiz.branches + 1} (${BusinessEngine.formatINR(branchCost)})", fontWeight = FontWeight.ExtraBold)
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedButton(onClick = { vm.startFlashSale() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
+                Text(
+                    if (activeBiz.flashSaleDaysRemaining > 0)
+                        "Flash Offer Active (+25% Buyers • ${activeBiz.flashSaleDaysRemaining}d left)"
+                    else
+                        "Start 3-Day Flash Offer (${BusinessEngine.formatINR(flashCost)} • +25% Buyers)"
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedButton(onClick = { vm.buyBulkInventory() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
+                Text(
+                    if (activeBiz.bulkStockDiscountWeeks > 0)
+                        "Bulk Stock Active (${activeBiz.bulkStockDiscountWeeks} wks left)"
+                    else
+                        "Buy Bulk Stock (${BusinessEngine.formatINR(bulkCost)} • 10% Lower Cost)"
+                )
+            }
+        }
+    }
+
+    // 5. Complete Dossier
+    item(key = "biz_complete_guide_card") {
+        SectionCard(
+            title = "Complete Business Details & Step-by-Step Working",
+            badge = "Full Guide",
+            badgeColor = SkyInfo,
+            subtitle = "Working hours, inputs, permits, daily steps, and tips for ${activeTpl.name}."
+        ) {
+            Text("OVERVIEW", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            Text(activeTpl.tagline, fontSize = 12.sp, color = TextPrimary)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text("WORKING HOURS", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            Text(activeTpl.workingHours, fontSize = 12.sp, color = TextPrimary)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text("KEY RAW MATERIALS", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            Text(activeTpl.keyRawMaterials, fontSize = 11.5.sp, color = TextMuted)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text("REQUIRED PERMITS", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldChampagne)
+            Text(activeTpl.requiredPermitsNote, fontSize = 11.5.sp, color = TextMuted)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            activeTpl.blueprint.forEach { step ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(step.stepLabel, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                        Text(step.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        Text(step.description, fontSize = 11.5.sp, color = TextMuted)
+                    }
+                }
+            }
+        }
+    }
+}
