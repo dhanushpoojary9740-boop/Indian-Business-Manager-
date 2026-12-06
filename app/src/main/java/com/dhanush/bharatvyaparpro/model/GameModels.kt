@@ -98,6 +98,28 @@ data class BalanceSheetSnapshot(
     val ownerNetEquity: Long
 )
 
+
+@Serializable
+data class ProductSku(
+    val id: String,
+    val name: String,
+    val basePrice: Int,
+    val baseCost: Int,
+    val demandShare: Double,
+    val maxStock: Int
+)
+
+@Serializable
+data class OwnedProductState(
+    val skuId: String,
+    val name: String,
+    val stockUnits: Int,
+    val maxStock: Int,
+    val sellingPrice: Int,
+    val unitCost: Int,
+    val demandShare: Double
+)
+
 @Serializable
 data class OwnedBusiness(
     val id: String,
@@ -111,6 +133,9 @@ data class OwnedBusiness(
     val bulkStockDiscountWeeks: Int = 0,
     val flashSaleDaysRemaining: Int = 0,
     val accumulatedDepreciation: Long = 0L,
+    val shopCondition: Int = 100,
+    val autoRestock: Boolean = true,
+    val products: List<OwnedProductState> = emptyList(),
     val lastPnL: WeeklyPnL? = null,
     val lastCashBridge: CashFlowBridge? = null
 )
@@ -559,5 +584,7 @@ data class GameState(
     val worldCrownClaimed: Boolean = false,
     val routineTracker: DailyRoutineTracker = DailyRoutineTracker(),
     val lastAuditDay: Long = 0L,
+    val lastEventDay: Long = 0L,
+    val saveVersion: Int = 2,
     val logs: List<LedgerLog> = emptyList()
 )
