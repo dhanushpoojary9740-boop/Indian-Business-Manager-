@@ -265,7 +265,7 @@ object CompanyCatalog {
             setupCost = 550_000L,
             baseDailyCustomers = 92,
             basePrice = 275,
-            baseUnitCost = 214,
+            baseUnitCost = 198,
             gstRate = 0.05,
             weeklyRent = 6_500L,
             weeklyUtilities = 3_800L,
