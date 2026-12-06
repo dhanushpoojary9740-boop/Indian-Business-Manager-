@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.dhanush.bharatvyaparpro.data.GameCatalog
+import com.dhanush.bharatvyaparpro.engine.AccountingEngine
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
 import com.dhanush.bharatvyaparpro.model.*
 import kotlinx.serialization.encodeToString
@@ -44,7 +45,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var secondsSinceLastDiskSave = 0
 
     init {
-        hasExistingSave = prefs.contains("saved_state_json")
+        hasExistingSave = prefs.contains("saved_state_json") || prefs.contains("saved_state_json_backup")
     }
 
     fun clearToast() {
@@ -1600,6 +1601,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             BusinessEngine.recalculatePreview(
                 state.copy(
                     hiredExecutiveIds = state.hiredExecutiveIds + roleId,
+                    executiveProfiles = state.executiveProfiles + (roleId to ExecutiveProfileState(roleId = roleId, skillLevel = 3, loyaltyScore = 80, weeksServed = 0)),
                     logs = logs.take(55)
                 )
             ),
@@ -2170,6 +2172,182 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser("7-Day Price War launched against ${rival.name}!")
     }
 
+
+
+    fun resolveBusinessComplaints() {
+        val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
+        if (biz.openComplaints <= 0) {
+            notifyUser("No open client complaints right now!")
+            return
+        }
+        val fee = biz.openComplaints * 600L
+        if (state.cash < fee) {
+            notifyUser("Need ${BusinessEngine.formatINR(fee)} cash to issue refunds & resolve complaints.")
+            return
+        }
+        val nextCash = state.cash - fee
+        val updated = state.ownedBusinesses.map {
+            if (it.id == biz.id) it.copy(
+                openComplaints = 0,
+                rating = (it.rating + 0.12).coerceIn(2.50, 5.00),
+                customerLoyaltyScore = min(100, it.customerLoyaltyScore + 5)
+            ) else it
+        }
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "CLIENT SUPPORT",
+            "Resolved ${biz.openComplaints} Client Complaints", "Issued goodwill credits (+0.12★ & +5 Loyalty)",
+            -fee, nextCash
+        )
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(cash = nextCash, ownedBusinesses = updated, cashTransactions = txns)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("All client complaints resolved (+5 Loyalty)!")
+    }
+
+    fun refinanceLoans() {
+        val quote = AccountingEngine.getRefinanceQuote(state)
+        if (!quote.canRefinance) {
+            notifyUser("Your loan rate is already optimal or no active debt to refinance.")
+            return
+        }
+        if (state.cash < quote.processingFee) {
+            notifyUser("Need ${BusinessEngine.formatINR(quote.processingFee)} processing fee to refinance.")
+            return
+        }
+        val nextCash = state.cash - quote.processingFee
+        val newRatePct = String.format(java.util.Locale.US, "%.2f%%", quote.newRate * 100.0)
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "LOAN REFINANCE",
+            "Refinanced Debt to $newRatePct", "Est. annual savings ${BusinessEngine.formatINR(quote.annualInterestSavings)}",
+            -quote.processingFee, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Debt Refinanced to $newRatePct p.a. (saving ~${BusinessEngine.formatINR(quote.annualInterestSavings)}/yr)!")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    loanInterestRate = quote.newRate,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Refinanced corporate debt to $newRatePct!")
+    }
+
+    fun trainExecutive(roleId: String) {
+        if (roleId !in state.hiredExecutiveIds) return
+        val cur = state.executiveProfiles[roleId] ?: ExecutiveProfileState(roleId = roleId)
+        if (cur.skillLevel >= 10) {
+            notifyUser("This executive is already at max Skill Level 10!")
+            return
+        }
+        val cost = 15_000L * cur.skillLevel.toLong()
+        if (state.cash < cost) {
+            notifyUser("Need ${BusinessEngine.formatINR(cost)} cash for executive training & bonus.")
+            return
+        }
+        val nextCash = state.cash - cost
+        val nextProf = cur.copy(
+            skillLevel = min(10, cur.skillLevel + 1),
+            loyaltyScore = min(100, cur.loyaltyScore + 8)
+        )
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "EXEC TRAINING",
+            "Executive Bonus & Leadership Training", "Upgraded to Skill Lvl ${nextProf.skillLevel} • Loyalty ${nextProf.loyaltyScore}%",
+            -cost, nextCash
+        )
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    executiveProfiles = state.executiveProfiles + (roleId to nextProf),
+                    cashTransactions = txns
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Executive promoted to Skill Level ${nextProf.skillLevel}!")
+    }
+
+    fun toggleDelegation(policyKey: String) {
+        val cur = state.delegationPolicy
+        val next = when (policyKey) {
+            "receivables" -> {
+                if ("exec_cfo" !in state.hiredExecutiveIds) {
+                    notifyUser("Hire a CFO first to delegate Receivables (A/R) collection.")
+                    return
+                }
+                cur.copy(autoCollectReceivables = !cur.autoCollectReceivables)
+            }
+            "complaints" -> {
+                if ("exec_coo" !in state.hiredExecutiveIds && "exec_hr" !in state.hiredExecutiveIds) {
+                    notifyUser("Hire a COO or CHRO first to delegate complaint resolution.")
+                    return
+                }
+                cur.copy(autoResolveComplaints = !cur.autoResolveComplaints)
+            }
+            "wholesalers" -> {
+                if ("exec_cfo" !in state.hiredExecutiveIds) {
+                    notifyUser("Hire a CFO first to delegate automated vendor payments.")
+                    return
+                }
+                cur.copy(autoPayWholesalers = !cur.autoPayWholesalers)
+            }
+            else -> cur
+        }
+        persist(state.copy(delegationPolicy = next), recordCashDelta = false)
+        notifyUser("Delegation policy updated!")
+    }
+
+    fun buyLuxuryAsset(assetId: String) {
+        if (assetId in state.ownedLuxuryAssetIds) {
+            notifyUser("You already own this personal wealth asset!")
+            return
+        }
+        val asset = GameCatalog.luxuryAssets.firstOrNull { it.id == assetId } ?: return
+        if (state.cash < asset.cost) {
+            notifyUser("Need ${BusinessEngine.formatINR(asset.cost)} cash to acquire ${asset.name}.")
+            return
+        }
+        val nextCash = state.cash - asset.cost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "FOUNDER WEALTH",
+            "Acquired ${asset.name}", "${asset.category} • +${asset.reputationGain} Rep, -${asset.stressRelief} Stress",
+            -asset.cost, nextCash
+        )
+        val news = listOf(
+            BusinessNewsItem(state.totalDays, "LIFESTYLE", "${state.playerName} acquires ${asset.name} (${BusinessEngine.formatINR(asset.cost)})!")
+        ) + state.newsFeed
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Founder Wealth: Acquired ${asset.name} (+${asset.reputationGain} Rep, -${asset.stressRelief} Stress)!")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    ownedLuxuryAssetIds = state.ownedLuxuryAssetIds + assetId,
+                    founder = state.founder.copy(
+                        personalAssetsValue = state.founder.personalAssetsValue + asset.assetValue,
+                        reputation = min(100, state.founder.reputation + asset.reputationGain),
+                        stress = max(0, state.founder.stress - asset.stressRelief),
+                        assetsOwned = state.founder.assetsOwned + asset.name
+                    ),
+                    newsFeed = news.take(12),
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Acquired ${asset.name}!")
+    }
 
     fun selectBusinessSupplier(supplierId: String) {
         val sup = BusinessEngine.getSupplierPartner(supplierId)
