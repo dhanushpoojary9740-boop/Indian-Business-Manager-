@@ -184,26 +184,8 @@ object BusinessEngine {
         return Triple(bankDebt, wholesalePayable, supplierCreditOwed)
     }
 
-    fun calculateBalanceSheet(state: GameState): BalanceSheetSnapshot {
-        val fixedNet = getFixedAssetsNetValue(state)
-        val hubsAndStocks = getCityAssetValue(state) + getWorldZoneAssetValue(state) + getSubsidiaryAssetValue(state) + getRealEstateTotalValue(state) + getTreasuryPortfolioValue(state) + getFixedDepositTotalValue(state) + state.founder.personalAssetsValue
-        val totalAssets = state.cash + state.udhaarReceivable + state.inventoryValue + fixedNet + hubsAndStocks
-        val totalLiabilities = state.totalDebt + state.supplierPayable + getTotalSupplierCreditOwed(state)
-        val ownerEquity = totalAssets - totalLiabilities
-
-        return BalanceSheetSnapshot(
-            bankCash = state.cash,
-            customerUdhaar = state.udhaarReceivable,
-            inventoryOnHand = state.inventoryValue,
-            fixedAssetsNet = fixedNet,
-            cityHubsAndStocks = hubsAndStocks,
-            totalAssets = totalAssets,
-            bankLoans = state.totalDebt,
-            supplierPayables = state.supplierPayable,
-            totalLiabilities = totalLiabilities,
-            ownerNetEquity = ownerEquity
-        )
-    }
+    fun calculateBalanceSheet(state: GameState): BalanceSheetSnapshot =
+        AccountingEngine.calculateBalanceSheet(state)
 
     fun getNetWorth(state: GameState): Long {
         return calculateBalanceSheet(state).ownerNetEquity
@@ -309,20 +291,24 @@ object BusinessEngine {
 
 
 
-    fun migrateSave(raw: GameState): GameState {
-        val migratedBiz = raw.ownedBusinesses.map { biz ->
-            val ensured = ensureProducts(biz)
-            val supId = ensured.selectedSupplierId.ifBlank { "sup_std" }
-            ensured.copy(
-                selectedSupplierId = supId,
-                customerLoyaltyScore = ensured.customerLoyaltyScore.coerceIn(10, 100)
-            )
-        }
-        return raw.copy(
-            saveVersion = 5,
-            ownedBusinesses = migratedBiz,
-            treasuryPrices = ensureDefaultTreasuryPrices(raw)
-        )
+    fun migrateSave(raw: GameState): GameState =
+        SaveMigrationEngine.migrateToLatest(raw)
+
+    fun getCityOperatingCostMultiplier(state: GameState): Double {
+        if (state.unlockedCities.isEmpty()) return 1.0
+        val avgOverhead = state.unlockedCities.mapNotNull { cId ->
+            GameCatalog.expansionCities.firstOrNull { it.id == cId }?.costOverheadPct
+        }.average()
+        if (avgOverhead.isNaN()) return 1.0
+        return 1.0 + (avgOverhead / 100.0)
+    }
+
+    fun getExecutiveSkillBonusMultiplier(state: GameState, roleId: String): Double {
+        if (roleId !in state.hiredExecutiveIds) return 0.0
+        val prof = state.executiveProfiles[roleId]
+        val skill = prof?.skillLevel ?: 3
+        val loyaltyFactor = ((prof?.loyaltyScore ?: 75) / 100.0).coerceIn(0.6, 1.1)
+        return (1.0 + (skill - 3) * 0.08) * loyaltyFactor
     }
 
     fun getSupplierPartner(supplierId: String): SupplierPartner {
@@ -859,6 +845,7 @@ object BusinessEngine {
             totalDebt = startDebt,
             loanInterestRate = getInterestRateForCibil(725),
             selectedBizId = starter.id,
+            newsFeed = listOf(BusinessNewsItem(1L, "LAUNCH", "$cleanPlayer launches $cleanCompany in $cleanCity with ${starter.name}!")),
             ownedBusinesses = listOf(initialBiz),
             rivals = GameCatalog.initialRivals,
             treasuryPrices = initialPrices,
@@ -896,7 +883,7 @@ object BusinessEngine {
 
         val sellingPrice = max(1, (tpl.basePrice * biz.priceMultiplier).roundToInt())
         val supplier = getSupplierPartner(biz.selectedSupplierId)
-        val ctoCostMult = if ("exec_cto" in state.hiredExecutiveIds) 0.92 else 1.0
+        val ctoCostMult = if ("exec_cto" in state.hiredExecutiveIds) (1.0 - (0.08 * getExecutiveSkillBonusMultiplier(state, "exec_cto"))).coerceIn(0.82, 0.95) else 1.0
         val rdCostMult = (1.0 - min(0.12, state.departmentBudgets.rdBudgetWeekly / 250_000.0))
         val bulkDiscount = (if (biz.bulkStockDiscountWeeks > 0) 0.90 else 1.0) * getWarehouseCogsDiscount(state)
         val unitCost = max(1, (tpl.baseUnitCost * biz.qualityMultiplier * econ.costMult * season.costMult * bulkDiscount * supplier.costMultiplier * ctoCostMult * rdCostMult).roundToInt())
@@ -905,7 +892,10 @@ object BusinessEngine {
         val qualityFactor = 0.75 + (biz.qualityMultiplier * 0.28)
         val marketingFactor = 1.0 + min(0.45, sqrt(biz.weeklyMarketing / 2500.0) * 0.12)
         val udhaarFactor = 1.0 + (biz.udhaarPercent / 100.0) * 0.25
-        val ratingFactor = (0.80 + (biz.rating / 5.0) * 0.30) * getShopConditionFactor(biz) * getProductStockFulfillmentFactor(biz)
+        val complaintPenalty = (1.0 - (biz.openComplaints * 0.035)).coerceIn(0.65, 1.0)
+        val delayPenalty = if (biz.supplierDelayDays > 0) 0.86 else 1.0
+        val moraleFactor = 0.85 + (biz.employeeMorale.coerceIn(20, 100) / 100.0) * 0.25
+        val ratingFactor = (0.80 + (biz.rating / 5.0) * 0.30) * getShopConditionFactor(biz) * getProductStockFulfillmentFactor(biz) * complaintPenalty * delayPenalty * moraleFactor
         val flashSaleBoost = if (biz.flashSaleDaysRemaining > 0) 1.25 else 1.0
         val cmoBoost = if ("exec_cmo" in state.hiredExecutiveIds) 1.15 else 1.0
         val deptMktBoost = 1.0 + min(0.25, state.departmentBudgets.marketingBudgetWeekly / 200_000.0)
@@ -947,7 +937,8 @@ object BusinessEngine {
         val grossProfit = grossSales - cogs - spoilage
         val grossMarginPct = if (grossSales > 0L) (grossProfit.toDouble() / grossSales.toDouble()) * 100.0 else 0.0
 
-        val rent = (tpl.weeklyRent * (1.0 + (biz.level - 1) * 0.25 + (biz.branches - 1) * 0.70) * getRealEstateRentDiscountMultiplier(state)).roundToLong()
+        val cityCostMult = getCityOperatingCostMultiplier(state)
+        val rent = (tpl.weeklyRent * (1.0 + (biz.level - 1) * 0.25 + (biz.branches - 1) * 0.70) * getRealEstateRentDiscountMultiplier(state) * cityCostMult).roundToLong()
         val utilLoad = 0.70 + 0.30 * (actualDaily.toDouble() / max(1, maxCap).toDouble())
         val solarMult = if (hasSolar) 0.75 else 1.0
         val utilities = (tpl.weeklyUtilities * branchFactor * utilLoad * econ.costMult * season.costMult * solarMult * state.macroEconomy.fuelCostIndex).roundToLong()
@@ -1316,12 +1307,47 @@ object BusinessEngine {
                 dayNewUdhaar += dailyNewCredit
                 totalWeeklyCogs += weeklyPnl.cogs
 
+                val supInfo = getSupplierPartner(ensuredBiz.selectedSupplierId)
+                var nextComplaints = ensuredBiz.openComplaints
+                var nextDelay = max(0, ensuredBiz.supplierDelayDays - 1)
+                if (isWeekBoundary) {
+                    if (supInfo.reliabilityPct < 90 && Random.nextDouble() < 0.35) {
+                        nextDelay = 2
+                        nextComplaints = min(10, nextComplaints + 2)
+                    } else if (supInfo.reliabilityPct < 98 && Random.nextDouble() < 0.18) {
+                        nextComplaints = min(10, nextComplaints + 1)
+                    }
+                    if ("exec_cto" in working.hiredExecutiveIds && nextComplaints > 0) {
+                        nextComplaints = max(0, nextComplaints - 1)
+                    }
+                }
+                // Delegation: Auto-resolve client complaints if COO or CHRO hired
+                if (working.delegationPolicy.autoResolveComplaints &&
+                    ("exec_coo" in working.hiredExecutiveIds || "exec_hr" in working.hiredExecutiveIds) &&
+                    nextComplaints > 0
+                ) {
+                    val resolveFee = nextComplaints * 450L
+                    if (curCash >= resolveFee) {
+                        curCash -= resolveFee
+                        nextComplaints = 0
+                    }
+                }
+                val moraleDelta = if (isWeekBoundary) {
+                    (if ("exec_hr" in working.hiredExecutiveIds) 4 else 0) +
+                        (if (working.departmentBudgets.hrBudgetWeekly >= 15_000L) 3 else 0) -
+                        (if (weeklyPnl.capacityPct >= 92) 3 else 0)
+                } else 0
+                val nextMorale = (ensuredBiz.employeeMorale + moraleDelta).coerceIn(25, 100)
+
                 ensuredBiz.copy(
                     rating = nextRating,
                     bulkStockDiscountWeeks = nextBulkWeeks,
                     flashSaleDaysRemaining = nextFlashDays,
                     shopCondition = nextCondition,
-                    customerLoyaltyScore = if (isWeekBoundary) (ensuredBiz.customerLoyaltyScore + (if (getSupplierPartner(ensuredBiz.selectedSupplierId).reliabilityPct >= 98) 2 else if (getSupplierPartner(ensuredBiz.selectedSupplierId).reliabilityPct < 85) -2 else 0) + (if ("exec_cmo" in working.hiredExecutiveIds) 2 else 0)).coerceIn(10, 100) else ensuredBiz.customerLoyaltyScore,
+                    customerLoyaltyScore = if (isWeekBoundary) (ensuredBiz.customerLoyaltyScore + (if (supInfo.reliabilityPct >= 98) 2 else if (supInfo.reliabilityPct < 85) -2 else 0) + (if ("exec_cmo" in working.hiredExecutiveIds) 2 else 0) - (if (nextComplaints >= 3) 2 else 0)).coerceIn(10, 100) else ensuredBiz.customerLoyaltyScore,
+                    openComplaints = nextComplaints,
+                    employeeMorale = nextMorale,
+                    supplierDelayDays = nextDelay,
                     products = updatedProducts,
                     accumulatedDepreciation = biz.accumulatedDepreciation + dailyDep,
                     lastPnL = weeklyPnl,
@@ -1340,7 +1366,7 @@ object BusinessEngine {
             val nextInventory = ((working.inventoryValue * 0.70) + (targetInventory * 0.30)).roundToLong()
             val dailyWholesaleCredit = (totalWeeklyCogs / 7.0 * 0.18).roundToLong()
             val supplierPaidToday = (working.supplierPayable * 0.25).roundToLong()
-            val nextSupplierPayable = max(0L, working.supplierPayable + dailyWholesaleCredit - supplierPaidToday)
+            var nextSupplierPayable = max(0L, working.supplierPayable + dailyWholesaleCredit - supplierPaidToday)
             if (supplierPaidToday > 0L) {
                 curCash -= supplierPaidToday
                 if (safeDays == 1 || step == safeDays) {
@@ -1350,6 +1376,22 @@ object BusinessEngine {
                         "Settled 25% of pending wholesale credit balance",
                         -supplierPaidToday, curCash
                     )
+                }
+            }
+
+            // Update 2.4: CFO Delegation Automation
+            if (isWeekBoundary && "exec_cfo" in working.hiredExecutiveIds) {
+                if (working.delegationPolicy.autoCollectReceivables && nextUdhaar > 5_000L) {
+                    val autoRec = (nextUdhaar * 0.30).roundToLong()
+                    nextUdhaar -= autoRec
+                    curCash += autoRec
+                    txns = recordCashTxn(txns, dayNum, "CFO AUTO-A/R", "CFO Collected B2B Receivables", "Delegated automated receivables recovery", autoRec, curCash)
+                }
+                if (working.delegationPolicy.autoPayWholesalers && nextSupplierPayable > 0L && curCash > nextSupplierPayable + 20_000L) {
+                    val autoPay = nextSupplierPayable
+                    curCash -= autoPay
+                    nextSupplierPayable = 0L
+                    txns = recordCashTxn(txns, dayNum, "CFO AUTO-PAY", "CFO Settled Vendor Payables", "Delegated early vendor payment", -autoPay, curCash)
                 }
             }
 
@@ -1675,7 +1717,7 @@ object BusinessEngine {
                 val cibilGain = if (working.totalDebt > 0L) 3 else 1
                 nextCibil = (nextCibil + cibilGain).coerceIn(300, 900)
             }
-            val nextLoanRate = getEffectiveLoanRate(working.copy(cibilScore = nextCibil, macroEconomy = nextMacro))
+            val nextLoanRate = if (working.totalDebt == 0L) getEffectiveLoanRate(working.copy(cibilScore = nextCibil, macroEconomy = nextMacro)) else working.loanInterestRate
 
             val staff = getStaffSummary(working)
             val nextTotalDays = dayNum
@@ -1684,7 +1726,7 @@ object BusinessEngine {
             val yearRolled = nextYear > working.year
 
             val nextStress = if (isWeekBoundary) {
-                val ceoStressCut = (if ("exec_ceo" in working.hiredExecutiveIds) 12 else 0) + (working.departmentBudgets.hrBudgetWeekly / 15_000L).toInt().coerceAtMost(8)
+                val ceoStressCut = (if ("exec_ceo" in working.hiredExecutiveIds) 12 else 0) + (if ("exec_hr" in working.hiredExecutiveIds) 8 else 0) + (working.departmentBudgets.hrBudgetWeekly / 15_000L).toInt().coerceAtMost(8)
                 val netStressGain = max(-14, (working.ownedBusinesses.size * 4) - (staff.stressRelief / 3) - getWelfareStressDrop(working) - ceoStressCut)
                 (working.founder.stress + netStressGain).coerceIn(0, 100)
             } else {
@@ -1805,6 +1847,40 @@ object BusinessEngine {
                 working.monthlySummaries
             }
 
+            val nextExecProfiles = if (isWeekBoundary && working.hiredExecutiveIds.isNotEmpty()) {
+                val map = working.executiveProfiles.toMutableMap()
+                for (eId in working.hiredExecutiveIds) {
+                    val prev = map[eId] ?: ExecutiveProfileState(roleId = eId)
+                    map[eId] = prev.copy(
+                        weeksServed = prev.weeksServed + 1,
+                        skillLevel = if ((prev.weeksServed + 1) % 8 == 0) min(10, prev.skillLevel + 1) else prev.skillLevel
+                    )
+                }
+                map
+            } else {
+                working.executiveProfiles
+            }
+
+            val nextNews = if (dayNum % 30L == 0L) {
+                val headline = "RBI sets Repo ${String.format(Locale.US, "%.2f%%", nextMacro.rbiRepoRatePct)} • India GDP ${String.format(Locale.US, "%.1f%%", nextMacro.gdpGrowthPct)} • USD/INR ₹${String.format(Locale.US, "%.2f", nextMacro.usdInrRate)}"
+                (listOf(BusinessNewsItem(dayNum, "MACRO DESK", headline)) + working.newsFeed).take(12)
+            } else if (dayNum % 14L == 0L) {
+                val headline = "${working.companyName} posts ${formatINR(dayProfit)} daily PAT across ${working.ownedBusinesses.size} company(ies)."
+                (listOf(BusinessNewsItem(dayNum, "CORPORATE", headline)) + working.newsFeed).take(12)
+            } else {
+                working.newsFeed
+            }
+
+            val nextAnnualSummaries = if (yearRolled) {
+                val yrNw = getNetWorth(working.copy(cash = nextCash, udhaarReceivable = nextUdhaar, inventoryValue = nextInventory, ownedRealEstate = updatedRealEstate))
+                val last12 = nextMonthlySummaries.take(12)
+                val yrRev = if (last12.isNotEmpty()) last12.sumOf { it.revenue } else dayRevenue * 365L
+                val yrPat = if (last12.isNotEmpty()) last12.sumOf { it.netProfit } else dayProfit * 365L
+                (listOf(AnnualFinancialSummary(working.year, yrRev, yrPat, yrNw)) + working.annualSummaries).take(10)
+            } else {
+                working.annualSummaries
+            }
+
             working = working.copy(
                 totalDays = nextTotalDays,
                 week = nextWeek,
@@ -1823,6 +1899,9 @@ object BusinessEngine {
                 ownedRealEstate = updatedRealEstate,
                 macroEconomy = nextMacro,
                 monthlySummaries = nextMonthlySummaries,
+                annualSummaries = nextAnnualSummaries,
+                executiveProfiles = nextExecProfiles,
+                newsFeed = nextNews,
                 activeSupplierCredits = nextSupplierCredits,
                 ipoState = nextIpo,
                 treasuryPrices = currentPrices,

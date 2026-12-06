@@ -1,0 +1,158 @@
+package com.dhanush.bharatvyaparpro.engine
+
+import com.dhanush.bharatvyaparpro.model.ExecutiveProfileState
+import com.dhanush.bharatvyaparpro.model.GameState
+
+object SaveMigrationEngine {
+
+    const val CURRENT_SAVE_VERSION = 6
+
+    val legacyBusinessIdMap: Map<String, String> = mapOf(
+        "tiffin_cart" to "agency_growth",
+        "kirana_store" to "d2c_commerce",
+        "digital_hub" to "wealth_advisory",
+        "cloud_kitchen" to "logistics_tech",
+        "areca_spice_unit" to "fintech_payments",
+        "apparel_showroom" to "solar_energy",
+        "logistics_fleet" to "ev_manufacturing",
+        "fmcg_factory" to "cloud_ai_datacenter"
+    )
+
+    val legacySkuIdMap: Map<String, String> = mapOf(
+        "tif_idli" to "sku_ag_ads",
+        "tif_coffee" to "sku_ag_design",
+        "tif_buns" to "sku_ag_seo",
+        "kir_rice" to "sku_d2c_well",
+        "kir_oil" to "sku_d2c_home",
+        "kir_fmcg" to "sku_d2c_box",
+        "dig_forms" to "sku_wa_algo",
+        "dig_glass" to "sku_wa_hni",
+        "dig_repair" to "sku_wa_corp",
+        "cld_biryani" to "sku_lt_exp",
+        "cld_ghee" to "sku_lt_cold",
+        "cld_combo" to "sku_lt_hub",
+        "sp_areca" to "sku_fp_upi",
+        "sp_pepper" to "sku_fp_inv",
+        "sp_cashew" to "sku_fp_pay",
+        "app_ethnic" to "sku_se_roof",
+        "app_casual" to "sku_se_batt",
+        "app_foot" to "sku_se_esg",
+        "log_nh66" to "sku_ev_2w",
+        "log_port" to "sku_ev_van",
+        "log_metro" to "sku_ev_chg",
+        "fac_snacks" to "sku_ai_gpu",
+        "fac_masala" to "sku_ai_rack",
+        "fac_rtc" to "sku_ai_vault"
+    )
+
+    val legacyFranchiseIdMap: Map<String, String> = mapOf(
+        "fr_udupi_tiffin" to "fr_agency_partner",
+        "fr_coastal_kirana" to "fr_d2c_kiosk",
+        "fr_metro_kitchen" to "fr_logistics_hub"
+    )
+
+    fun mapBusinessId(id: String): String = legacyBusinessIdMap[id] ?: id
+
+    fun migrateToLatest(raw: GameState): GameState {
+        var current = raw
+        if (current.saveVersion < 2) current = migrateV1ToV2(current)
+        if (current.saveVersion < 3) current = migrateV2ToV3(current)
+        if (current.saveVersion < 4) current = migrateV3ToV4(current)
+        if (current.saveVersion < 5) current = migrateV4ToV5(current)
+        if (current.saveVersion < 6) current = migrateV5ToV6(current)
+        return ensureInvariants(current)
+    }
+
+    private fun migrateV1ToV2(state: GameState): GameState {
+        return state.copy(
+            saveVersion = 2,
+            treasuryPrices = BusinessEngine.ensureDefaultTreasuryPrices(state)
+        )
+    }
+
+    private fun migrateV2ToV3(state: GameState): GameState {
+        return state.copy(
+            saveVersion = 3,
+            ownedBusinesses = state.ownedBusinesses.map { biz ->
+                biz.copy(shopCondition = biz.shopCondition.coerceIn(25, 100))
+            }
+        )
+    }
+
+    private fun migrateV3ToV4(state: GameState): GameState {
+        val histMap = state.stockPriceHistory.ifEmpty {
+            BusinessEngine.ensureDefaultTreasuryPrices(state).mapValues { listOf(it.value) }
+        }
+        return state.copy(
+            saveVersion = 4,
+            stockPriceHistory = histMap
+        )
+    }
+
+    private fun migrateV4ToV5(state: GameState): GameState {
+        return state.copy(
+            saveVersion = 5,
+            ownedBusinesses = state.ownedBusinesses.map { biz ->
+                biz.copy(
+                    selectedSupplierId = biz.selectedSupplierId.ifBlank { "sup_std" },
+                    customerLoyaltyScore = biz.customerLoyaltyScore.coerceIn(10, 100)
+                )
+            }
+        )
+    }
+
+    private fun migrateV5ToV6(state: GameState): GameState {
+        val remappedBiz = state.ownedBusinesses.map { biz ->
+            val cleanBizId = mapBusinessId(biz.id)
+            val remappedProducts = biz.products.map { p ->
+                p.copy(skuId = legacySkuIdMap[p.skuId] ?: p.skuId)
+            }
+            val fixedBiz = biz.copy(
+                id = cleanBizId,
+                products = remappedProducts,
+                employeeMorale = biz.employeeMorale.coerceIn(20, 100),
+                openComplaints = biz.openComplaints.coerceAtLeast(0),
+                supplierDelayDays = biz.supplierDelayDays.coerceAtLeast(0)
+            )
+            BusinessEngine.ensureProducts(fixedBiz)
+        }
+        val remappedContracts = state.activeContracts.map { cnt ->
+            cnt.copy(requiredBizId = mapBusinessId(cnt.requiredBizId))
+        }
+        val remappedFranchises = state.activeFranchiseIds.map { fId ->
+            legacyFranchiseIdMap[fId] ?: fId
+        }.distinct()
+        val execProfiles = state.executiveProfiles.toMutableMap()
+        for (execId in state.hiredExecutiveIds) {
+            if (execId !in execProfiles) {
+                execProfiles[execId] = ExecutiveProfileState(roleId = execId, skillLevel = 3, loyaltyScore = 80, weeksServed = 1)
+            }
+        }
+        return state.copy(
+            saveVersion = CURRENT_SAVE_VERSION,
+            selectedBizId = mapBusinessId(state.selectedBizId),
+            ownedBusinesses = remappedBiz,
+            activeContracts = remappedContracts,
+            activeFranchiseIds = remappedFranchises,
+            executiveProfiles = execProfiles
+        )
+    }
+
+    private fun ensureInvariants(state: GameState): GameState {
+        val validBiz = state.ownedBusinesses.map { biz ->
+            val mappedId = mapBusinessId(biz.id)
+            BusinessEngine.ensureProducts(biz.copy(id = mappedId))
+        }
+        val validSelected = if (validBiz.any { it.id == state.selectedBizId }) {
+            state.selectedBizId
+        } else {
+            validBiz.firstOrNull()?.id ?: "agency_growth"
+        }
+        return state.copy(
+            saveVersion = CURRENT_SAVE_VERSION,
+            selectedBizId = validSelected,
+            ownedBusinesses = validBiz,
+            treasuryPrices = BusinessEngine.ensureDefaultTreasuryPrices(state)
+        )
+    }
+}
