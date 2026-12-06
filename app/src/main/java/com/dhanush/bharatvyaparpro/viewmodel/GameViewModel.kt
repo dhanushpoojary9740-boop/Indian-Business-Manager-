@@ -1844,72 +1844,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun takeLoan(amount: Long) {
-        val maxLimit = max(50_000L, (BusinessEngine.getNetWorth(state) * 1.4).roundToLong())
-        if (state.totalDebt + amount > maxLimit) {
-            notifyUser("Bank loan limit is ${BusinessEngine.formatINR(maxLimit)} based on your Net Worth.")
-            return
-        }
-        val newLoanRate = BusinessEngine.getEffectiveLoanRate(state)
-        val blendedRate = if (state.totalDebt > 0L) {
-            ((state.totalDebt * state.loanInterestRate) + (amount * newLoanRate)) / (state.totalDebt + amount).toDouble()
-        } else {
-            newLoanRate
-        }
-        val ratePctText = String.format(java.util.Locale.US, "%.2f%%", newLoanRate * 100.0)
-        val nextCibil = (state.cibilScore - 4).coerceIn(300, 900)
-        val nextCash = state.cash + amount
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "BANK LOAN",
-            "Disbursed Bank Loan (${BusinessEngine.formatINR(amount)})", "Interest rate: $ratePctText p.a.",
-            amount, nextCash
-        )
-        val logs = listOf(LedgerLog(LogType.WARN, "Took Bank Loan of ${BusinessEngine.formatINR(amount)} @ $ratePctText yearly interest.")) + state.logs
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(
-                    cash = nextCash,
-                    totalDebt = state.totalDebt + amount,
-                    cibilScore = nextCibil,
-                    loanInterestRate = blendedRate,
-                    cashTransactions = txns,
-                    logs = logs.take(55)
-                )
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("Added ${BusinessEngine.formatINR(amount)} loan @ $ratePctText!")
+        val lender = if (amount >= 250_000L) "HDFC Corporate Term Loan" else "SBI MSME Mudra Loan"
+        applyDomainResult(FinanceManager.originateLoan(state, amount, lenderName = lender))
     }
 
     fun repayLoan(amount: Long) {
-        val pay = minOf(amount, state.totalDebt, max(0L, state.cash))
-        if (pay <= 0L) {
-            notifyUser("Not enough cash or no active loan.")
-            return
-        }
-        val remaining = state.totalDebt - pay
-        val cibilBoost = if (remaining == 0L) 16 else 7
-        val nextCibil = (state.cibilScore + cibilBoost).coerceIn(300, 900)
-        val nextCash = state.cash - pay
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "LOAN REPAY",
-            "Repaid Bank Loan Principal", "+$cibilBoost CIBIL credit score boost",
-            -pay, nextCash
-        )
-        val logs = listOf(LedgerLog(LogType.GOOD, "Repaid ${BusinessEngine.formatINR(pay)} of bank loan (+$cibilBoost CIBIL score).")) + state.logs
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(
-                    cash = nextCash,
-                    totalDebt = remaining,
-                    cibilScore = nextCibil,
-                    loanInterestRate = if (remaining == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
-                    cashTransactions = txns,
-                    logs = logs.take(55)
-                )
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("Repaid ${BusinessEngine.formatINR(pay)} (+$cibilBoost CIBIL)!")
+        applyDomainResult(FinanceManager.repayLoans(state, amount))
+    }
+
+    fun fileInsuranceClaim(policyId: String) {
+        val policy = GameCatalog.insurancePolicies.firstOrNull { it.id == policyId } ?: return
+        val loss = (policy.maxClaimPayout * 0.65).roundToLong()
+        applyDomainResult(FinanceManager.fileInsuranceClaim(state, policyId, "Operational Disruption Recovery", loss))
     }
 
 
