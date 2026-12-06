@@ -110,7 +110,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     val backup = prefs.getString("saved_state_json_backup", null) ?: throw it
                     json.decodeFromString<GameState>(backup)
                 }
-            val recalculated = BusinessEngine.recalculatePreview(loaded)
+            val migrated = BusinessEngine.migrateSave(loaded)
+            val recalculated = BusinessEngine.recalculatePreview(migrated)
             val synced = BusinessEngine.syncRealTime(
                 state = recalculated,
                 nowMillis = System.currentTimeMillis(),
@@ -2169,6 +2170,60 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser("7-Day Price War launched against ${rival.name}!")
     }
 
+
+    fun selectBusinessSupplier(supplierId: String) {
+        val sup = BusinessEngine.getSupplierPartner(supplierId)
+        val updated = state.ownedBusinesses.map { biz ->
+            if (biz.id == state.selectedBizId) biz.copy(selectedSupplierId = sup.id) else biz
+        }
+        persist(BusinessEngine.recalculatePreview(state.copy(ownedBusinesses = updated)), recordCashDelta = false)
+        notifyUser("Supplier switched to ${sup.name}!")
+    }
+
+    fun updateDepartmentBudgets(rd: Long? = null, marketing: Long? = null, hr: Long? = null) {
+        val cur = state.departmentBudgets
+        val nextDept = cur.copy(
+            rdBudgetWeekly = rd ?: cur.rdBudgetWeekly,
+            marketingBudgetWeekly = marketing ?: cur.marketingBudgetWeekly,
+            hrBudgetWeekly = hr ?: cur.hrBudgetWeekly
+        )
+        persist(BusinessEngine.recalculatePreview(state.copy(departmentBudgets = nextDept)), recordCashDelta = false)
+    }
+
+    fun hostileTakeoverRival(index: Int) {
+        val rival = state.rivals.getOrNull(index) ?: return
+        if (rival.acquired) return
+        val hostileCost = (rival.netWorth * 1.40).roundToLong()
+        if (state.cash < hostileCost) {
+            notifyUser("Need ${BusinessEngine.formatINR(hostileCost)} cash for Hostile Takeover.")
+            return
+        }
+        val nextCash = state.cash - hostileCost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "HOSTILE TAKEOVER",
+            "Hostile Takeover: ${rival.name}", "Instant acquisition at 1.40x valuation (+12 Rep)",
+            -hostileCost, nextCash
+        )
+        val updatedRivals = state.rivals.mapIndexed { i, r -> if (i == index) r.copy(acquired = true) else r }
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "HOSTILE TAKEOVER! Absorbed ${rival.name} into ${state.companyName} for ${BusinessEngine.formatINR(hostileCost)}!")
+        ) + state.logs
+        persist(
+            state.copy(
+                cash = nextCash,
+                rivals = updatedRivals,
+                founder = state.founder.copy(
+                    personalAssetsValue = state.founder.personalAssetsValue + rival.netWorth,
+                    reputation = min(100, state.founder.reputation + 12)
+                ),
+                cashTransactions = txns,
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Hostile Takeover of ${rival.name} succeeded!")
+    }
+
     fun acquireRival(index: Int) {
         val rival = state.rivals.getOrNull(index) ?: return
         if (rival.acquired) return
@@ -2287,7 +2342,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         runCatching {
             val decoded = String(Base64.decode(code.trim(), Base64.DEFAULT), Charsets.UTF_8)
             val parsed = json.decodeFromString<GameState>(decoded)
-            val updated = BusinessEngine.recalculatePreview(parsed).copy(
+            val updated = BusinessEngine.recalculatePreview(BusinessEngine.migrateSave(parsed)).copy(
                 lastTickEpochMillis = System.currentTimeMillis()
             )
             persist(updated, recordCashDelta = false)
@@ -2298,7 +2353,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun resetToSetup() {
-        prefs.edit().remove("saved_state_json").apply()
+        prefs.edit().remove("saved_state_json").remove("saved_state_json_backup").apply()
         hasExistingSave = false
         isGameStarted = false
         lastCashDelta = 0L
