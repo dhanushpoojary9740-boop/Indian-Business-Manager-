@@ -56,6 +56,16 @@ object IndustryOperationsEngine {
             "boutique_hotel" -> IndustryOpsState(utilizationPct = 71, activeContractsOrNodes = 24, defectOrReturnPct = 2.0, scaleMetricValue = 3.8, uptimeOrSlaPct = 97.2)
             "cloud_ai_datacenter" -> IndustryOpsState(utilizationPct = 84, activeContractsOrNodes = 24, defectOrReturnPct = 0.3, scaleMetricValue = 420.0, uptimeOrSlaPct = 99.94)
             "hospital_diagnostics" -> IndustryOpsState(utilizationPct = 79, activeContractsOrNodes = 35, defectOrReturnPct = 0.9, scaleMetricValue = 12.0, uptimeOrSlaPct = 99.2, reserveOrComplianceBuffer = 80_000L)
+            "it_software_services" -> IndustryOpsState(utilizationPct = 78, activeContractsOrNodes = 5, defectOrReturnPct = 1.8, scaleMetricValue = 2.5, uptimeOrSlaPct = 97.5)
+            "building_reconstruction" -> IndustryOpsState(utilizationPct = 76, activeContractsOrNodes = 4, defectOrReturnPct = 2.5, scaleMetricValue = 3.2, uptimeOrSlaPct = 96.2)
+            "saas_tech_startup" -> IndustryOpsState(utilizationPct = 82, activeContractsOrNodes = 85, defectOrReturnPct = 1.2, scaleMetricValue = 18.0, uptimeOrSlaPct = 99.4)
+            "auto_dealership_service" -> IndustryOpsState(utilizationPct = 76, activeContractsOrNodes = 10, defectOrReturnPct = 2.2, scaleMetricValue = 4.5, uptimeOrSlaPct = 96.5)
+            "gold_jewellery" -> IndustryOpsState(utilizationPct = 78, activeContractsOrNodes = 8, defectOrReturnPct = 0.5, scaleMetricValue = 14.0, uptimeOrSlaPct = 98.8, reserveOrComplianceBuffer = 60_000L)
+            "bike_manufacturing" -> IndustryOpsState(utilizationPct = 75, activeContractsOrNodes = 14, defectOrReturnPct = 3.2, scaleMetricValue = 5.5, uptimeOrSlaPct = 95.8)
+            "infra_construction" -> IndustryOpsState(utilizationPct = 77, activeContractsOrNodes = 7, defectOrReturnPct = 2.8, scaleMetricValue = 12.0, uptimeOrSlaPct = 96.5, reserveOrComplianceBuffer = 120_000L)
+            "cinema_media" -> IndustryOpsState(utilizationPct = 74, activeContractsOrNodes = 8, defectOrReturnPct = 1.5, scaleMetricValue = 6.5, uptimeOrSlaPct = 97.5)
+            "electronics_semicon" -> IndustryOpsState(utilizationPct = 80, activeContractsOrNodes = 16, defectOrReturnPct = 2.0, scaleMetricValue = 22.0, uptimeOrSlaPct = 98.2)
+            "car_manufacturing" -> IndustryOpsState(utilizationPct = 76, activeContractsOrNodes = 24, defectOrReturnPct = 2.6, scaleMetricValue = 18.0, uptimeOrSlaPct = 96.8)
             else -> IndustryOpsState()
         }
     }
@@ -337,6 +347,176 @@ object IndustryOperationsEngine {
                 demandMultiplier = demandMult,
                 costMultiplier = costMult
             )
+            "it_software_services" -> IndustryTelemetryView(
+                moduleTitle = "IT Company Ops — Billable Engineers & Export Projects",
+                metric1Label = "Engineer Utilization",
+                metric1Value = "${ops.utilizationPct}%",
+                metric2Label = "Active IT Accounts",
+                metric2Value = "${ops.activeContractsOrNodes} Clients",
+                metric3Label = "Bug / Rework Rate",
+                metric3Value = String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct),
+                metric4Label = "Delivery SLA",
+                metric4Value = String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct),
+                primaryActionLabel = "Add Offshore Dev Pod & AI Tools",
+                primaryActionCost = 18_000L * ops.machineryOrInfraLevel,
+                secondaryActionLabel = "Automated QA & DevOps Pipeline",
+                secondaryActionCost = 8_500L,
+                demandMultiplier = demandMult,
+                costMultiplier = costMult
+            )
+            "building_reconstruction" -> IndustryTelemetryView(
+                moduleTitle = "Reconstruction Ops — Sites, Crews & Turnkey Quality",
+                metric1Label = "Crew Utilization",
+                metric1Value = "${ops.utilizationPct}%",
+                metric2Label = "Active Sites",
+                metric2Value = "${ops.activeContractsOrNodes} Projects",
+                metric3Label = "Material Wastage",
+                metric3Value = String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct),
+                metric4Label = "On-Time Handover",
+                metric4Value = String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct),
+                primaryActionLabel = "Add Civil Crew & Modern Tools",
+                primaryActionCost = 28_000L * ops.machineryOrInfraLevel,
+                secondaryActionLabel = "3D Interior & Wastage Control",
+                secondaryActionCost = 12_000L,
+                demandMultiplier = demandMult,
+                costMultiplier = costMult
+            )
+            "saas_tech_startup" -> IndustryTelemetryView(
+                moduleTitle = "SaaS Tech Ops — Paid Subscribers, Churn & Uptime",
+                metric1Label = "Cloud Efficiency",
+                metric1Value = "${ops.utilizationPct}%",
+                metric2Label = "Paid Org Accounts",
+                metric2Value = "${ops.activeContractsOrNodes} Orgs",
+                metric3Label = "Monthly Churn",
+                metric3Value = String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct),
+                metric4Label = "Cloud Uptime",
+                metric4Value = String.format(Locale.US, "%.2f%%", ops.uptimeOrSlaPct),
+                primaryActionLabel = "Ship AI Feature & Growth Engine",
+                primaryActionCost = 45_000L * ops.machineryOrInfraLevel,
+                secondaryActionLabel = "Cut Churn & Speed Up Servers",
+                secondaryActionCost = 18_000L,
+                demandMultiplier = demandMult,
+                costMultiplier = costMult
+            )
+            "auto_dealership_service" -> IndustryTelemetryView(
+                moduleTitle = "Car & Bike Showroom — Service Bays & Delivery",
+                metric1Label = "Workshop Load",
+                metric1Value = "${ops.utilizationPct}%",
+                metric2Label = "Service Bays",
+                metric2Value = "${ops.activeContractsOrNodes} Bays",
+                metric3Label = "Repeat Repair Rate",
+                metric3Value = String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct),
+                metric4Label = "Same-Day Service",
+                metric4Value = String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct),
+                primaryActionLabel = "Add Hydraulic Lifts & Used Car Lot",
+                primaryActionCost = 85_000L * ops.machineryOrInfraLevel,
+                secondaryActionLabel = "OBD Diagnostics & Express Wash",
+                secondaryActionCost = 32_000L,
+                demandMultiplier = demandMult,
+                costMultiplier = costMult
+            )
+            "gold_jewellery" -> IndustryTelemetryView(
+                moduleTitle = "Jewellery Showroom — Bridal Counters & BIS Vault",
+                metric1Label = "Showroom Traffic",
+                metric1Value = "${ops.utilizationPct}%",
+                metric2Label = "Bridal Counters",
+                metric2Value = "${ops.activeContractsOrNodes} Desks",
+                metric3Label = "Making Loss",
+                metric3Value = String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct),
+                metric4Label = "BIS Purity Trust",
+                metric4Value = String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct),
+                primaryActionLabel = "Expand Diamond & Bridal Lounge",
+                primaryActionCost = 160_000L * ops.machineryOrInfraLevel,
+                secondaryActionLabel = "Laser Karat Meter & Vault Upgrade",
+                secondaryActionCost = 55_000L,
+                demandMultiplier = demandMult,
+                costMultiplier = costMult
+            )
+            "bike_manufacturing" -> IndustryTelemetryView(
+                moduleTitle = "Motorcycle Plant — Assembly Lines, Models & Dealers",
+                metric1Label = "Plant Load",
+                metric1Value = "${ops.utilizationPct}%",
+                metric2Label = "Dealer Network",
+                metric2Value = "${ops.activeContractsOrNodes} Dealers",
+                metric3Label = "Warranty Defect",
+                metric3Value = String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct),
+                metric4Label = "Line Quality",
+                metric4Value = String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct),
+                primaryActionLabel = "Launch New 350cc Engine Line",
+                primaryActionCost = 220_000L * ops.machineryOrInfraLevel,
+                secondaryActionLabel = "Robotic Weld QC & Dealer Support",
+                secondaryActionCost = 95_000L,
+                demandMultiplier = demandMult,
+                costMultiplier = costMult
+            )
+            "infra_construction" -> IndustryTelemetryView(
+                moduleTitle = "Construction & Infra — Active Towers, Cranes & RERA",
+                metric1Label = "Equipment Load",
+                metric1Value = "${ops.utilizationPct}%",
+                metric2Label = "Mega Sites",
+                metric2Value = "${ops.activeContractsOrNodes} Projects",
+                metric3Label = "Site Delay / Waste",
+                metric3Value = String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct),
+                metric4Label = "RERA On-Time Score",
+                metric4Value = String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct),
+                primaryActionLabel = "Buy Tower Cranes & RMC Batch Plant",
+                primaryActionCost = 340_000L * ops.machineryOrInfraLevel,
+                secondaryActionLabel = "Precast Tech & Zero-Delay Audit",
+                secondaryActionCost = 140_000L,
+                demandMultiplier = demandMult,
+                costMultiplier = costMult
+            )
+            "cinema_media" -> IndustryTelemetryView(
+                moduleTitle = "Multiplex Ops — Screens, Occupancy & Gourmet F&B",
+                metric1Label = "Seat Occupancy",
+                metric1Value = "${ops.utilizationPct}%",
+                metric2Label = "Luxury Screens",
+                metric2Value = "${ops.activeContractsOrNodes} Screens",
+                metric3Label = "F&B Wastage",
+                metric3Value = String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct),
+                metric4Label = "Dolby 4K Rating",
+                metric4Value = String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct),
+                primaryActionLabel = "Add IMAX / Dolby Recliner Screen",
+                primaryActionCost = 380_000L * ops.machineryOrInfraLevel,
+                secondaryActionLabel = "Upgrade Gourmet F&B & Ad Slots",
+                secondaryActionCost = 145_000L,
+                demandMultiplier = demandMult,
+                costMultiplier = costMult
+            )
+            "electronics_semicon" -> IndustryTelemetryView(
+                moduleTitle = "Electronics & Semicon — Cleanroom Yield & SMT Lines",
+                metric1Label = "Fab Utilization",
+                metric1Value = "${ops.utilizationPct}%",
+                metric2Label = "SMT / Chip Lines",
+                metric2Value = "${ops.activeContractsOrNodes} Lines",
+                metric3Label = "Scrap / Defect",
+                metric3Value = String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct),
+                metric4Label = "Cleanroom Yield",
+                metric4Value = String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct),
+                primaryActionLabel = "Add High-Speed SMT & OSAT Line",
+                primaryActionCost = 480_000L * ops.machineryOrInfraLevel,
+                secondaryActionLabel = "AI Optical Yield Inspection",
+                secondaryActionCost = 190_000L,
+                demandMultiplier = demandMult,
+                costMultiplier = costMult
+            )
+            "car_manufacturing" -> IndustryTelemetryView(
+                moduleTitle = "Car & SUV Plant — Robotic Assembly, Models & Exports",
+                metric1Label = "Factory Load",
+                metric1Value = "${ops.utilizationPct}%",
+                metric2Label = "Showroom Partners",
+                metric2Value = "${ops.activeContractsOrNodes} Dealers",
+                metric3Label = "Recall / Defect",
+                metric3Value = String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct),
+                metric4Label = "NCAP Quality Score",
+                metric4Value = String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct),
+                primaryActionLabel = "Commission SUV Robotic Paint & Press",
+                primaryActionCost = 650_000L * ops.machineryOrInfraLevel,
+                secondaryActionLabel = "5-Star Safety & Zero-Defect QC",
+                secondaryActionCost = 260_000L,
+                demandMultiplier = demandMult,
+                costMultiplier = costMult
+            )
             else -> IndustryTelemetryView(
                 moduleTitle = "Operations Telemetry (${biz.id})",
                 metric1Label = "Utilization",
@@ -543,6 +723,107 @@ object IndustryOperationsEngine {
                     breakdownNote = "Hospital: ${ops.activeContractsOrNodes} beds (${ops.utilizationPct}% occ) • 0% GST Healthcare • NABH ${String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct)}"
                 )
             }
+            "it_software_services" -> {
+                val fxBonus = (state.macroEconomy.usdInrRate / 84.50).coerceIn(0.92, 1.18)
+                val offshoreRev = (ops.activeContractsOrNodes.toLong() * 1_200L * biz.level * fxBonus).roundToLong()
+                val rework = (baseWeeklySales * (ops.defectOrReturnPct / 100.0) * 0.55).roundToLong()
+                IndustryWeeklyEconomics(
+                    sectorRevenueAddon = offshoreRev,
+                    sectorDirectCostAddon = rework,
+                    sectorOpexAddon = 800L,
+                    breakdownNote = "IT Services: ${ops.activeContractsOrNodes} active accounts (${ops.utilizationPct}% util) • FX ${String.format(Locale.US, "₹%.1f", state.macroEconomy.usdInrRate)}"
+                )
+            }
+            "building_reconstruction" -> {
+                val projectMilestoneRev = ops.activeContractsOrNodes.toLong() * 2_200L * biz.level
+                val siteWaste = (baseWeeklySales * (ops.defectOrReturnPct / 100.0) * 0.65).roundToLong()
+                IndustryWeeklyEconomics(
+                    sectorRevenueAddon = projectMilestoneRev,
+                    sectorDirectCostAddon = siteWaste,
+                    sectorOpexAddon = 1_200L,
+                    breakdownNote = "Reconstruction: ${ops.activeContractsOrNodes} renovation sites • Handover SLA ${String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct)}"
+                )
+            }
+            "saas_tech_startup" -> {
+                val mrrAddon = ops.activeContractsOrNodes.toLong() * 140L
+                val churnLoss = (baseWeeklySales * (ops.defectOrReturnPct / 100.0) * 0.40).roundToLong()
+                IndustryWeeklyEconomics(
+                    sectorRevenueAddon = mrrAddon,
+                    sectorDirectCostAddon = churnLoss,
+                    sectorOpexAddon = 2_200L,
+                    breakdownNote = "SaaS Tech: ${ops.activeContractsOrNodes} paid orgs • Churn ${String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct)} • Uptime ${String.format(Locale.US, "%.2f%%", ops.uptimeOrSlaPct)}"
+                )
+            }
+            "auto_dealership_service" -> {
+                val serviceBayRev = ops.activeContractsOrNodes.toLong() * 1_650L * ops.machineryOrInfraLevel
+                val warrantyRedo = (baseWeeklySales * (ops.defectOrReturnPct / 100.0) * 0.45).roundToLong()
+                IndustryWeeklyEconomics(
+                    sectorRevenueAddon = serviceBayRev,
+                    sectorDirectCostAddon = warrantyRedo,
+                    sectorOpexAddon = 2_800L,
+                    breakdownNote = "Auto Showroom: ${ops.activeContractsOrNodes} service bays (${ops.utilizationPct}% load) • Same-day ${String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct)}"
+                )
+            }
+            "gold_jewellery" -> {
+                val bridalMakingAddon = ops.activeContractsOrNodes.toLong() * 2_800L
+                val karigarLoss = (baseWeeklySales * (ops.defectOrReturnPct / 100.0) * 0.40).roundToLong()
+                IndustryWeeklyEconomics(
+                    sectorRevenueAddon = bridalMakingAddon,
+                    sectorDirectCostAddon = karigarLoss,
+                    sectorOpexAddon = 4_500L,
+                    breakdownNote = "Jewellery: ${ops.activeContractsOrNodes} bridal desks • 3% Gold GST • BIS Purity ${String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct)}"
+                )
+            }
+            "bike_manufacturing" -> {
+                val dealerDispatchRev = ops.activeContractsOrNodes.toLong() * 4_200L * ops.machineryOrInfraLevel
+                val warrantyParts = (baseWeeklySales * (ops.defectOrReturnPct / 100.0) * 0.55).roundToLong()
+                IndustryWeeklyEconomics(
+                    sectorRevenueAddon = dealerDispatchRev,
+                    sectorDirectCostAddon = warrantyParts,
+                    sectorOpexAddon = 6_500L,
+                    breakdownNote = "Bikes Plant: ${ops.activeContractsOrNodes} dealers • 18% GST 2.0 (≤350cc) • Defect ${String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct)}"
+                )
+            }
+            "infra_construction" -> {
+                val epcMilestoneRev = ops.activeContractsOrNodes.toLong() * 9_500L * ops.machineryOrInfraLevel
+                val materialOverrun = (baseWeeklySales * (ops.defectOrReturnPct / 100.0) * 0.60).roundToLong()
+                IndustryWeeklyEconomics(
+                    sectorRevenueAddon = epcMilestoneRev,
+                    sectorDirectCostAddon = materialOverrun,
+                    sectorOpexAddon = 12_000L,
+                    breakdownNote = "Infra Construction: ${ops.activeContractsOrNodes} mega sites • RERA On-Time ${String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct)}"
+                )
+            }
+            "cinema_media" -> {
+                val fnbAndAdRev = (ops.activeContractsOrNodes.toDouble() * 11_000.0 * (ops.utilizationPct / 75.0)).roundToLong()
+                val fnbWaste = (baseWeeklySales * (ops.defectOrReturnPct / 100.0) * 0.40).roundToLong()
+                IndustryWeeklyEconomics(
+                    sectorRevenueAddon = fnbAndAdRev,
+                    sectorDirectCostAddon = fnbWaste,
+                    sectorOpexAddon = 14_000L,
+                    breakdownNote = "Multiplex: ${ops.activeContractsOrNodes} screens (${ops.utilizationPct}% occ) • Gourmet F&B & Screen Ads"
+                )
+            }
+            "electronics_semicon" -> {
+                val oemChipRev = ops.activeContractsOrNodes.toLong() * 8_500L * ops.machineryOrInfraLevel
+                val waferScrap = (baseWeeklySales * (ops.defectOrReturnPct / 100.0) * 0.60).roundToLong()
+                IndustryWeeklyEconomics(
+                    sectorRevenueAddon = oemChipRev,
+                    sectorDirectCostAddon = waferScrap,
+                    sectorOpexAddon = 18_000L,
+                    breakdownNote = "Electronics & Semicon: ${ops.activeContractsOrNodes} SMT/chip lines • Cleanroom Yield ${String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct)}"
+                )
+            }
+            "car_manufacturing" -> {
+                val dealerWholesaleRev = ops.activeContractsOrNodes.toLong() * 12_500L * ops.machineryOrInfraLevel
+                val recallWarranty = (baseWeeklySales * (ops.defectOrReturnPct / 100.0) * 0.55).roundToLong()
+                IndustryWeeklyEconomics(
+                    sectorRevenueAddon = dealerWholesaleRev,
+                    sectorDirectCostAddon = recallWarranty,
+                    sectorOpexAddon = 28_000L,
+                    breakdownNote = "Car Plant: ${ops.activeContractsOrNodes} dealer partners • 18% GST 2.0 (<4m) • NCAP Quality ${String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct)}"
+                )
+            }
             else -> IndustryWeeklyEconomics(
                 sectorRevenueAddon = 0L,
                 sectorDirectCostAddon = 0L,
@@ -578,7 +859,7 @@ object IndustryOperationsEngine {
         val coolingOrFuelFactor = when (biz.id) {
             "logistics_tech" -> (state.macroEconomy.fuelCostIndex - 1.0) * 0.35
             "cloud_ai_datacenter", "fitness_gym", "boutique_hotel" -> (state.macroEconomy.fuelCostIndex - 1.0) * 0.22
-            "ev_manufacturing" -> (state.macroEconomy.commodityPriceIndex - 1.0) * 0.30
+            "ev_manufacturing", "car_manufacturing", "bike_manufacturing", "infra_construction", "building_reconstruction", "electronics_semicon" -> (state.macroEconomy.commodityPriceIndex - 1.0) * 0.30
             "solar_energy", "chai_tiffin_cafe", "spice_cloud_kitchen" -> (state.macroEconomy.commodityPriceIndex - 1.0) * 0.20
             else -> 0.0
         }
@@ -617,7 +898,7 @@ object IndustryOperationsEngine {
 
         val curOps = ensureDefaults(biz.id, biz.industryOps)
         val nodeIncrement = when (biz.id) {
-            "fintech_payments", "fitness_gym" -> 25
+            "fintech_payments", "fitness_gym", "saas_tech_startup" -> 25
             "pharmacy_store" -> 18
             "boutique_hotel", "hospital_diagnostics" -> 6
             else -> 2

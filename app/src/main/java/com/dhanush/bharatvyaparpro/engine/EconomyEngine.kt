@@ -20,7 +20,7 @@ object EconomyEngine {
         val importPressure = max(0.0, macro.importExportPriceIndex - 1.0) * 0.45 * hedgeFactor
         val fuelSensitivity = when (bizId) {
             "logistics_tech" -> 1.45
-            "ev_manufacturing" -> 1.15
+            "ev_manufacturing", "car_manufacturing", "bike_manufacturing", "infra_construction" -> 1.15
             "d2c_commerce", "spice_cloud_kitchen" -> 1.10
             "boutique_hotel", "fitness_gym", "supermarket_mart" -> 0.85
             "solar_energy" -> 0.70
@@ -28,7 +28,7 @@ object EconomyEngine {
             else -> 0.40
         }
         val commoditySensitivity = when (bizId) {
-            "ev_manufacturing" -> 0.95
+            "ev_manufacturing", "car_manufacturing", "bike_manufacturing", "infra_construction", "building_reconstruction", "gold_jewellery", "electronics_semicon" -> 0.95
             "solar_energy" -> 0.85
             "chai_tiffin_cafe", "spice_cloud_kitchen", "supermarket_mart" -> 0.70
             "d2c_commerce", "pharmacy_store" -> 0.55
@@ -43,20 +43,21 @@ object EconomyEngine {
         val confFactor = 1.0 + ((macro.consumerConfidence - 70.0) * 0.004)
         val iipFactor = 1.0 + ((macro.industrialProductionPct - 5.0) * 0.012)
         val sectorConfFactor = 1.0 + ((macro.sectorBusinessConfidence - 72.0) * 0.003)
-        val exportBoost = if (bizId in listOf("cloud_ai_datacenter", "ev_manufacturing", "agency_growth", "fintech_payments")) {
+        val exportBoost = if (bizId in listOf("cloud_ai_datacenter", "ev_manufacturing", "agency_growth", "fintech_payments", "it_software_services", "saas_tech_startup", "electronics_semicon", "car_manufacturing", "bike_manufacturing")) {
             macro.exportDemandIndex
         } else 1.0
-        val govtFactor = if (bizId in listOf("solar_energy", "ev_manufacturing", "logistics_tech", "cloud_ai_datacenter")) {
+        val govtFactor = if (bizId in listOf("solar_energy", "ev_manufacturing", "logistics_tech", "cloud_ai_datacenter", "infra_construction", "building_reconstruction", "electronics_semicon")) {
             macro.govtSpendingIndex
         } else 1.0
         val regional = macro.regionalGrowthMultiplier
         val unempDrag = if (macro.unemploymentPct > 8.5) 0.95 else 1.0
         val shockBonus = when (macro.activeShockId) {
-            "shk_festival_boom" -> if (bizId in listOf("d2c_commerce", "ev_manufacturing", "fintech_payments", "chai_tiffin_cafe", "spice_cloud_kitchen", "supermarket_mart", "boutique_hotel")) 1.16 else 1.06
-            "shk_tech_disruption" -> if (bizId in listOf("cloud_ai_datacenter", "fintech_payments", "agency_growth", "coaching_academy")) 1.15 else 0.95
-            "shk_govt_infra" -> if (bizId in listOf("solar_energy", "ev_manufacturing", "logistics_tech", "hospital_diagnostics")) 1.14 else 1.03
-            "shk_recession" -> if (bizId in listOf("pharmacy_store", "hospital_diagnostics", "supermarket_mart", "chai_tiffin_cafe")) 0.98 else 0.86
-            "shk_banking_crisis" -> if (bizId in listOf("wealth_advisory", "fintech_payments")) 0.88 else 0.94
+            "shk_festival_boom" -> if (bizId in listOf("d2c_commerce", "ev_manufacturing", "fintech_payments", "chai_tiffin_cafe", "spice_cloud_kitchen", "supermarket_mart", "boutique_hotel", "gold_jewellery", "auto_dealership_service", "car_manufacturing", "bike_manufacturing", "cinema_media")) 1.16 else 1.06
+            "shk_tech_disruption" -> if (bizId in listOf("cloud_ai_datacenter", "fintech_payments", "agency_growth", "coaching_academy", "it_software_services", "saas_tech_startup", "electronics_semicon")) 1.16 else 0.95
+            "shk_govt_infra" -> if (bizId in listOf("solar_energy", "ev_manufacturing", "logistics_tech", "hospital_diagnostics", "infra_construction", "building_reconstruction")) 1.15 else 1.03
+            "shk_housing_boom" -> if (bizId in listOf("infra_construction", "building_reconstruction", "gold_jewellery")) 1.16 else 1.04
+            "shk_recession" -> if (bizId in listOf("pharmacy_store", "hospital_diagnostics", "supermarket_mart", "chai_tiffin_cafe", "gold_jewellery")) 0.98 else 0.86
+            "shk_banking_crisis" -> if (bizId in listOf("wealth_advisory", "fintech_payments", "infra_construction")) 0.88 else 0.94
             else -> 1.0
         }
         return (cycleMult * confFactor * iipFactor * sectorConfFactor * exportBoost * govtFactor * regional * unempDrag * shockBonus)
