@@ -112,6 +112,18 @@ fun LiveAmbientBackdrop(modifier: Modifier = Modifier) {
             radius = w * 0.55f,
             center = goldCenter
         )
+        // 90FPS subtle drifting ambient gold/emerald bokeh motes
+        for (i in 0 until 8) {
+            val phase = drift + (i * 0.85f)
+            val mx = w * (((i * 0.13f) + 0.06f * sin(phase)).coerceIn(0.04f, 0.96f))
+            val my = h * (((i * 0.12f) + 0.05f * cos(phase * 0.8f)).coerceIn(0.05f, 0.92f))
+            val moteCol = if (i % 2 == 0) GoldChampagne else EmeraldBright
+            drawCircle(
+                color = moteCol.copy(alpha = 0.07f + 0.04f * sin(phase * 1.5f)),
+                radius = (2.2f + (i % 3) * 1.2f).dp.toPx(),
+                center = Offset(mx, my)
+            )
+        }
     }
 }
 

@@ -27,7 +27,7 @@ fun SectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().goldShimmerSweep(enabled = accentBorder),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = BgPanel),
         border = BorderStroke(
