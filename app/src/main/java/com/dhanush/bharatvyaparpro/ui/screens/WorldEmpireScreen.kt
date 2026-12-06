@@ -443,15 +443,17 @@ fun LazyListScope.worldEmpireSection(
         else -> {
             item(key = "expand_biz_catalog_filtered") {
                 var tierFilter by remember { mutableIntStateOf(0) }
+                val techItIds = setOf("agency_growth", "it_software_services", "saas_tech_startup", "fintech_payments", "cloud_ai_datacenter", "electronics_semicon")
+                val autoBuildIds = setOf("logistics_tech", "building_reconstruction", "auto_dealership_service", "ev_manufacturing", "bike_manufacturing", "infra_construction", "car_manufacturing")
                 val filtered = when (tierFilter) {
-                    1 -> GameCatalog.businesses.filter { it.setupCost <= 250_000L }
-                    2 -> GameCatalog.businesses.filter { it.setupCost in 250_001L..2_000_000L }
-                    3 -> GameCatalog.businesses.filter { it.setupCost > 2_000_000L }
+                    1 -> GameCatalog.businesses.filter { it.id in techItIds }
+                    2 -> GameCatalog.businesses.filter { it.id in autoBuildIds }
+                    3 -> GameCatalog.businesses.filter { it.id !in techItIds && it.id !in autoBuildIds }
                     else -> GameCatalog.businesses
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     PremiumSubTabBar(
-                        tabs = listOf("All (${GameCatalog.businesses.size})", "Starter", "SME & Shop", "Big Empire"),
+                        tabs = listOf("All (${GameCatalog.businesses.size})", "Tech & IT", "Auto & Build", "Retail & More"),
                         selectedIndex = tierFilter,
                         onSelect = { tierFilter = it }
                     )
