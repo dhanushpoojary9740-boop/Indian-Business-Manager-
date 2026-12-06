@@ -191,11 +191,20 @@ object SaveMigrationEngine {
         } else {
             validBiz.firstOrNull()?.id ?: "agency_growth"
         }
-        val withGov = CorporateManager.ensureGovernanceInitialized(state)
+        val repairedIpo = if (state.ipoState.isListed && state.ipoState.institutionalOwnershipPct <= 0.0) {
+            state.ipoState.copy(
+                institutionalOwnershipPct = (100.0 - state.ipoState.promoterOwnershipPct).coerceIn(5.0, 45.0),
+                ipoSubscriptionMultiple = if (state.ipoState.ipoSubscriptionMultiple <= 0.0) 2.4 else state.ipoState.ipoSubscriptionMultiple
+            )
+        } else {
+            state.ipoState
+        }
+        val withGov = CorporateManager.ensureGovernanceInitialized(state.copy(ipoState = repairedIpo))
         return withGov.copy(
             saveVersion = CURRENT_SAVE_VERSION,
             selectedBizId = validSelected,
             ownedBusinesses = validBiz,
+            ipoState = repairedIpo,
             unlockedStateIds = (withGov.unlockedStateIds + "st_karnataka").distinct(),
             treasuryPrices = BusinessEngine.ensureDefaultTreasuryPrices(withGov)
         )
