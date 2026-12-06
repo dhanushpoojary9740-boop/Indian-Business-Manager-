@@ -64,6 +64,118 @@ fun LazyListScope.worldEmpireSection(
         }
     }
 
+
+    // PHASE 5: Global Subsidiaries
+    item(key = "world_subsidiaries_card") {
+        val subDaily = BusinessEngine.getSubsidiaryDailyIncome(s)
+        SectionCard(
+            title = "Global Subsidiaries (International Companies)",
+            badge = "+${BusinessEngine.formatINR(subDaily)}/d",
+            badgeColor = EmeraldBright,
+            subtitle = "Incorporate full international subsidiaries inside unlocked Global Hubs to surge toward World No. 1.",
+            accentBorder = true
+        ) {
+            GameCatalog.globalSubsidiaries.forEach { sub ->
+                val owned = sub.id in s.ownedSubsidiaryIds
+                val hubReady = sub.zoneId in s.unlockedWorldZoneIds
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (owned) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, if (owned) EmeraldPrimary.copy(alpha = 0.5f) else BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${sub.name} (${sub.regionLabel})", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("+${BusinessEngine.formatINR(sub.dailyIncome)}/d", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        }
+                        Text("${sub.description} (+${sub.worldScoreBonus} World Rank pts)", fontSize = 11.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        if (owned) {
+                            Text("SUBSIDIARY OPERATING ✓", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        } else {
+                            Button(
+                                onClick = { vm.launchGlobalSubsidiary(sub.id) },
+                                enabled = hubReady,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    if (hubReady) "Launch Subsidiary (${BusinessEngine.formatINR(sub.setupCost)})"
+                                    else "Unlock ${sub.regionLabel} Hub First",
+                                    fontSize = 11.5.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // PHASE 5: Active Rivals, Price Wars & Mergers (M&A)
+    item(key = "world_rivals_ma_card") {
+        val acquiredCount = s.rivals.count { it.acquired }
+        SectionCard(
+            title = "Rival Tycoons — Price Wars & Mergers (M&A)",
+            badge = "$acquiredCount / ${s.rivals.size} Acquired",
+            badgeColor = GoldAccent,
+            subtitle = "Launch a 7-day Price War to cut a rival's valuation by 15%, then buy them out into your empire.",
+            accentBorder = true
+        ) {
+            s.rivals.forEachIndexed { idx, rival ->
+                val isWarTarget = s.activeRivalWarIndex == idx
+                val buyoutCost = (rival.netWorth * 1.25).toLong()
+                val warCost = BusinessEngine.getRivalWarCost(rival)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (rival.acquired) EmeraldPrimary.copy(alpha = 0.10f) else BgCard,
+                    border = BorderStroke(1.dp, if (isWarTarget) RedLoss else BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(rival.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(BusinessEngine.formatINR(rival.netWorth), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                        }
+                        Text(
+                            if (isWarTarget) "PRICE WAR ACTIVE (${s.rivalWarDaysRemaining}d left) • ${rival.style}"
+                            else rival.style,
+                            fontSize = 11.sp,
+                            color = if (isWarTarget) RedLoss else TextMuted
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        if (rival.acquired) {
+                            Text("MERGED INTO YOUR EMPIRE ✓", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = { vm.launchRivalPriceWar(idx) },
+                                    enabled = s.activeRivalWarIndex == null,
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text("Price War (${BusinessEngine.formatINR(warCost)})", fontSize = 10.5.sp, color = RedLoss)
+                                }
+                                Button(
+                                    onClick = { vm.acquireRival(idx) },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text("Buy Out (${BusinessEngine.formatINR(buyoutCost)})", fontSize = 10.5.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     item(key = "world_directives_card") {
         val nw = BusinessEngine.getNetWorth(s)
         SectionCard(

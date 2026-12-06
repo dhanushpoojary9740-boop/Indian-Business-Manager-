@@ -22,6 +22,7 @@ import com.dhanush.bharatvyaparpro.ui.components.*
 import com.dhanush.bharatvyaparpro.ui.theme.*
 import com.dhanush.bharatvyaparpro.viewmodel.GameViewModel
 import kotlin.math.max
+import java.util.Locale
 import kotlin.math.roundToLong
 
 fun LazyListScope.teamAndBankSection(
@@ -194,6 +195,10 @@ fun LazyListScope.teamAndBankSection(
                     StatTile("Share Price", BusinessEngine.formatPrice(ipo.sharePrice), EmeraldBright, Modifier.weight(1f))
                     StatTile("Market Cap", BusinessEngine.formatINR(BusinessEngine.getMarketCap(s)), GoldAccent, Modifier.weight(1f))
                 }
+                if (s.ipoPriceHistory.size >= 2) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    InteractiveStockSparkline(prices = s.ipoPriceHistory)
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { vm.issueSecondaryShares() }, modifier = Modifier.weight(1f)) { Text("Issue Shares", fontSize = 11.5.sp) }
@@ -210,6 +215,85 @@ fun LazyListScope.teamAndBankSection(
                     colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
                 ) {
                     Text("Launch Main NSE/BSE IPO (₹50L+ Net Worth)", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+    }
+
+
+    // PHASE 5: Interactive NSE / BSE Stock Market & Treasury Trading
+    item(key = "bank_nse_trading_card") {
+        val portVal = BusinessEngine.getTreasuryPortfolioValue(s)
+        SectionCard(
+            title = "NSE / BSE Stock Market & Treasury",
+            badge = "Portfolio: ${BusinessEngine.formatINR(portVal)}",
+            badgeColor = EmeraldBright,
+            subtitle = "Invest surplus company cash in Indian stocks & ETFs with live price charts and weekly dividends.",
+            accentBorder = true
+        ) {
+            GameCatalog.treasuryStocks.forEach { stock ->
+                val curPrice = BusinessEngine.getStockPrice(s, stock.symbol)
+                val hist = s.stockPriceHistory[stock.symbol] ?: listOf(stock.basePrice, curPrice)
+                val changePct = ((curPrice - stock.basePrice) / stock.basePrice) * 100.0
+                val holding = s.treasuryHoldings.firstOrNull { it.symbol == stock.symbol }
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("${stock.symbol} • ${stock.sector}", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                                Text(stock.name, fontSize = 11.sp, color = TextMuted)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(BusinessEngine.formatPrice(curPrice), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (changePct >= 0) EmeraldBright else RedLoss)
+                                Text(
+                                    String.format(Locale.US, "%s%.1f%%", if (changePct >= 0) "+" else "", changePct),
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (changePct >= 0) EmeraldBright else RedLoss
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        InteractiveStockSparkline(prices = hist)
+                        if (holding != null && holding.shares > 0) {
+                            val holdVal = (holding.shares * curPrice).roundToLong()
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                "Owned: ${holding.shares} shares • Value: ${BusinessEngine.formatINR(holdVal)}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SkyInfo
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { vm.buyTreasuryStock(stock.symbol, 25_000L) },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(vertical = 4.dp)
+                            ) {
+                                Text("Buy ₹25K", fontSize = 11.5.sp)
+                            }
+                            if (holding != null && holding.shares > 0) {
+                                OutlinedButton(
+                                    onClick = { vm.sellTreasuryStock(stock.symbol) },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(vertical = 4.dp)
+                                ) {
+                                    Text("Sell All", fontSize = 11.5.sp, color = GoldAccent)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
