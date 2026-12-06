@@ -176,6 +176,85 @@ object GameCatalog {
         )
     )
 
+
+    val executiveRoles: List<ExecutiveRole> = listOf(
+        ExecutiveRole(
+            id = "exec_coo",
+            title = "Chief Operating Officer (COO)",
+            weeklySalary = 18_000L,
+            minNetWorth = 300_000L,
+            benefitBadge = "+25% Capacity • Auto-Maintain",
+            description = "Manages daily shop operations, boosts capacity by 25%, and slows equipment wear."
+        ),
+        ExecutiveRole(
+            id = "exec_cfo",
+            title = "Chief Financial Officer (CFO)",
+            weeklySalary = 22_000L,
+            minNetWorth = 750_000L,
+            benefitBadge = "-1.25% Loan Rate • +15% GST Credit",
+            description = "Negotiates lower bank interest rates, maximizes GST credits, and strengthens CIBIL."
+        ),
+        ExecutiveRole(
+            id = "exec_regional",
+            title = "Regional Expansion Director",
+            weeklySalary = 26_000L,
+            minNetWorth = 1_500_000L,
+            benefitBadge = "+18% Multi-City Buyers",
+            description = "Drives aggressive marketing and buyer traffic across all your Indian & global hubs."
+        ),
+        ExecutiveRole(
+            id = "exec_ceo",
+            title = "Group CEO (Empire Automation)",
+            weeklySalary = 45_000L,
+            minNetWorth = 5_000_000L,
+            benefitBadge = "-12 Stress/wk • +15% All Sales",
+            description = "Runs your entire conglomerate day-to-day so you focus on global M&A and World #1."
+        )
+    )
+
+    val realEstateCatalog: List<RealEstateTemplate> = listOf(
+        RealEstateTemplate(
+            id = "re_shop_complex",
+            name = "Main-Road Commercial Shop Complex",
+            cityTag = "Udupi – Brahmavara",
+            purchaseCost = 450_000L,
+            dailyRentIncome = 2_400L,
+            weeklyAppreciationPct = 0.0025,
+            rentDiscountPct = 10,
+            description = "Own your own commercial building: earn daily rent and cut shop rent bills by 10%."
+        ),
+        RealEstateTemplate(
+            id = "re_logistics_park",
+            name = "NH-66 Logistics & Warehouse Park",
+            cityTag = "Mangaluru Port Corridor",
+            purchaseCost = 1_850_000L,
+            dailyRentIncome = 9_500L,
+            weeklyAppreciationPct = 0.0032,
+            rentDiscountPct = 15,
+            description = "High-yield industrial storage leased to FMCG & transport firms (-15% rent bills)."
+        ),
+        RealEstateTemplate(
+            id = "re_city_mall",
+            name = "Metro High-Street Retail Mall",
+            cityTag = "Bengaluru",
+            purchaseCost = 7_500_000L,
+            dailyRentIncome = 38_000L,
+            weeklyAppreciationPct = 0.0040,
+            rentDiscountPct = 20,
+            description = "Flagship retail destination generating steady metro rental cash flow."
+        ),
+        RealEstateTemplate(
+            id = "re_business_tower",
+            name = "Bharat Corporate IT & Trade Tower",
+            cityTag = "Mumbai BKC",
+            purchaseCost = 28_000_000L,
+            dailyRentIncome = 145_000L,
+            weeklyAppreciationPct = 0.0048,
+            rentDiscountPct = 25,
+            description = "Iconic Grade-A corporate tower with blue-chip tenants and strong long-term appreciation."
+        )
+    )
+
     val worldZones: List<GlobalMarketZone> = listOf(
         GlobalMarketZone(
             id = "wz_gulf_uae",
