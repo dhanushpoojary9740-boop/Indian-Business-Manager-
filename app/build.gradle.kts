@@ -6,6 +6,7 @@ plugins {
 }
 
 val buildRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+val monotonicVersionCode = 100 + buildRunNumber
 
 android {
     namespace = "com.dhanush.bharatvyaparpro"
@@ -15,7 +16,7 @@ android {
         applicationId = "com.dhanush.bharatvyaparpro"
         minSdk = 24
         targetSdk = 34
-        versionCode = buildRunNumber
+        versionCode = monotonicVersionCode
         versionName = "1.0.$buildRunNumber"
 
         vectorDrawables {
