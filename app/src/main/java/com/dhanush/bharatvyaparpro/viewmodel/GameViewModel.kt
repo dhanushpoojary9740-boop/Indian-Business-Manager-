@@ -307,7 +307,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             cash = nextCash,
             udhaarReceivable = max(0L, state.udhaarReceivable + choice.udhaarDelta),
             cibilScore = nextCibil,
-            loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+            loanInterestRate = if (state.totalDebt == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
             ownedBusinesses = updatedBusinesses,
             founder = updatedFounder,
             activeEvent = null,
@@ -848,7 +848,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     cash = nextCash,
                     udhaarReceivable = nextUdhaar,
                     cibilScore = nextCibil,
-                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    loanInterestRate = if (state.totalDebt == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
                     lastAuditDay = state.totalDays,
                     auditHistory = (listOf(record) + state.auditHistory).take(25),
                     cashTransactions = txns,
@@ -1000,7 +1000,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 state.copy(
                     cash = nextCash,
                     cibilScore = nextCibil,
-                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    loanInterestRate = if (state.totalDebt == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
                     activeSupplierCredits = state.activeSupplierCredits.filterNot { it.id == creditId },
                     cashTransactions = txns,
                     logs = logs.take(55)
@@ -1150,7 +1150,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 state.copy(
                     cash = nextCash,
                     cibilScore = nextCibil,
-                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    loanInterestRate = if (state.totalDebt == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
                     founder = state.founder.copy(reputation = min(100, state.founder.reputation + 3)),
                     taxTracker = TaxComplianceTracker(
                         advanceTaxPaidQuarter = state.taxTracker.advanceTaxPaidQuarter + amt,
@@ -1193,7 +1193,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 state.copy(
                     cash = nextCash,
                     cibilScore = nextCibil,
-                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    loanInterestRate = if (state.totalDebt == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
                     founder = state.founder.copy(reputation = min(100, state.founder.reputation + ord.repBonus)),
                     completedExportOrderIds = state.completedExportOrderIds + orderId,
                     cashTransactions = txns,
@@ -1206,44 +1206,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeEquityPartnerRound(roundId: String) {
-        val rd = GameCatalog.equityPartnerRounds.firstOrNull { it.id == roundId } ?: return
-        if (roundId in state.completedPartnerRoundIds) {
-            notifyUser("You already closed ${rd.investorName}.")
-            return
-        }
-        val nw = BusinessEngine.getNetWorth(state)
-        if (nw < rd.minNetWorth) {
-            notifyUser("Need ${BusinessEngine.formatINR(rd.minNetWorth)} Net Worth for ${rd.investorName}.")
-            return
-        }
-        val nextCash = state.cash + rd.capitalInjection
-        val nextCibil = (state.cibilScore + rd.cibilBoost).coerceIn(300, 900)
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "PARTNER CAPITAL",
-            "Equity Round: ${rd.investorName}", "${rd.focusTag} • +${rd.cibilBoost} CIBIL",
-            rd.capitalInjection, nextCash
-        )
-        val logs = listOf(
-            LedgerLog(LogType.GOOD, "Partner Capital Raised: +${BusinessEngine.formatINR(rd.capitalInjection)} from ${rd.investorName} (-${rd.stressRelief} Stress, +${rd.cibilBoost} CIBIL).")
-        ) + state.logs
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(
-                    cash = nextCash,
-                    cibilScore = nextCibil,
-                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
-                    founder = state.founder.copy(
-                        stress = max(0, state.founder.stress - rd.stressRelief),
-                        reputation = min(100, state.founder.reputation + 4)
-                    ),
-                    completedPartnerRoundIds = state.completedPartnerRoundIds + roundId,
-                    cashTransactions = txns,
-                    logs = logs.take(55)
-                )
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("Raised +${BusinessEngine.formatINR(rd.capitalInjection)} partner capital!")
+        applyDomainResult(FinanceManager.closeEquityPartnerRound(state, roundId))
     }
 
     fun performDailyRoutineCheckin() {
@@ -1376,7 +1339,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 state.copy(
                     cash = nextCash,
                     cibilScore = nextCibil,
-                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    loanInterestRate = if (state.totalDebt == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
                     founder = state.founder.copy(reputation = min(100, state.founder.reputation + dir.repGain)),
                     completedDirectiveIds = state.completedDirectiveIds + directiveId,
                     cashTransactions = txns,
@@ -1502,7 +1465,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 state.copy(
                     cash = nextCash,
                     cibilScore = nextCibil,
-                    loanInterestRate = BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)),
+                    loanInterestRate = if (state.totalDebt == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
                     founder = state.founder.copy(
                         reputation = min(100, state.founder.reputation + 4),
                         stress = max(0, state.founder.stress - 5)
@@ -1731,7 +1694,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 cash = nextCash,
                 supplierPayable = state.supplierPayable - pay,
                 cibilScore = nextCibil,
-                loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                loanInterestRate = if (state.totalDebt == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
                 cashTransactions = txns,
                 logs = logs.take(55)
             ),
@@ -1869,7 +1832,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     cash = nextCash,
                     licenses = state.licenses + licId,
                     cibilScore = nextCibil,
-                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    loanInterestRate = if (state.totalDebt == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
                     founder = state.founder.copy(reputation = min(100, state.founder.reputation + 6)),
                     cashTransactions = txns,
                     logs = logs.take(55)
@@ -1886,8 +1849,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Bank loan limit is ${BusinessEngine.formatINR(maxLimit)} based on your Net Worth.")
             return
         }
-        val rate = BusinessEngine.getInterestRateForCibil(state.cibilScore)
-        val ratePctText = String.format(java.util.Locale.US, "%.2f%%", rate * 100.0)
+        val newLoanRate = BusinessEngine.getEffectiveLoanRate(state)
+        val blendedRate = if (state.totalDebt > 0L) {
+            ((state.totalDebt * state.loanInterestRate) + (amount * newLoanRate)) / (state.totalDebt + amount).toDouble()
+        } else {
+            newLoanRate
+        }
+        val ratePctText = String.format(java.util.Locale.US, "%.2f%%", newLoanRate * 100.0)
         val nextCibil = (state.cibilScore - 4).coerceIn(300, 900)
         val nextCash = state.cash + amount
         val txns = BusinessEngine.recordCashTxn(
@@ -1902,7 +1870,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     cash = nextCash,
                     totalDebt = state.totalDebt + amount,
                     cibilScore = nextCibil,
-                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    loanInterestRate = blendedRate,
                     cashTransactions = txns,
                     logs = logs.take(55)
                 )
@@ -1934,7 +1902,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     cash = nextCash,
                     totalDebt = remaining,
                     cibilScore = nextCibil,
-                    loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
+                    loanInterestRate = if (remaining == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate,
                     cashTransactions = txns,
                     logs = logs.take(55)
                 )
@@ -2148,69 +2116,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun hostileTakeoverRival(index: Int) {
-        val rival = state.rivals.getOrNull(index) ?: return
-        if (rival.acquired) return
-        val hostileCost = (rival.netWorth * 1.40).roundToLong()
-        if (state.cash < hostileCost) {
-            notifyUser("Need ${BusinessEngine.formatINR(hostileCost)} cash for Hostile Takeover.")
-            return
-        }
-        val nextCash = state.cash - hostileCost
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "HOSTILE TAKEOVER",
-            "Hostile Takeover: ${rival.name}", "Instant acquisition at 1.40x valuation (+12 Rep)",
-            -hostileCost, nextCash
-        )
-        val updatedRivals = state.rivals.mapIndexed { i, r -> if (i == index) r.copy(acquired = true) else r }
-        val logs = listOf(
-            LedgerLog(LogType.GOOD, "HOSTILE TAKEOVER! Absorbed ${rival.name} into ${state.companyName} for ${BusinessEngine.formatINR(hostileCost)}!")
-        ) + state.logs
-        persist(
-            state.copy(
-                cash = nextCash,
-                rivals = updatedRivals,
-                founder = state.founder.copy(
-                    personalAssetsValue = state.founder.personalAssetsValue + rival.netWorth,
-                    reputation = min(100, state.founder.reputation + 12)
-                ),
-                cashTransactions = txns,
-                logs = logs.take(55)
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("Hostile Takeover of ${rival.name} succeeded!")
+        applyDomainResult(CorporateManager.acquireRival(state, index, hostile = true))
     }
 
     fun acquireRival(index: Int) {
-        val rival = state.rivals.getOrNull(index) ?: return
-        if (rival.acquired) return
-        val buyout = (rival.netWorth * 1.25).roundToLong()
-        if (state.cash < buyout) {
-            notifyUser("Need ${BusinessEngine.formatINR(buyout)} cash to buy out this rival.")
-            return
-        }
-        val nextCash = state.cash - buyout
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "M&A BUYOUT",
-            "Acquired ${rival.name}", "Added ${BusinessEngine.formatINR(rival.netWorth)} asset value",
-            -buyout, nextCash
-        )
-        val updatedRivals = state.rivals.mapIndexed { i, r -> if (i == index) r.copy(acquired = true) else r }
-        val logs = listOf(LedgerLog(LogType.GOOD, "Rival Buyout: Bought ${rival.name} for ${BusinessEngine.formatINR(buyout)}!")) + state.logs
-        persist(
-            state.copy(
-                cash = nextCash,
-                rivals = updatedRivals,
-                founder = state.founder.copy(
-                    personalAssetsValue = state.founder.personalAssetsValue + rival.netWorth,
-                    reputation = min(100, state.founder.reputation + 10)
-                ),
-                cashTransactions = txns,
-                logs = logs.take(55)
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("Bought out ${rival.name}!")
+        applyDomainResult(CorporateManager.acquireRival(state, index, hostile = false))
     }
 
     fun founderAction(action: String) {
