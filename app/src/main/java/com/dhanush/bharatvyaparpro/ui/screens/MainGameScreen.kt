@@ -180,9 +180,9 @@ fun MainGameScreen(vm: GameViewModel) {
                     val navItems = listOf(
                         Triple("HQ", Icons.Rounded.Dashboard, 0),
                         Triple("Shops", Icons.Rounded.Storefront, 1),
-                        Triple("World", Icons.Rounded.Public, 2),
-                        Triple("Accounts", Icons.Rounded.AccountBalanceWallet, 3),
-                        Triple("Bank/Team", Icons.Rounded.AccountBalance, 4)
+                        Triple("Corp/RE", Icons.Rounded.Business, 2),
+                        Triple("World", Icons.Rounded.Public, 3),
+                        Triple("Bank/Acc", Icons.Rounded.AccountBalance, 4)
                     )
                     navItems.forEach { (label, icon, idx) ->
                         NavigationBarItem(
@@ -309,9 +309,12 @@ fun MainGameScreen(vm: GameViewModel) {
                     when (currentTab) {
                         0 -> empireHqSection(s, activeBiz, standing, vm) { selectedTab = it }
                         1 -> businessesSection(s, activeBiz, activeTpl, pnl, dayProgress, isNight, seasonNow, econNow, vm)
-                        2 -> worldEmpireSection(s, vm) { selectedTab = 1 }
-                        3 -> financeSection(s, activeBiz, activeTpl, pnl, vm)
-                        4 -> teamAndBankSection(s, vm)
+                        2 -> corporateAndEstateSection(s, vm)
+                        3 -> worldEmpireSection(s, vm) { selectedTab = 1 }
+                        4 -> {
+                            financeSection(s, activeBiz, activeTpl, pnl, vm)
+                            teamAndBankSection(s, vm)
+                        }
                     }
 
                     item { Spacer(modifier = Modifier.height(24.dp)) }

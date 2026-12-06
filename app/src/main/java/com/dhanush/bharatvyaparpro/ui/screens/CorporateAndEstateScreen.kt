@@ -1,0 +1,218 @@
+package com.dhanush.bharatvyaparpro.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.dhanush.bharatvyaparpro.data.GameCatalog
+import com.dhanush.bharatvyaparpro.engine.BusinessEngine
+import com.dhanush.bharatvyaparpro.model.GameState
+import com.dhanush.bharatvyaparpro.ui.components.LedgerRow
+import com.dhanush.bharatvyaparpro.ui.components.SectionCard
+import com.dhanush.bharatvyaparpro.ui.components.StatTile
+import com.dhanush.bharatvyaparpro.ui.theme.*
+import com.dhanush.bharatvyaparpro.viewmodel.GameViewModel
+import java.util.Locale
+
+fun LazyListScope.corporateAndEstateSection(
+    s: GameState,
+    vm: GameViewModel
+) {
+    // 1. PHASE 4: Indian Macro Economy & RBI Policy Dashboard
+    item(key = "macro_rbi_card") {
+        val macro = s.macroEconomy
+        val effLoanPct = String.format(Locale.US, "%.2f%%", BusinessEngine.getEffectiveLoanRate(s) * 100.0)
+        SectionCard(
+            title = "Indian Economy & RBI Policy",
+            badge = "Repo ${String.format(Locale.US, "%.2f%%", macro.rbiRepoRatePct)}",
+            badgeColor = SkyInfo,
+            subtitle = "RBI repo rate, inflation, and fuel costs update every 30 days and affect loans & shop bills.",
+            accentBorder = true
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("RBI Repo Rate", String.format(Locale.US, "%.2f%%", macro.rbiRepoRatePct), GoldAccent, Modifier.weight(1f))
+                StatTile("Inflation", String.format(Locale.US, "%.1f%%", macro.inflationPct), if (macro.inflationPct > 6.0) RedLoss else EmeraldBright, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Fuel & Power Index", String.format(Locale.US, "%.0f%%", macro.fuelCostIndex * 100.0), SkyInfo, Modifier.weight(1f))
+                StatTile("Your Loan Rate", effLoanPct, EmeraldBright, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(macro.policyNote, fontSize = 11.5.sp, color = GoldChampagne)
+        }
+    }
+
+    // 2. PHASE 3: Corporate Office, Board Meetings & Auto-Repair
+    item(key = "corp_office_card") {
+        val co = s.corporateOffice
+        val nextCost = BusinessEngine.getCorporateOfficeUpgradeCost(co.officeLevel)
+        val daysSinceBoard = s.totalDays - co.lastBoardMeetingDay
+        val canHoldBoard = co.officeLevel >= 1 && (co.lastBoardMeetingDay == 0L || daysSinceBoard >= 14L)
+
+        SectionCard(
+            title = "Corporate Office & Boardroom",
+            badge = "Level ${co.officeLevel} / 4",
+            badgeColor = GoldAccent,
+            subtitle = BusinessEngine.getCorporateOfficeTitle(co.officeLevel),
+            accentBorder = true
+        ) {
+            if (co.officeLevel < 4) {
+                Button(
+                    onClick = { vm.upgradeCorporateOffice() },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(9.dp)
+                ) {
+                    Text(
+                        if (co.officeLevel == 0) "Build Corporate Office (${BusinessEngine.formatINR(nextCost)})"
+                        else "Upgrade to Level ${co.officeLevel + 1} (${BusinessEngine.formatINR(nextCost)})",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            } else {
+                Text("GLOBAL EMPIRE HQ MAXED ✓", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Auto-Repair Shops Below 80%", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                Switch(
+                    checked = co.autoRepairShops,
+                    onCheckedChange = { vm.toggleCorporateAutoRepair() }
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = { vm.holdBoardMeeting() },
+                enabled = canHoldBoard,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(9.dp)
+            ) {
+                Text(
+                    when {
+                        co.officeLevel < 1 -> "Build Corporate Office to Hold Board Meetings"
+                        !canHoldBoard -> "Next Board Meeting in ${14L - daysSinceBoard}d"
+                        else -> "Hold Board Meeting (+Efficiency Cash, +5 CIBIL)"
+                    },
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+
+    // 3. PHASE 3: C-Suite Executives (COO, CFO, Regional Director, Group CEO)
+    item(key = "corp_executives_card") {
+        val execPayroll = BusinessEngine.getExecutiveWeeklyPayroll(s)
+        SectionCard(
+            title = "C-Suite Executive Leadership",
+            badge = "${s.hiredExecutiveIds.size} / ${GameCatalog.executiveRoles.size} Hired",
+            badgeColor = PurpleRoyal,
+            subtitle = "Payroll: ${BusinessEngine.formatINR(execPayroll)}/wk • Hire top executives to automate and scale your empire."
+        ) {
+            GameCatalog.executiveRoles.forEach { role ->
+                val hired = role.id in s.hiredExecutiveIds
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (hired) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, if (hired) EmeraldPrimary.copy(alpha = 0.5f) else BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(role.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("${BusinessEngine.formatINR(role.weeklySalary)}/wk", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                        }
+                        Text(role.benefitBadge, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EmeraldBright)
+                        Text(role.description, fontSize = 11.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        if (hired) {
+                            OutlinedButton(
+                                onClick = { vm.releaseExecutive(role.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Release Executive", fontSize = 11.5.sp, color = RedLoss)
+                            }
+                        } else {
+                            Button(
+                                onClick = { vm.hireExecutive(role.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Hire (Needs ${BusinessEngine.formatINR(role.minNetWorth)} Net Worth)", fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 4. PHASE 4: Commercial Real Estate & Rental Income
+    item(key = "corp_real_estate_card") {
+        val totalVal = BusinessEngine.getRealEstateTotalValue(s)
+        val dailyRent = BusinessEngine.getRealEstateDailyRent(s)
+        SectionCard(
+            title = "Commercial Real Estate & Rental Empire",
+            badge = "+${BusinessEngine.formatINR(dailyRent)}/d Rent",
+            badgeColor = EmeraldBright,
+            subtitle = "Portfolio Value: ${BusinessEngine.formatINR(totalVal)} • Properties appreciate weekly, pay daily rent, and cut your shop rent.",
+            accentBorder = true
+        ) {
+            GameCatalog.realEstateCatalog.forEach { prop ->
+                val owned = s.ownedRealEstate.firstOrNull { it.propertyId == prop.id }
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (owned != null) GoldAccent.copy(alpha = 0.10f) else BgCard,
+                    border = BorderStroke(1.dp, if (owned != null) BorderGold else BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(prop.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("+${BusinessEngine.formatINR(prop.dailyRentIncome)}/d", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        }
+                        Text("${prop.cityTag} • -${prop.rentDiscountPct}% Shop Rent • ${prop.description}", fontSize = 11.sp, color = TextMuted)
+                        if (owned != null) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            LedgerRow("Current Market Value", BusinessEngine.formatINR(owned.currentValue), GoldChampagne, bold = true)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            OutlinedButton(
+                                onClick = { vm.sellRealEstate(prop.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Sell Property (${BusinessEngine.formatINR(owned.currentValue)})", fontSize = 11.5.sp, color = GoldAccent)
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Button(
+                                onClick = { vm.buyRealEstate(prop.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Buy Property (${BusinessEngine.formatINR(prop.purchaseCost)})", fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

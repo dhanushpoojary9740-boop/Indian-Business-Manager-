@@ -79,8 +79,8 @@ fun LazyListScope.empireHqSection(
                     onClick = { onNavigateTab(1) }
                 )
                 HubTile(
-                    title = "World Empire",
-                    subtitle = "${1 + s.unlockedCities.size} Cities • ${s.unlockedWorldZoneIds.size} Global",
+                    title = "Corporate & Real Estate",
+                    subtitle = "HQ Lvl ${s.corporateOffice.officeLevel} • ${s.ownedRealEstate.size} Props",
                     accent = GoldAccent,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigateTab(2) }
@@ -89,15 +89,15 @@ fun LazyListScope.empireHqSection(
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HubTile(
-                    title = "Accounts & Cash",
-                    subtitle = "P&L • Balance Sheet • Audit",
+                    title = "World Empire",
+                    subtitle = "${1 + s.unlockedCities.size} Cities • ${s.unlockedWorldZoneIds.size} Global",
                     accent = SkyInfo,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigateTab(3) }
                 )
                 HubTile(
-                    title = "Team, Bank & IPO",
-                    subtitle = "Staff • Loans • CIBIL ${s.cibilScore}",
+                    title = "Accounts, Bank & IPO",
+                    subtitle = "P&L • Loans • CIBIL ${s.cibilScore}",
                     accent = PurpleRoyal,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigateTab(4) }
