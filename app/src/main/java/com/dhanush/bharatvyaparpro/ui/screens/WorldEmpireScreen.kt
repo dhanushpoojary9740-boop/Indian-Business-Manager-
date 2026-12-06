@@ -18,6 +18,7 @@ import com.dhanush.bharatvyaparpro.model.GameState
 import com.dhanush.bharatvyaparpro.engine.SupplyChainEngine
 import com.dhanush.bharatvyaparpro.ui.components.InteractiveIndiaBusinessMap
 import com.dhanush.bharatvyaparpro.ui.components.LiveCityNetworkRadar
+import com.dhanush.bharatvyaparpro.ui.components.WorldEmpireLiveGlobe
 import com.dhanush.bharatvyaparpro.ui.components.SectionCard
 import com.dhanush.bharatvyaparpro.ui.theme.*
 import com.dhanush.bharatvyaparpro.viewmodel.GameViewModel
@@ -124,6 +125,12 @@ fun LazyListScope.worldEmpireSection(
             subtitle = "Expand beyond India into global trade hubs for international buyers and daily global income.",
             accentBorder = true
         ) {
+            val wStanding = BusinessEngine.getWorldEmpireStanding(s)
+            WorldEmpireLiveGlobe(
+                unlockedZonesCount = s.unlockedWorldZoneIds.size,
+                worldRank = wStanding.worldRank
+            )
+            Spacer(modifier = Modifier.height(8.dp))
             GameCatalog.worldZones.forEach { wz ->
                 val isUnlocked = wz.id in s.unlockedWorldZoneIds
                 Surface(

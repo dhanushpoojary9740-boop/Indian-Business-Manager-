@@ -154,9 +154,20 @@ fun LazyListScope.empireHqSection(
             subtitle = "Start small, build profitable businesses, expand globally, and become World No. 1.",
             accentBorder = true
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile("World Rank", "#${standing.worldRank}", if (standing.isWorldNo1) EmeraldBright else GoldAccent, Modifier.weight(1f))
-                StatTile("Global Share", String.format(Locale.US, "%.2f%%", standing.globalSharePct), SkyInfo, Modifier.weight(1f))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StatTile("World Rank", "#${standing.worldRank}", if (standing.isWorldNo1) EmeraldBright else GoldAccent, Modifier.fillMaxWidth())
+                    StatTile("Global Share", String.format(Locale.US, "%.2f%%", standing.globalSharePct), SkyInfo, Modifier.fillMaxWidth())
+                }
+                ExecutiveMomentumGauge(
+                    score = BusinessEngine.getWorkingCapitalHealthScore(s),
+                    label = "Capital Health",
+                    modifier = Modifier.weight(0.9f)
+                )
             }
             Spacer(modifier = Modifier.height(8.dp))
             AnimatedMetricBar(
@@ -414,7 +425,7 @@ private fun HubTile(
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = modifier.clickable { onClick() },
+        modifier = modifier.bouncyPressScale().clickable { onClick() },
         shape = RoundedCornerShape(11.dp),
         color = BgCard,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.45f))

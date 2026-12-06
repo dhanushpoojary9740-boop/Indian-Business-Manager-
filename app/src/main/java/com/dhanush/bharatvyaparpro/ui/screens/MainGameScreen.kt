@@ -7,6 +7,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -209,7 +212,11 @@ fun MainGameScreen(vm: GameViewModel) {
             AnimatedContent(
                 targetState = selectedTab,
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(150))
+                    val forward = targetState > initialState
+                    (slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) { if (forward) it / 8 else -it / 8 } +
+                        fadeIn(animationSpec = tween(240))) togetherWith
+                        (slideOutHorizontally(animationSpec = tween(180)) { if (forward) -it / 10 else it / 10 } +
+                            fadeOut(animationSpec = tween(160)))
                 },
                 label = "modular_nav_transition",
                 modifier = Modifier
@@ -350,5 +357,10 @@ fun MainGameScreen(vm: GameViewModel) {
                 }
             }
         }
+
+        val celebrationKey = remember(s.latestUnlockedAchievement?.id, vm.deltaSequence) {
+            if (s.latestUnlockedAchievement != null || vm.lastCashDelta >= 50_000L) vm.deltaSequence + s.unlockedAchievements.size * 100 else 0
+        }
+        CelebrationParticleOverlay(triggerKey = celebrationKey)
     }
 }
