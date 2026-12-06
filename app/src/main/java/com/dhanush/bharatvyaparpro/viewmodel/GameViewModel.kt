@@ -2092,6 +2092,83 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         notifyUser("Repaid ${BusinessEngine.formatINR(pay)} (+$cibilBoost CIBIL)!")
     }
 
+
+    fun launchGlobalSubsidiary(subId: String) {
+        if (subId in state.ownedSubsidiaryIds) {
+            notifyUser("This international subsidiary is already operating!")
+            return
+        }
+        val sub = GameCatalog.globalSubsidiaries.firstOrNull { it.id == subId } ?: return
+        if (sub.zoneId !in state.unlockedWorldZoneIds) {
+            val zName = GameCatalog.worldZones.firstOrNull { it.id == sub.zoneId }?.name ?: "Global Hub"
+            notifyUser("Unlock $zName first before launching ${sub.name}.")
+            return
+        }
+        if (state.cash < sub.setupCost) {
+            notifyUser("Need ${BusinessEngine.formatINR(sub.setupCost)} cash to incorporate ${sub.name}.")
+            return
+        }
+        val nextCash = state.cash - sub.setupCost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "GLOBAL SUBSIDIARY",
+            "Incorporated ${sub.name}", "${sub.regionLabel} • +${BusinessEngine.formatINR(sub.dailyIncome)}/day",
+            -sub.setupCost, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Global Subsidiary Launched: ${sub.name} in ${sub.regionLabel} (+${BusinessEngine.formatINR(sub.dailyIncome)}/day)!")
+        ) + state.logs
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    ownedSubsidiaryIds = state.ownedSubsidiaryIds + subId,
+                    founder = state.founder.copy(reputation = min(100, state.founder.reputation + 8)),
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Launched ${sub.name}!")
+    }
+
+    fun launchRivalPriceWar(index: Int) {
+        val rival = state.rivals.getOrNull(index) ?: return
+        if (rival.acquired) {
+            notifyUser("You already acquired ${rival.name}!")
+            return
+        }
+        if (state.activeRivalWarIndex != null) {
+            notifyUser("Finish your current Price War first (${state.rivalWarDaysRemaining}d left).")
+            return
+        }
+        val warCost = BusinessEngine.getRivalWarCost(rival)
+        if (state.cash < warCost) {
+            notifyUser("Need ${BusinessEngine.formatINR(warCost)} cash to fund a 7-day Price War.")
+            return
+        }
+        val nextCash = state.cash - warCost
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "PRICE WAR",
+            "7-Day Price War vs ${rival.name}", "Weakens rival valuation by 15% for cheaper buyout",
+            -warCost, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.WARN, "Price War Started: Aggressive 7-day campaign against ${rival.name} (${BusinessEngine.formatINR(warCost)}).")
+        ) + state.logs
+        persist(
+            state.copy(
+                cash = nextCash,
+                activeRivalWarIndex = index,
+                rivalWarDaysRemaining = 7,
+                cashTransactions = txns,
+                logs = logs.take(55)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("7-Day Price War launched against ${rival.name}!")
+    }
+
     fun acquireRival(index: Int) {
         val rival = state.rivals.getOrNull(index) ?: return
         if (rival.acquired) return
