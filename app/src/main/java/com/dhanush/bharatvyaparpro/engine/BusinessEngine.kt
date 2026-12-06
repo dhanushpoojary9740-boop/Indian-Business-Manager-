@@ -308,6 +308,41 @@ object BusinessEngine {
 
 
 
+
+    fun migrateSave(raw: GameState): GameState {
+        val migratedBiz = raw.ownedBusinesses.map { biz ->
+            val ensured = ensureProducts(biz)
+            val supId = ensured.selectedSupplierId.ifBlank { "sup_std" }
+            ensured.copy(
+                selectedSupplierId = supId,
+                customerLoyaltyScore = ensured.customerLoyaltyScore.coerceIn(10, 100)
+            )
+        }
+        return raw.copy(
+            saveVersion = 5,
+            ownedBusinesses = migratedBiz,
+            treasuryPrices = ensureDefaultTreasuryPrices(raw)
+        )
+    }
+
+    fun getSupplierPartner(supplierId: String): SupplierPartner {
+        return GameCatalog.supplierPartners.firstOrNull { it.id == supplierId }
+            ?: GameCatalog.supplierPartners[1]
+    }
+
+    fun getDepartmentWeeklyBudget(state: GameState): Long {
+        val d = state.departmentBudgets
+        return d.rdBudgetWeekly + d.marketingBudgetWeekly + d.hrBudgetWeekly
+    }
+
+    fun getRivalMarketSharePct(state: GameState, rival: RivalCompany): Double {
+        if (rival.acquired) return 0.0
+        val playerNw = getNetWorth(state).coerceAtLeast(100_000L)
+        val totalRivalNw = state.rivals.filterNot { it.acquired }.sumOf { it.netWorth }.coerceAtLeast(1L)
+        val totalMarket = (playerNw + totalRivalNw).toDouble()
+        return ((rival.netWorth.toDouble() / totalMarket) * 100.0).coerceIn(0.5, 85.0)
+    }
+
     fun getSubsidiaryDailyIncome(state: GameState): Long {
         return state.ownedSubsidiaryIds.sumOf { sId ->
             GameCatalog.globalSubsidiaries.firstOrNull { it.id == sId }?.dailyIncome ?: 0L
@@ -860,8 +895,11 @@ object BusinessEngine {
         val hasColdChain = "upg_cold_chain" in state.unlockedUpgrades
 
         val sellingPrice = max(1, (tpl.basePrice * biz.priceMultiplier).roundToInt())
+        val supplier = getSupplierPartner(biz.selectedSupplierId)
+        val ctoCostMult = if ("exec_cto" in state.hiredExecutiveIds) 0.92 else 1.0
+        val rdCostMult = (1.0 - min(0.12, state.departmentBudgets.rdBudgetWeekly / 250_000.0))
         val bulkDiscount = (if (biz.bulkStockDiscountWeeks > 0) 0.90 else 1.0) * getWarehouseCogsDiscount(state)
-        val unitCost = max(1, (tpl.baseUnitCost * biz.qualityMultiplier * econ.costMult * season.costMult * bulkDiscount).roundToInt())
+        val unitCost = max(1, (tpl.baseUnitCost * biz.qualityMultiplier * econ.costMult * season.costMult * bulkDiscount * supplier.costMultiplier * ctoCostMult * rdCostMult).roundToInt())
 
         val priceFactor = (1.0 / biz.priceMultiplier.toDouble()).pow(1.35)
         val qualityFactor = 0.75 + (biz.qualityMultiplier * 0.28)
@@ -869,7 +907,11 @@ object BusinessEngine {
         val udhaarFactor = 1.0 + (biz.udhaarPercent / 100.0) * 0.25
         val ratingFactor = (0.80 + (biz.rating / 5.0) * 0.30) * getShopConditionFactor(biz) * getProductStockFulfillmentFactor(biz)
         val flashSaleBoost = if (biz.flashSaleDaysRemaining > 0) 1.25 else 1.0
-        val crmBoost = (if (hasWhatsappCrm) 1.14 else 1.0) * (if ("exec_regional" in state.hiredExecutiveIds) 1.18 else 1.0) * (if ("exec_ceo" in state.hiredExecutiveIds) 1.15 else 1.0)
+        val cmoBoost = if ("exec_cmo" in state.hiredExecutiveIds) 1.15 else 1.0
+        val deptMktBoost = 1.0 + min(0.25, state.departmentBudgets.marketingBudgetWeekly / 200_000.0)
+        val gdpBoost = (1.0 + ((state.macroEconomy.gdpGrowthPct - 6.5) * 0.025)).coerceIn(0.88, 1.18)
+        val loyaltyBoost = 0.88 + (biz.customerLoyaltyScore.coerceIn(10, 100) / 100.0) * 0.24
+        val crmBoost = (if (hasWhatsappCrm) 1.14 else 1.0) * (if ("exec_regional" in state.hiredExecutiveIds) 1.18 else 1.0) * (if ("exec_ceo" in state.hiredExecutiveIds) 1.15 else 1.0) * cmoBoost * deptMktBoost * gdpBoost * loyaltyBoost
         val variance = if (applyVariance) Random.nextDouble(0.93, 1.08) else 1.0
 
         val rawDailyDemand = tpl.baseDailyCustomers *
@@ -1104,25 +1146,26 @@ object BusinessEngine {
         }
 
         val daysToSimulate = min(60, rawCompletedDays)
-        val unsimulatedDays = max(0, rawCompletedDays - daysToSimulate)
-        val effectiveEpoch = if (unsimulatedDays > 0) {
-            prevEpoch + (daysToSimulate.toLong() * REAL_MILLIS_PER_GAME_DAY)
-        } else {
-            nowMillis
-        }
         val reportTitle = if (isResume) {
             val realHours = elapsedRealMs / 3_600_000L
             val realMins = (elapsedRealMs % 3_600_000L) / 60_000L
-            "Offline Summary (${realHours}h ${realMins}m away = $daysToSimulate Days)"
+            "Offline Summary (${realHours}h ${realMins}m away)"
         } else {
             null
         }
 
         val simulated = advanceDays(
-            state = state.copy(dayProgressMillis = leftoverProgress, lastTickEpochMillis = effectiveEpoch),
+            state = state.copy(dayProgressMillis = leftoverProgress, lastTickEpochMillis = prevEpoch),
             days = daysToSimulate,
             reportTitle = reportTitle
         )
+        val actualSimulatedDays = max(0L, simulated.totalDays - state.totalDays)
+        val unsimulatedDays = max(0L, rawCompletedDays.toLong() - actualSimulatedDays)
+        val effectiveEpoch = if (unsimulatedDays > 0L) {
+            prevEpoch + (actualSimulatedDays * REAL_MILLIS_PER_GAME_DAY)
+        } else {
+            nowMillis
+        }
         return simulated.copy(
             dayProgressMillis = leftoverProgress,
             lastTickEpochMillis = effectiveEpoch
@@ -1278,6 +1321,7 @@ object BusinessEngine {
                     bulkStockDiscountWeeks = nextBulkWeeks,
                     flashSaleDaysRemaining = nextFlashDays,
                     shopCondition = nextCondition,
+                    customerLoyaltyScore = if (isWeekBoundary) (ensuredBiz.customerLoyaltyScore + (if (getSupplierPartner(ensuredBiz.selectedSupplierId).reliabilityPct >= 98) 2 else if (getSupplierPartner(ensuredBiz.selectedSupplierId).reliabilityPct < 85) -2 else 0) + (if ("exec_cmo" in working.hiredExecutiveIds) 2 else 0)).coerceIn(10, 100) else ensuredBiz.customerLoyaltyScore,
                     products = updatedProducts,
                     accumulatedDepreciation = biz.accumulatedDepreciation + dailyDep,
                     lastPnL = weeklyPnl,
@@ -1448,6 +1492,22 @@ object BusinessEngine {
                 }
             }
 
+
+            // Update 2.2: Department Budgets (R&D, Marketing, HR)
+            val dailyDeptBudget = (getDepartmentWeeklyBudget(working) / 7.0).roundToLong()
+            if (dailyDeptBudget > 0L) {
+                curCash -= dailyDeptBudget
+                dayProfit -= dailyDeptBudget
+                if (safeDays == 1 || step == safeDays || isWeekBoundary) {
+                    txns = recordCashTxn(
+                        txns, dayNum, "DEPT BUDGETS",
+                        "R&D, Marketing & HR Budgets",
+                        "Weekly corporate department allocation",
+                        -dailyDeptBudget, curCash
+                    )
+                }
+            }
+
             // Phase 4: Commercial Real Estate Daily Rent & Weekly Appreciation
             val dailyRealEstateRent = getRealEstateDailyRent(working)
             if (dailyRealEstateRent > 0L) {
@@ -1485,10 +1545,16 @@ object BusinessEngine {
                     repoDelta < 0.0 -> "RBI cut Repo Rate to ${String.format(Locale.US, "%.2f%%", newRepo)} to boost business growth."
                     else -> "RBI kept Repo Rate steady at ${String.format(Locale.US, "%.2f%%", newRepo)}."
                 }
+                val newGdp = (nextMacro.gdpGrowthPct + Random.nextDouble(-0.35, 0.40)).coerceIn(4.20, 9.20)
+                val newUnemp = (nextMacro.unemploymentPct + Random.nextDouble(-0.30, 0.30)).coerceIn(4.50, 10.50)
+                val newUsdInr = (nextMacro.usdInrRate + Random.nextDouble(-0.80, 1.10)).coerceIn(79.0, 92.0)
                 nextMacro = MacroEconomyState(
                     rbiRepoRatePct = newRepo,
                     inflationPct = newInflation,
                     fuelCostIndex = newFuel,
+                    gdpGrowthPct = newGdp,
+                    unemploymentPct = newUnemp,
+                    usdInrRate = newUsdInr,
                     lastPolicyDay = dayNum,
                     policyNote = note
                 )
@@ -1497,7 +1563,8 @@ object BusinessEngine {
 
 
             // Phase 5: Global Subsidiaries Daily Payout
-            val subIncomeToday = getSubsidiaryDailyIncome(working)
+            val fxMult = (working.macroEconomy.usdInrRate / 84.50).coerceIn(0.90, 1.15)
+            val subIncomeToday = (getSubsidiaryDailyIncome(working) * fxMult).roundToLong()
             if (subIncomeToday > 0L) {
                 curCash += subIncomeToday
                 dayRevenue += subIncomeToday
@@ -1617,7 +1684,7 @@ object BusinessEngine {
             val yearRolled = nextYear > working.year
 
             val nextStress = if (isWeekBoundary) {
-                val ceoStressCut = if ("exec_ceo" in working.hiredExecutiveIds) 12 else 0
+                val ceoStressCut = (if ("exec_ceo" in working.hiredExecutiveIds) 12 else 0) + (working.departmentBudgets.hrBudgetWeekly / 15_000L).toInt().coerceAtMost(8)
                 val netStressGain = max(-14, (working.ownedBusinesses.size * 4) - (staff.stressRelief / 3) - getWelfareStressDrop(working) - ceoStressCut)
                 (working.founder.stress + netStressGain).coerceIn(0, 100)
             } else {
@@ -1723,6 +1790,21 @@ object BusinessEngine {
                 newLogs.add(0, LedgerLog(logType, label))
             }
 
+            val nextMonthlySummaries = if (dayNum % 30L == 0L) {
+                val mNum = (dayNum / 30L).toInt()
+                val snapNw = getNetWorth(working.copy(cash = nextCash, udhaarReceivable = nextUdhaar, inventoryValue = nextInventory, ownedRealEstate = updatedRealEstate))
+                val entry = MonthlyFinancialSummary(
+                    monthNumber = mNum,
+                    revenue = max(dayRevenue * 30L, batchRevenue),
+                    netProfit = max(dayProfit * 30L, batchNetProfit),
+                    endingCash = nextCash,
+                    endingNetWorth = snapNw
+                )
+                (listOf(entry) + working.monthlySummaries).take(24)
+            } else {
+                working.monthlySummaries
+            }
+
             working = working.copy(
                 totalDays = nextTotalDays,
                 week = nextWeek,
@@ -1740,6 +1822,7 @@ object BusinessEngine {
                 fixedDeposits = activeFds,
                 ownedRealEstate = updatedRealEstate,
                 macroEconomy = nextMacro,
+                monthlySummaries = nextMonthlySummaries,
                 activeSupplierCredits = nextSupplierCredits,
                 ipoState = nextIpo,
                 treasuryPrices = currentPrices,
