@@ -176,6 +176,31 @@ object GameCatalog {
         )
     )
 
+
+    val supplierPartners: List<SupplierPartner> = listOf(
+        SupplierPartner(
+            id = "sup_budget",
+            name = "Budget Local Vendor",
+            reliabilityPct = 82,
+            costMultiplier = 0.92,
+            description = "8% lower unit costs, but occasional quality dips (-2 loyalty/wk)."
+        ),
+        SupplierPartner(
+            id = "sup_std",
+            name = "Standard National Distributor",
+            reliabilityPct = 94,
+            costMultiplier = 1.00,
+            description = "Balanced pricing and steady pan-India fulfillment."
+        ),
+        SupplierPartner(
+            id = "sup_prime",
+            name = "ISO Prime Global Supplier",
+            reliabilityPct = 99,
+            costMultiplier = 1.06,
+            description = "+6% cost, but 99% reliability boosts customer loyalty & ratings."
+        )
+    )
+
     val executiveRoles: List<ExecutiveRole> = listOf(
         ExecutiveRole(
             id = "exec_coo",
@@ -200,6 +225,22 @@ object GameCatalog {
             minNetWorth = 1_500_000L,
             benefitBadge = "+18% Multi-City Buyers",
             description = "Drives aggressive marketing and buyer traffic across all your Indian & global hubs."
+        ),
+        ExecutiveRole(
+            id = "exec_cto",
+            title = "Chief Technology Officer (CTO)",
+            weeklySalary = 24_000L,
+            minNetWorth = 1_000_000L,
+            benefitBadge = "+12% Efficiency • -8% Direct Cost",
+            description = "Automates tech stacks, lowers unit costs by 8%, and speeds up R&D innovation."
+        ),
+        ExecutiveRole(
+            id = "exec_cmo",
+            title = "Chief Marketing Officer (CMO)",
+            weeklySalary = 22_000L,
+            minNetWorth = 900_000L,
+            benefitBadge = "+15% Client Demand • +Loyalty",
+            description = "Builds national brand recall, lifting client acquisition and loyalty across all companies."
         ),
         ExecutiveRole(
             id = "exec_ceo",
