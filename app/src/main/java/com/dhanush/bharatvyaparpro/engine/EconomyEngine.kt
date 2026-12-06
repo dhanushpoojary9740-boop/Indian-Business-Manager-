@@ -21,15 +21,17 @@ object EconomyEngine {
         val fuelSensitivity = when (bizId) {
             "logistics_tech" -> 1.45
             "ev_manufacturing" -> 1.15
-            "d2c_commerce" -> 1.10
+            "d2c_commerce", "spice_cloud_kitchen" -> 1.10
+            "boutique_hotel", "fitness_gym", "supermarket_mart" -> 0.85
             "solar_energy" -> 0.70
-            "cloud_ai_datacenter" -> 0.90
+            "cloud_ai_datacenter", "hospital_diagnostics" -> 0.90
             else -> 0.40
         }
         val commoditySensitivity = when (bizId) {
             "ev_manufacturing" -> 0.95
             "solar_energy" -> 0.85
-            "d2c_commerce" -> 0.60
+            "chai_tiffin_cafe", "spice_cloud_kitchen", "supermarket_mart" -> 0.70
+            "d2c_commerce", "pharmacy_store" -> 0.55
             else -> 0.20
         }
         return (1.0 + (fuelExcess * fuelSensitivity) + (commodityExcess * commoditySensitivity) + inflationDrag + importPressure)
@@ -50,10 +52,10 @@ object EconomyEngine {
         val regional = macro.regionalGrowthMultiplier
         val unempDrag = if (macro.unemploymentPct > 8.5) 0.95 else 1.0
         val shockBonus = when (macro.activeShockId) {
-            "shk_festival_boom" -> if (bizId in listOf("d2c_commerce", "ev_manufacturing", "fintech_payments")) 1.16 else 1.06
-            "shk_tech_disruption" -> if (bizId in listOf("cloud_ai_datacenter", "fintech_payments", "agency_growth")) 1.15 else 0.95
-            "shk_govt_infra" -> if (bizId in listOf("solar_energy", "ev_manufacturing", "logistics_tech")) 1.14 else 1.03
-            "shk_recession" -> 0.86
+            "shk_festival_boom" -> if (bizId in listOf("d2c_commerce", "ev_manufacturing", "fintech_payments", "chai_tiffin_cafe", "spice_cloud_kitchen", "supermarket_mart", "boutique_hotel")) 1.16 else 1.06
+            "shk_tech_disruption" -> if (bizId in listOf("cloud_ai_datacenter", "fintech_payments", "agency_growth", "coaching_academy")) 1.15 else 0.95
+            "shk_govt_infra" -> if (bizId in listOf("solar_energy", "ev_manufacturing", "logistics_tech", "hospital_diagnostics")) 1.14 else 1.03
+            "shk_recession" -> if (bizId in listOf("pharmacy_store", "hospital_diagnostics", "supermarket_mart", "chai_tiffin_cafe")) 0.98 else 0.86
             "shk_banking_crisis" -> if (bizId in listOf("wealth_advisory", "fintech_payments")) 0.88 else 0.94
             else -> 1.0
         }
