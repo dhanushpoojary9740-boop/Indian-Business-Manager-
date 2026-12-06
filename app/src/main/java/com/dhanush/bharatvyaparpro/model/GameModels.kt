@@ -717,13 +717,46 @@ data class OwnedRealEstate(
     val purchasedDay: Long
 )
 
+
+@Serializable
+data class LoanRecord(
+    val id: String,
+    val lenderName: String,
+    val originalPrincipal: Long,
+    val outstandingPrincipal: Long,
+    val annualInterestRate: Double,
+    val emiAmount: Long,
+    val startDay: Long,
+    val maturityDay: Long,
+    val remainingInstallments: Int,
+    val collateralNote: String = "Unsecured MSME / Corporate Line",
+    val status: String = "ACTIVE"
+)
+
+@Serializable
+data class InsuranceClaimRecord(
+    val id: String,
+    val policyId: String,
+    val policyName: String,
+    val dayFiled: Long,
+    val incidentTitle: String,
+    val lossAmount: Long,
+    val deductible: Long,
+    val approvedPayout: Long,
+    val status: String = "SETTLED"
+)
+
 @Serializable
 data class MonthlyFinancialSummary(
     val monthNumber: Int,
     val revenue: Long,
     val netProfit: Long,
     val endingCash: Long,
-    val endingNetWorth: Long
+    val endingNetWorth: Long,
+    val operatingExpenses: Long = 0L,
+    val budgetRevenue: Long = 0L,
+    val budgetProfit: Long = 0L,
+    val topSectorName: String = ""
 )
 
 @Serializable
@@ -1015,7 +1048,9 @@ data class GameState(
     val routineTracker: DailyRoutineTracker = DailyRoutineTracker(),
     val lastAuditDay: Long = 0L,
     val lastEventDay: Long = 0L,
-    val saveVersion: Int = 10,
+    val saveVersion: Int = 11,
+    val activeLoans: List<LoanRecord> = emptyList(),
+    val insuranceClaims: List<InsuranceClaimRecord> = emptyList(),
     val currentMonthRevenueAcc: Long = 0L,
     val currentMonthProfitAcc: Long = 0L,
     val gstLiabilityPayable: Long = 0L,
