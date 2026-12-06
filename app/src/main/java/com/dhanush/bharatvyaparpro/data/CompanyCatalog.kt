@@ -579,6 +579,359 @@ object CompanyCatalog {
                 BlueprintStep("3. Cashless Desk", "Insurance & TPA Tie-Ups", "Integrate health insurance desks so families get smooth cashless care."),
                 BlueprintStep("4. Hospital Chain", "Regional Healthcare Leader", "Expand diagnostic clinics and hospitals across South & West India.")
             )
+        ),
+        // ============================================================
+        // TIER 5 — TECH, IT, AUTOMOBILE (CAR & BIKE), RECONSTRUCTION & MORE
+        // ============================================================
+        BusinessTemplate(
+            id = "it_software_services",
+            name = "BharatCode IT & Software Services",
+            sector = "IT Services & Software Consulting",
+            isStarter = true,
+            setupCost = 95_000L,
+            baseDailyCustomers = 12,
+            basePrice = 420,
+            baseUnitCost = 185,
+            gstRate = 0.18,
+            weeklyRent = 5_500L,
+            weeklyUtilities = 2_200L,
+            weeklyMaintenance = 900L,
+            spoilageRate = 0.0,
+            defaultUdhaarPct = 20,
+            maxDailyCapacity = 46,
+            tagline = "Custom web apps, ERP integration, mobile development, and global IT outsourcing desk.",
+            workingHours = "09:30 AM – 08:30 PM (India + Global Client Timezones)",
+            keyRawMaterials = "Developer workstations, cloud dev servers, GitHub/CI licenses, and specialist engineers.",
+            unitBreakdownNote = "56% Gross Margin • 18% IT Services GST; earns more when USD/INR rises on export work.",
+            requiredPermitsNote = "Udyam MSME + STPI / Export LUT + GSTIN (18% IT Services).",
+            realLifeTips = listOf(
+                "IT firms bill corporate clients on 15–30 day credit—watch pending bills closely.",
+                "Rupee depreciation boosts overseas software export earnings.",
+                "Lock in yearly AMC maintenance retainers for guaranteed monthly cash flow."
+            ),
+            equipmentDepreciationRate = 0.004,
+            platformFeeRate = 0.010,
+            blueprint = listOf(
+                BlueprintStep("1. Dev Office", "Core Engineering Team", "Start with a compact IT studio building apps and ERP tools for Indian SMEs."),
+                BlueprintStep("2. Global Projects", "US, UK & Gulf Outsourcing", "Win steady international software development contracts priced in dollars."),
+                BlueprintStep("3. Annual AMC", "Recurring Support Income", "Sign yearly support & cloud maintenance contracts so income stays steady."),
+                BlueprintStep("4. Tech Giant", "Scale Multi-City Campuses", "Expand into Bengaluru, Hyderabad, and Pune to compete with top IT majors.")
+            )
+        ),
+        BusinessTemplate(
+            id = "building_reconstruction",
+            name = "Nirmaan Renovation & Reconstruction",
+            sector = "Building Reconstruction & Interiors",
+            isStarter = true,
+            setupCost = 210_000L,
+            baseDailyCustomers = 14,
+            basePrice = 720,
+            baseUnitCost = 415,
+            gstRate = 0.18,
+            weeklyRent = 6_500L,
+            weeklyUtilities = 2_800L,
+            weeklyMaintenance = 1_500L,
+            spoilageRate = 0.02,
+            defaultUdhaarPct = 20,
+            maxDailyCapacity = 48,
+            tagline = "Old-building reconstruction, house remodeling, waterproofing, modular kitchens, and commercial interiors.",
+            workingHours = "08:00 AM – 06:30 PM (Site Civil Work & Design Studio)",
+            keyRawMaterials = "Cement, TMT steel, tiles, waterproofing chemicals, plywood, paints, and mason crews.",
+            unitBreakdownNote = "42% Gross Margin • 18% GST on cement, paints & reconstruction works contracts.",
+            requiredPermitsNote = "Civil Contractor Registration + Municipal Permits + GSTIN (18% Works Contract).",
+            realLifeTips = listOf(
+                "Collect milestone advances (30% start, 40% mid-work, 30% handover) to stay cash-safe.",
+                "Urban housing booms and low interest rates strongly increase renovation demand.",
+                "Sign bulk cement & hardware supply contracts to protect against raw material spikes."
+            ),
+            equipmentDepreciationRate = 0.005,
+            platformFeeRate = 0.010,
+            blueprint = listOf(
+                BlueprintStep("1. Site Crew", "Masons, Carpenters & Architects", "Assemble reliable civil engineers and interior teams for turnkey home reconstruction."),
+                BlueprintStep("2. Fixed Quotes", "Clear BOQ Estimates", "Price cement, steel, and finishing cleanly so project margins never slip."),
+                BlueprintStep("3. Fast Handover", "45-Day Turnkey Remodels", "Finish homes and shops on schedule to win neighborhood word-of-mouth referrals."),
+                BlueprintStep("4. Redevelopment", "Old Apartments & Shops", "Scale from home renovations into full building reconstruction projects.")
+            )
+        ),
+        BusinessTemplate(
+            id = "saas_tech_startup",
+            name = "CloudPulse AI & SaaS Tech Studio",
+            sector = "Tech Company, AI & Mobile Apps",
+            isStarter = false,
+            setupCost = 420_000L,
+            baseDailyCustomers = 18,
+            basePrice = 560,
+            baseUnitCost = 185,
+            gstRate = 0.18,
+            weeklyRent = 10_000L,
+            weeklyUtilities = 4_500L,
+            weeklyMaintenance = 2_200L,
+            spoilageRate = 0.0,
+            defaultUdhaarPct = 10,
+            maxDailyCapacity = 75,
+            tagline = "Product-led Indian tech company building AI SaaS subscriptions, billing apps, and mobile games.",
+            workingHours = "24×7 Automated App Store & Cloud Subscriptions",
+            keyRawMaterials = "Cloud hosting, AI inference APIs, app-store fees, and product engineering sprints.",
+            unitBreakdownNote = "67% High Software Margin • Recurring monthly subscriptions with fast global scale.",
+            requiredPermitsNote = "Startup India DPIIT Recognition + Trademark/Copyright + GSTIN (18% SaaS).",
+            realLifeTips = listOf(
+                "Software scales globally without physical inventory—reinvest profits into R&D patents.",
+                "Keep monthly subscriber churn low by shipping clean updates and fast support.",
+                "AI & Tech disruption waves give this business a huge demand boost."
+            ),
+            equipmentDepreciationRate = 0.004,
+            platformFeeRate = 0.020,
+            blueprint = listOf(
+                BlueprintStep("1. MVP Launch", "Solve One Real Problem", "Build a crisp AI workflow app or mobile game loved by Indian & global users."),
+                BlueprintStep("2. Subscriptions", "Recurring Monthly ARR", "Convert free users into paid monthly plans via UPI AutoPay and cards."),
+                BlueprintStep("3. Global Store", "Export Software Worldwide", "Sell subscriptions across India, US, Europe, and APAC with zero shipping cost."),
+                BlueprintStep("4. Unicorn Path", "Patents & IPO Valuation", "Protect your product moat with patents and scale toward Mainboard IPO.")
+            )
+        ),
+        BusinessTemplate(
+            id = "auto_dealership_service",
+            name = "DesiWheels Car & Bike Showroom",
+            sector = "Car & Bike Dealership & Service",
+            isStarter = false,
+            setupCost = 1_250_000L,
+            baseDailyCustomers = 26,
+            basePrice = 1_450,
+            baseUnitCost = 990,
+            gstRate = 0.18,
+            weeklyRent = 24_000L,
+            weeklyUtilities = 8_500L,
+            weeklyMaintenance = 5_000L,
+            spoilageRate = 0.0,
+            defaultUdhaarPct = 10,
+            maxDailyCapacity = 75,
+            tagline = "Multi-brand car & bike dealership, certified used cars, spare parts, and express service bays.",
+            workingHours = "09:00 AM – 08:00 PM (Showroom Sales & Service Workshop)",
+            keyRawMaterials = "Vehicle inventory financing, OEM spare parts, synthetic oils, and diagnostic lifts.",
+            unitBreakdownNote = "32% Blended Margin (Thin new-vehicle margin + high-margin servicing & spares) • 18% GST.",
+            requiredPermitsNote = "RTO Trade Certificate + Pollution Control Consent + GSTIN (18% Parts & Service).",
+            realLifeTips = listOf(
+                "Real dealership profits come from periodic servicing, spare parts, and insurance renewals.",
+                "Dasara, Diwali, and Gudi Padwa trigger massive spikes in car and bike deliveries.",
+                "Add express service bays in Sector Ops to earn steady cash every week."
+            ),
+            equipmentDepreciationRate = 0.004,
+            platformFeeRate = 0.012,
+            blueprint = listOf(
+                BlueprintStep("1. Highway Frontage", "Showroom + Service Bays", "Lease a main-road showroom paired with a 6-bay car & two-wheeler service workshop."),
+                BlueprintStep("2. Sales & Used Auto", "New + Certified Pre-Owned", "Offer exchange bonuses and bank auto loans to close showroom buyers fast."),
+                BlueprintStep("3. Service Annuity", "Spares, Oils & AMC", "Bring every buyer back every 6 months for high-margin servicing and genuine spares."),
+                BlueprintStep("4. Regional Chain", "Multi-City Auto Group", "Open showrooms across coastal and metro highways.")
+            )
+        ),
+        BusinessTemplate(
+            id = "gold_jewellery",
+            name = "Suvarna Gold & Diamond Jewellers",
+            sector = "Gold, Silver & Diamond Retail",
+            isStarter = false,
+            setupCost = 2_800_000L,
+            baseDailyCustomers = 20,
+            basePrice = 5_800,
+            baseUnitCost = 4_420,
+            gstRate = 0.03,
+            weeklyRent = 35_000L,
+            weeklyUtilities = 10_000L,
+            weeklyMaintenance = 7_500L,
+            spoilageRate = 0.0,
+            defaultUdhaarPct = 5,
+            maxDailyCapacity = 62,
+            tagline = "BIS-hallmarked 22K gold wedding showroom, diamond ornaments, and monthly gold savings schemes.",
+            workingHours = "10:00 AM – 08:30 PM (Bridal & Festive Showroom)",
+            keyRawMaterials = "22K BIS-hallmarked gold bullion, certified diamonds, karigar making charges, and vault security.",
+            unitBreakdownNote = "24% Making + Studded Margin • Authentic 3% Indian Gold Jewellery GST!",
+            requiredPermitsNote = "BIS Hallmark HUID Registration + Vault Security + 3% Special Gold GST.",
+            realLifeTips = listOf(
+                "India charges a special 3% GST on gold jewellery—keeping tax friction very low.",
+                "Wedding seasons (Winter & Akshaya Tritiya/Diwali) drive giant ticket sizes.",
+                "Diamond & bridal sets carry far higher margins than plain gold coins."
+            ),
+            equipmentDepreciationRate = 0.003,
+            platformFeeRate = 0.010,
+            blueprint = listOf(
+                BlueprintStep("1. BIS Trust", "100% HUID Hallmarked Gold", "Win family trust with transparent karat-meter testing and BIS hallmarking."),
+                BlueprintStep("2. Bridal Mix", "Gold + High-Margin Diamonds", "Balance 22K wedding gold with high-margin diamond and antique collections."),
+                BlueprintStep("3. Monthly Schemes", "Advance Customer Cash", "Run 11-month gold saving plans so families commit bridal purchases early."),
+                BlueprintStep("4. Heritage Chain", "South & West India Showrooms", "Expand flagship showrooms into major Tier-1 and Tier-2 wedding markets.")
+            )
+        ),
+        BusinessTemplate(
+            id = "bike_manufacturing",
+            name = "Garuda Bikes & Two-Wheeler Plant",
+            sector = "Motorcycles & Scooters Manufacturing",
+            isStarter = false,
+            setupCost = 4_800_000L,
+            baseDailyCustomers = 22,
+            basePrice = 4_600,
+            baseUnitCost = 2_950,
+            gstRate = 0.18,
+            weeklyRent = 52_000L,
+            weeklyUtilities = 34_000L,
+            weeklyMaintenance = 18_000L,
+            spoilageRate = 0.0,
+            defaultUdhaarPct = 20,
+            maxDailyCapacity = 68,
+            tagline = "High-volume Indian commuter motorcycles (125cc–350cc), family scooters, and export two-wheelers.",
+            workingHours = "24×7 Automated Engine & Chassis Assembly",
+            keyRawMaterials = "Steel frames, fuel-injected engines, alloy wheels, tyres, and Tier-1 auto components.",
+            unitBreakdownNote = "36% Gross Margin • 18% GST 2.0 rate for commuter bikes & scooters up to 350cc!",
+            requiredPermitsNote = "ARAI Homologation + Factory Act + Pollution NOC + 18% Auto GST (≤350cc).",
+            realLifeTips = listOf(
+                "Under India's GST 2.0 reform, bikes up to 350cc dropped from 28% to 18% GST—huge demand boost!",
+                "Sign fixed-price metal & component contracts to protect margins from commodity swings.",
+                "Build plants in Tamil Nadu or Maharashtra to cut production cost per bike."
+            ),
+            equipmentDepreciationRate = 0.006,
+            platformFeeRate = 0.008,
+            blueprint = listOf(
+                BlueprintStep("1. Mass Models", "110cc–350cc Commuters", "Launch reliable high-mileage bikes and family scooters suited for Indian roads."),
+                BlueprintStep("2. Vendor Ecosystem", "Tier-1 Auto Parts", "Source tyres, brakes, and wiring locally to keep production costs lean."),
+                BlueprintStep("3. Dealer Grid", "Pan-India Showrooms", "Ship bikes to dealers across Tier-1, Tier-2, and rural Indian districts."),
+                BlueprintStep("4. Global Exports", "Africa, Latin America & Asia", "Export rugged Indian motorcycles worldwide for strong dollar earnings.")
+            )
+        ),
+        BusinessTemplate(
+            id = "infra_construction",
+            name = "BharatBuild Construction & Towers",
+            sector = "Construction, Apartments & Highways",
+            isStarter = false,
+            setupCost = 9_000_000L,
+            baseDailyCustomers = 18,
+            basePrice = 10_500,
+            baseUnitCost = 6_500,
+            gstRate = 0.18,
+            weeklyRent = 78_000L,
+            weeklyUtilities = 42_000L,
+            weeklyMaintenance = 24_000L,
+            spoilageRate = 0.01,
+            defaultUdhaarPct = 25,
+            maxDailyCapacity = 58,
+            tagline = "Large-scale residential apartments, commercial IT towers, highway EPC, and urban redevelopment.",
+            workingHours = "07:00 AM – 07:00 PM (Multi-Site Heavy Construction)",
+            keyRawMaterials = "Ready-mix concrete, TMT steel bars, cranes, earthmovers, cement, and structural engineers.",
+            unitBreakdownNote = "38% Project Margin • 18% GST on cement & commercial construction; surges in housing & infra booms.",
+            requiredPermitsNote = "RERA Project Registration + Class-1 PWD Contractor Licence + Environmental NOC.",
+            realLifeTips = listOf(
+                "Government infrastructure budgets and housing booms multiply construction profits.",
+                "Keep healthy cash reserves—large construction projects have 25% milestone receivables.",
+                "Use commodity procurement hedges to lock in steel and cement costs."
+            ),
+            equipmentDepreciationRate = 0.005,
+            platformFeeRate = 0.008,
+            blueprint = listOf(
+                BlueprintStep("1. RERA Projects", "Residential & Commercial", "Develop RERA-approved apartments, business parks, and urban redevelopment towers."),
+                BlueprintStep("2. Heavy Fleet", "Cranes & RMC Batching", "Own concrete batching plants and cranes to cut contractor delays."),
+                BlueprintStep("3. Public EPC", "Highways, Bridges & Metro", "Win high-margin state and national infrastructure construction contracts."),
+                BlueprintStep("4. Mega Developer", "National Skyline Builder", "Deliver landmark projects across Bengaluru, Mumbai, Delhi NCR, and Hyderabad.")
+            )
+        ),
+        BusinessTemplate(
+            id = "cinema_media",
+            name = "Navrang Multiplex & Film Studios",
+            sector = "Cinema, Multiplex & Entertainment",
+            isStarter = false,
+            setupCost = 12_000_000L,
+            baseDailyCustomers = 95,
+            basePrice = 1_650,
+            baseUnitCost = 790,
+            gstRate = 0.18,
+            weeklyRent = 125_000L,
+            weeklyUtilities = 52_000L,
+            weeklyMaintenance = 28_000L,
+            spoilageRate = 0.02,
+            defaultUdhaarPct = 5,
+            maxDailyCapacity = 220,
+            tagline = "Luxury Dolby Atmos multiplex cinema chain, high-margin gourmet F&B, and pan-India film distribution.",
+            workingHours = "09:00 AM – 01:00 AM (4–5 Daily Shows + Weekend Blockbusters)",
+            keyRawMaterials = "Film distributor revenue share, 4K laser projectors, gourmet popcorn/F&B, and mall leases.",
+            unitBreakdownNote = "52% Blended Margin (Tickets + 75%-margin F&B & on-screen ads) • 18% GST.",
+            requiredPermitsNote = "District Cinema Licence + Fire & Electrical Safety NOC + FSSAI F&B + GSTIN.",
+            realLifeTips = listOf(
+                "Popcorn, beverages, and pre-show ads generate the highest profit per moviegoer!",
+                "Festive holidays and summer vacations pack weekend shows to 95%+ occupancy.",
+                "Add IMAX/Dolby premium screens in Sector Ops to raise average ticket prices."
+            ),
+            equipmentDepreciationRate = 0.005,
+            platformFeeRate = 0.045,
+            blueprint = listOf(
+                BlueprintStep("1. Mall Multiplex", "6–8 Dolby Screens", "Open a prime mall multiplex with recliner lounges and crystal-clear 4K laser projection."),
+                BlueprintStep("2. Gourmet F&B", "High-Margin Concessions", "Design fast-service popcorn, coffee, and snack counters that double spend per guest."),
+                BlueprintStep("3. Screen Ads", "Brand & Trailer Revenue", "Sell local and national cinema ad slots before every movie screening."),
+                BlueprintStep("4. Film Studio", "Regional & Pan-India Hits", "Co-produce and distribute Kannada, Hindi, Tamil, and Telugu blockbusters.")
+            )
+        ),
+        BusinessTemplate(
+            id = "electronics_semicon",
+            name = "IndiChip Electronics & Semicon Plant",
+            sector = "Electronics, Phones & Semiconductors",
+            isStarter = false,
+            setupCost = 19_500_000L,
+            baseDailyCustomers = 26,
+            basePrice = 10_800,
+            baseUnitCost = 6_350,
+            gstRate = 0.18,
+            weeklyRent = 128_000L,
+            weeklyUtilities = 78_000L,
+            weeklyMaintenance = 42_000L,
+            spoilageRate = 0.01,
+            defaultUdhaarPct = 20,
+            maxDailyCapacity = 85,
+            tagline = "Make-in-India smartphone & smart TV assembly, SMT PCB fabrication, and OSAT chip packaging.",
+            workingHours = "24×7 ISO Cleanroom Manufacturing Shifts",
+            keyRawMaterials = "Silicon wafers, OLED display panels, SMT chips, lithium cells, and cleanroom power.",
+            unitBreakdownNote = "41% Gross Margin • 18% GST (Phones, TVs & ACs under GST 2.0) + Export PLI tailwinds.",
+            requiredPermitsNote = "BIS Electronics Certification + MeitY PLI / ISM Approval + ISO Cleanroom.",
+            realLifeTips = listOf(
+                "Cleanroom yield is everything—upgrade defect testing to keep scrap losses under 2%.",
+                "Export booms and Tech Disruption waves dramatically lift electronics & chip orders.",
+                "Sign fixed-price component hedges to cushion global chip & dollar swings."
+            ),
+            equipmentDepreciationRate = 0.006,
+            platformFeeRate = 0.008,
+            blueprint = listOf(
+                BlueprintStep("1. SMT Assembly", "Phones, PCBs & Wearables", "Launch automated surface-mount electronics lines for smartphones and smart appliances."),
+                BlueprintStep("2. Cleanroom OSAT", "Chip Testing & Packaging", "Step into high-value semiconductor assembly and testing under India's chip mission."),
+                BlueprintStep("3. Quality Yield", "98%+ Defect-Free Output", "Invest in optical inspection robotics to qualify for global OEM supply chains."),
+                BlueprintStep("4. Global OEM", "Export Made-in-India Tech", "Supply devices and chips to domestic brands, EV makers, and international buyers.")
+            )
+        ),
+        BusinessTemplate(
+            id = "car_manufacturing",
+            name = "Maharaja Motors Car & SUV Plant",
+            sector = "Automobile & Car Manufacturing",
+            isStarter = false,
+            setupCost = 36_000_000L,
+            baseDailyCustomers = 24,
+            basePrice = 21_500,
+            baseUnitCost = 12_900,
+            gstRate = 0.18,
+            weeklyRent = 210_000L,
+            weeklyUtilities = 125_000L,
+            weeklyMaintenance = 72_000L,
+            spoilageRate = 0.0,
+            defaultUdhaarPct = 20,
+            maxDailyCapacity = 72,
+            tagline = "Full-scale Indian automobile factory building hatchbacks, compact SUVs, and flagship hybrid/SUV cars.",
+            workingHours = "24×7 Robotic Press, Paint & Final Assembly Plant",
+            keyRawMaterials = "Automotive sheet steel, powertrains, alloy wheels, infotainment chips, and robotic paint lines.",
+            unitBreakdownNote = "40% Gross Margin • 18% GST 2.0 on compact cars (<4m) & strong export volume (40% on luxury >4m SUVs).",
+            requiredPermitsNote = "ARAI Crash & Emission Approval (BS6+) + Mega Factory Licence + Global Export IEC.",
+            realLifeTips = listOf(
+                "India's GST 2.0 cut small car GST to 18%, making mass-market Indian cars boom!",
+                "Build supporting factories in Tamil Nadu, Gujarat, or Maharashtra to slash unit costs.",
+                "Pair with Global Hubs to export Indian-engineered cars to Middle East, Africa, and Europe."
+            ),
+            equipmentDepreciationRate = 0.006,
+            platformFeeRate = 0.008,
+            blueprint = listOf(
+                BlueprintStep("1. Mega Auto Plant", "Stamping, Weld & Paint", "Commission a modern robotic automotive plant for compact hatchbacks and SUVs."),
+                BlueprintStep("2. 5-Star Safety", "Bharat NCAP Engineered", "Design safe, high-mileage Indian cars with strong after-sales spare networks."),
+                BlueprintStep("3. Dealer Empire", "Nationwide Showrooms", "Deliver monthly wholesale car lots to dealerships across every Indian state."),
+                BlueprintStep("4. Global Automaker", "World #1 Auto Conglomerate", "Export flagship SUVs globally to power your climb to World Rank #1.")
+            )
         )
     )
 
@@ -663,6 +1016,56 @@ object CompanyCatalog {
             ProductSku("sku_hd_opd", "Specialist OPD & Health Checkups", 3_200, 1_500, 0.40, 180),
             ProductSku("sku_hd_diag", "MRI, CT Scan & Pathology Panels", 6_500, 3_100, 0.35, 140),
             ProductSku("sku_hd_surg", "Inpatient Ward, ICU & Surgery", 18_500, 9_800, 0.25, 90)
+        ),
+        "it_software_services" to listOf(
+            ProductSku("sku_it_web", "Custom Web & Mobile App Sprints", 2_800, 1_150, 0.45, 130),
+            ProductSku("sku_it_erp", "Enterprise ERP & Cloud Setup", 4_200, 1_750, 0.35, 100),
+            ProductSku("sku_it_amc", "24×7 Managed IT & AMC Support", 2_100, 820, 0.20, 140)
+        ),
+        "building_reconstruction" to listOf(
+            ProductSku("sku_br_home", "Full Home Remodeling & Civil Work", 4_800, 2_750, 0.45, 110),
+            ProductSku("sku_br_int", "Modular Kitchen & Office Interiors", 6_200, 3_400, 0.35, 95),
+            ProductSku("sku_br_wp", "Structural Repair & Waterproofing", 3_100, 1_650, 0.20, 125)
+        ),
+        "saas_tech_startup" to listOf(
+            ProductSku("sku_sa_pro", "B2B AI SaaS Pro Subscription", 1_950, 580, 0.45, 180),
+            ProductSku("sku_sa_app", "Mobile App & Game In-App Packs", 1_200, 360, 0.35, 220),
+            ProductSku("sku_sa_ent", "Enterprise API & White-Label Plan", 5_400, 1_650, 0.20, 100)
+        ),
+        "auto_dealership_service" to listOf(
+            ProductSku("sku_ad_sale", "New & Used Car/Bike Delivery", 9_500, 6_800, 0.40, 110),
+            ProductSku("sku_ad_srv", "Periodic Service & Detailing Bay", 3_400, 1_650, 0.35, 150),
+            ProductSku("sku_ad_prt", "OEM Spare Parts, Tyres & Insurance", 2_600, 1_450, 0.25, 170)
+        ),
+        "gold_jewellery" to listOf(
+            ProductSku("sku_gj_22k", "22K BIS-Hallmarked Bridal Gold", 16_500, 13_400, 0.50, 100),
+            ProductSku("sku_gj_dia", "Certified Diamond & Polki Sets", 24_000, 16_200, 0.30, 75),
+            ProductSku("sku_gj_slv", "Silver Pooja Articles & Coins", 5_500, 4_100, 0.20, 140)
+        ),
+        "bike_manufacturing" to listOf(
+            ProductSku("sku_bm_125", "125cc Commuter Motorcycle Lot", 14_000, 8_900, 0.45, 95),
+            ProductSku("sku_bm_sct", "Family Automatic Scooter Lot", 12_500, 7_950, 0.35, 105),
+            ProductSku("sku_bm_350", "350cc Highway Cruiser Bike Lot", 22_000, 13_500, 0.20, 70)
+        ),
+        "infra_construction" to listOf(
+            ProductSku("sku_ic_apt", "Residential Apartment Tower Floors", 26_000, 16_200, 0.45, 90),
+            ProductSku("sku_ic_com", "Commercial IT Park & Mall Builds", 32_000, 19_800, 0.35, 75),
+            ProductSku("sku_ic_hwy", "Highway, Flyover & Civil EPC", 22_000, 13_600, 0.20, 85)
+        ),
+        "cinema_media" to listOf(
+            ProductSku("sku_cm_tkt", "Dolby Atmos & Recliner Tickets", 1_400, 720, 0.45, 260),
+            ProductSku("sku_cm_fnb", "Gourmet Popcorn, Nachos & Combos", 950, 260, 0.35, 300),
+            ProductSku("sku_cm_ads", "Cinema Screen Ads & Distribution", 4_800, 1_850, 0.20, 120)
+        ),
+        "electronics_semicon" to listOf(
+            ProductSku("sku_es_phn", "5G Smartphone & Tablet Batch", 18_500, 11_200, 0.45, 110),
+            ProductSku("sku_es_tv", "4K Smart TV & Appliance PCB Lot", 14_500, 8_600, 0.35, 120),
+            ProductSku("sku_es_chp", "OSAT Packaged IC & Auto Chips", 28_000, 15_500, 0.20, 90)
+        ),
+        "car_manufacturing" to listOf(
+            ProductSku("sku_cm_hat", "Compact Hatchback (<4m) Dealer Lot", 32_000, 19_600, 0.45, 85),
+            ProductSku("sku_cm_suv", "5-Star Compact & Mid-Size SUV Lot", 44_000, 26_200, 0.35, 75),
+            ProductSku("sku_cm_exp", "Export Hybrid & Fleet Car Lot", 38_000, 22_400, 0.20, 70)
         )
     )
 
@@ -707,7 +1110,17 @@ object CompanyCatalog {
         SupplyContractTemplate("cnt_ev_fleet", "Pan-India Quick-Commerce Fleet", "2,500 Electric Delivery Fleet Order", "ev_manufacturing", 4.25, 65, 30, 32_000L, 190_000L, 290_000L, 12),
         SupplyContractTemplate("cnt_hotel_mice", "India Tech Summit Organizers", "Annual Executive Retreat & Banquet Booking", "boutique_hotel", 4.25, 60, 21, 28_000L, 120_000L, 210_000L, 11),
         SupplyContractTemplate("cnt_cloud_sovereign", "Bharat Digital Public Cloud Tender", "Sovereign AI GPU Cluster Hosting", "cloud_ai_datacenter", 4.30, 75, 30, 72_000L, 480_000L, 720_000L, 15),
-        SupplyContractTemplate("cnt_hosp_tpa", "State Govt & Corporate Health Panel", "Cashless Multi-Specialty Care & Diagnostics", "hospital_diagnostics", 4.30, 75, 30, 88_000L, 550_000L, 850_000L, 16)
+        SupplyContractTemplate("cnt_hosp_tpa", "State Govt & Corporate Health Panel", "Cashless Multi-Specialty Care & Diagnostics", "hospital_diagnostics", 4.30, 75, 30, 88_000L, 550_000L, 850_000L, 16),
+        SupplyContractTemplate("cnt_it_us_client", "Silicon Valley SaaS Partner", "Offshore Full-Stack Dev & Cloud SLA", "it_software_services", 4.10, 30, 14, 2_100L, 5_000L, 12_000L, 5),
+        SupplyContractTemplate("cnt_recon_bank", "Coastal Bank Branch Rollout", "12-Branch Interior & Civil Reconstruction", "building_reconstruction", 4.10, 35, 21, 3_200L, 10_000L, 20_000L, 6),
+        SupplyContractTemplate("cnt_saas_enterprise", "Pan-India Retail Tech Alliance", "5,000-Seat Annual AI SaaS Licence", "saas_tech_startup", 4.15, 40, 21, 5_400L, 16_000L, 35_000L, 7),
+        SupplyContractTemplate("cnt_auto_dealer_fleet", "State Taxi & Corporate Fleet", "Annual Fleet Servicing & Spares AMC", "auto_dealership_service", 4.15, 45, 21, 8_200L, 30_000L, 52_000L, 8),
+        SupplyContractTemplate("cnt_gold_corporate", "Festive Corporate Gold Coin Order", "BIS 22K Diwali Employee Gold Coins", "gold_jewellery", 4.20, 50, 14, 15_000L, 65_000L, 95_000L, 9),
+        SupplyContractTemplate("cnt_bike_export", "East Africa Mobility Importers", "1,500 Commuter Motorcycle Export Order", "bike_manufacturing", 4.20, 55, 30, 26_000L, 140_000L, 220_000L, 11),
+        SupplyContractTemplate("cnt_infra_metro", "Urban Smart-City Authority", "Elevated Corridor & Civic Reconstruction", "infra_construction", 4.25, 65, 30, 48_000L, 280_000L, 420_000L, 13),
+        SupplyContractTemplate("cnt_cinema_studio", "Pan-India Blockbuster Studio", "Festive 12-City Theatrical Showcase", "cinema_media", 4.20, 55, 21, 52_000L, 220_000L, 360_000L, 12),
+        SupplyContractTemplate("cnt_semicon_oem", "Global Smartphone & EV OEM", "Custom PCB & Semiconductor Chip Supply", "electronics_semicon", 4.30, 70, 30, 82_000L, 480_000L, 760_000L, 15),
+        SupplyContractTemplate("cnt_car_export", "Gulf & Europe Auto Distributors", "2,000 Made-in-India Compact SUV Export", "car_manufacturing", 4.30, 75, 30, 125_000L, 750_000L, 1_200_000L, 18)
     )
 
     // 6 Franchise Deals (including legacy IDs preserved for backward compatibility!)
@@ -717,7 +1130,9 @@ object CompanyCatalog {
         FranchisePartnerDeal("fr_kitchen_cloud", "Bengaluru & Mysuru", "SpiceBox Cloud Kitchen Brand Franchise", "spice_cloud_kitchen", 75_000L, 1_650L, 55),
         FranchisePartnerDeal("fr_d2c_kiosk", "Kochi & Hyderabad", "Bharat D2C Flagship Experience Hub", "d2c_commerce", 85_000L, 1_850L, 58),
         FranchisePartnerDeal("fr_pharmacy_chain", "Hubballi & Belagavi", "Arogya 24×7 Franchise Medical Store", "pharmacy_store", 160_000L, 3_400L, 62),
-        FranchisePartnerDeal("fr_logistics_hub", "Chennai & Kolkata", "SwiftRoute Regional Franchise Depot", "logistics_tech", 180_000L, 3_600L, 65)
+        FranchisePartnerDeal("fr_logistics_hub", "Chennai & Kolkata", "SwiftRoute Regional Franchise Depot", "logistics_tech", 180_000L, 3_600L, 65),
+        FranchisePartnerDeal("fr_recon_studio", "Mysuru & Mangaluru", "Nirmaan Renovation & Interior Studio Franchise", "building_reconstruction", 95_000L, 2_100L, 56),
+        FranchisePartnerDeal("fr_auto_service", "Pune, Surat & Nashik", "DesiWheels Express Car & Bike Service Hub", "auto_dealership_service", 240_000L, 5_200L, 64)
     )
 
     val businessUpgrades: List<BusinessUpgrade> = listOf(
