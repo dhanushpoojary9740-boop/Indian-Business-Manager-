@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dhanush.bharatvyaparpro.data.GameCatalog
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
+import com.dhanush.bharatvyaparpro.engine.EconomyEngine
 import com.dhanush.bharatvyaparpro.model.GameState
 import com.dhanush.bharatvyaparpro.ui.components.LedgerRow
 import com.dhanush.bharatvyaparpro.ui.components.SectionCard
@@ -51,6 +52,7 @@ fun LazyListScope.corporateAndEstateSection(
                 StatTile("USD / INR", String.format(Locale.US, "₹%.2f", macro.usdInrRate), GoldChampagne, Modifier.weight(1f))
             }
             Spacer(modifier = Modifier.height(6.dp))
+            Text("Market Regime: ${EconomyEngine.getMarketRegimeLabel(macro.marketRegime)}", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
             Text(macro.policyNote, fontSize = 11.5.sp, color = GoldChampagne)
         }
     }
@@ -114,6 +116,67 @@ fun LazyListScope.corporateAndEstateSection(
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold
                 )
+            }
+        }
+    }
+
+
+    // UPDATE v26: Board of Directors Shareholder Voting
+    item(key = "corp_board_voting_card") {
+        val daysSinceVote = s.totalDays - s.lastBoardVoteDay
+        val canVoteNow = s.corporateOffice.officeLevel >= 1 && (s.lastBoardVoteDay == 0L || daysSinceVote >= 7L)
+        SectionCard(
+            title = "Board of Directors — Shareholder Voting",
+            badge = if (canVoteNow) "Vote Open" else "Cooldown ${7L - daysSinceVote}d",
+            badgeColor = if (canVoteNow) EmeraldBright else GoldAccent,
+            subtitle = "Submit strategic resolutions. Votes are weighted across your Promoter stake (${String.format(Locale.US, "%.0f%%", s.ipoState.promoterOwnershipPct)}), C-Suite loyalty, and Institutional alignment.",
+            accentBorder = true
+        ) {
+            GameCatalog.boardProposals.forEach { prop ->
+                val locked = s.corporateOffice.officeLevel < prop.minOfficeLevel
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(prop.title, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(prop.category, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                        }
+                        Text(prop.description, fontSize = 11.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Button(
+                            onClick = { vm.submitBoardProposal(prop.id) },
+                            enabled = !locked && canVoteNow,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                when {
+                                    locked -> "Requires Corporate HQ Level ${prop.minOfficeLevel}"
+                                    !canVoteNow -> "Board Meets Again in ${7L - daysSinceVote}d"
+                                    else -> "Call Board Vote (${if (prop.cashDelta >= 0) "+" else ""}${BusinessEngine.formatINR(prop.cashDelta)})"
+                                },
+                                fontSize = 11.5.sp
+                            )
+                        }
+                    }
+                }
+            }
+            if (s.boardVoteHistory.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("RECENT BOARD RESOLUTIONS", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                s.boardVoteHistory.take(4).forEach { vr ->
+                    LedgerRow(
+                        label = "Day ${vr.dayNumber} • ${vr.title}",
+                        value = if (vr.passed) "PASSED (${vr.votesForPct}%)" else "REJECTED (${vr.votesForPct}%)",
+                        valueColor = if (vr.passed) EmeraldBright else RedLoss
+                    )
+                }
             }
         }
     }

@@ -368,6 +368,57 @@ fun LazyListScope.businessesSection(
         }
     }
 
+
+    // UPDATE v26: R&D Lab & Proprietary Patents (Competitive Moat)
+    item(key = "biz_rd_patents_card") {
+        val moatScore = BusinessEngine.getPatentMoatScore(s)
+        SectionCard(
+            title = "R&D Lab & Proprietary Patents",
+            badge = "${s.unlockedPatentIds.size} / ${GameCatalog.patentCatalog.size} • Moat $moatScore",
+            badgeColor = PurpleRoyal,
+            subtitle = "Research proprietary IP to cut unit costs permanently, boost demand, slow rivals, and grow Balance Sheet intangibles.",
+            accentBorder = true
+        ) {
+            GameCatalog.patentCatalog.forEach { pat ->
+                val owned = pat.id in s.unlockedPatentIds
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (owned) PurpleRoyal.copy(alpha = 0.14f) else BgCard,
+                    border = BorderStroke(1.dp, if (owned) PurpleRoyal.copy(alpha = 0.65f) else BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(pat.name, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, modifier = Modifier.weight(1f))
+                            Text(pat.sectorTag, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PurpleRoyal)
+                        }
+                        Text(
+                            "-${pat.costReductionPct}% Unit Cost • +${pat.demandBoostPct}% Demand • IP Value ${BusinessEngine.formatINR(pat.assetValuation)}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = EmeraldBright
+                        )
+                        Text(pat.description, fontSize = 11.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        if (owned) {
+                            Text("PATENT GRANTED & ACTIVE ✓", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        } else {
+                            Button(
+                                onClick = { vm.researchPatent(pat.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Fund R&D Patent (${BusinessEngine.formatINR(pat.researchCost)})", fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // 5. Complete Dossier
     item(key = "biz_complete_guide_card") {
         SectionCard(

@@ -6,14 +6,16 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dhanush.bharatvyaparpro.data.GameCatalog
 import com.dhanush.bharatvyaparpro.engine.AccountingEngine
+import com.dhanush.bharatvyaparpro.engine.EconomyEngine
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
 import com.dhanush.bharatvyaparpro.model.GameState
 import com.dhanush.bharatvyaparpro.model.OwnedBusiness
@@ -29,6 +31,108 @@ fun LazyListScope.empireHqSection(
     vm: GameViewModel,
     onNavigateTab: (Int) -> Unit
 ) {
+
+    // UPDATE v26: Executive Pending Decisions Inbox & Universal Quick Search
+    item(key = "hq_terminal_inbox_search_card") {
+        var searchQuery by remember { mutableStateOf("") }
+        val openComplaintsTotal = s.ownedBusinesses.sumOf { it.openComplaints }
+        val refiQuote = AccountingEngine.getRefinanceQuote(s)
+        val goalReady = BusinessEngine.getCurrentBusinessGoal(s)?.isReadyToClaim == true
+        val boardReady = s.corporateOffice.officeLevel >= 1 && (s.lastBoardVoteDay == 0L || (s.totalDays - s.lastBoardVoteDay) >= 7L)
+
+        val pendingItems = buildList {
+            if (s.activeEvent != null) add(Triple("DECISION", "Resolve active scenario: ${s.activeEvent.title}", 0))
+            if (openComplaintsTotal > 0) add(Triple("OPS SLA", "$openComplaintsTotal open client complaint(s) hurting demand", 1))
+            if (refiQuote.canRefinance) add(Triple("FINANCE", "Refinance debt to save ~${BusinessEngine.formatINR(refiQuote.annualInterestSavings)}/yr", 4))
+            if (boardReady) add(Triple("BOARD", "Board of Directors vote is open for a new resolution", 2))
+            if (goalReady) add(Triple("MILESTONE", "Goal reward ready to claim in HQ!", 0))
+        }
+
+        SectionCard(
+            title = "Executive Terminal — Inbox & Search",
+            badge = if (pendingItems.isEmpty()) "All Clear ✓" else "${pendingItems.size} Action(s)",
+            badgeColor = if (pendingItems.isEmpty()) EmeraldBright else GoldAccent,
+            subtitle = "Market Regime: ${EconomyEngine.getMarketRegimeLabel(s.macroEconomy.marketRegime)}",
+            accentBorder = true
+        ) {
+            if (pendingItems.isNotEmpty()) {
+                pendingItems.forEach { (tag, text, destTab) ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp)
+                            .clickable { onNavigateTab(destTab) },
+                        shape = RoundedCornerShape(9.dp),
+                        color = GoldAccent.copy(alpha = 0.10f),
+                        border = BorderStroke(1.dp, BorderGold)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("[$tag] $text", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary, modifier = Modifier.weight(1f))
+                            Text("OPEN →", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                label = { Text("Search companies, patents, stocks, cities, execs...", fontSize = 11.5.sp) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+
+            if (searchQuery.isNotBlank()) {
+                val q = searchQuery.trim()
+                val matches = buildList {
+                    GameCatalog.businesses.filter { it.name.contains(q, true) || it.sector.contains(q, true) }
+                        .forEach { add(Triple("COMPANY", it.name, 1)) }
+                    GameCatalog.patentCatalog.filter { it.name.contains(q, true) || it.sectorTag.contains(q, true) }
+                        .forEach { add(Triple("PATENT", it.name, 1)) }
+                    GameCatalog.executiveRoles.filter { it.title.contains(q, true) }
+                        .forEach { add(Triple("C-SUITE", it.title, 2)) }
+                    GameCatalog.realEstateCatalog.filter { it.name.contains(q, true) || it.cityTag.contains(q, true) }
+                        .forEach { add(Triple("REAL ESTATE", it.name, 2)) }
+                    GameCatalog.expansionCities.filter { it.name.contains(q, true) }
+                        .forEach { add(Triple("CITY HUB", it.name, 3)) }
+                    GameCatalog.worldZones.filter { it.name.contains(q, true) }
+                        .forEach { add(Triple("GLOBAL HUB", it.name, 3)) }
+                    GameCatalog.treasuryStocks.filter { it.symbol.contains(q, true) || it.name.contains(q, true) }
+                        .forEach { add(Triple("NSE STOCK", "${it.symbol} • ${it.name}", 4)) }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                if (matches.isEmpty()) {
+                    Text("No matching empire assets found for '$q'.", fontSize = 11.5.sp, color = TextMuted)
+                } else {
+                    matches.take(5).forEach { (cat, label, tabIdx) ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp)
+                                .clickable { onNavigateTab(tabIdx) },
+                            shape = RoundedCornerShape(8.dp),
+                            color = BgCard,
+                            border = BorderStroke(1.dp, BorderSlate)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("$cat • $label", fontSize = 11.5.sp, color = TextPrimary, modifier = Modifier.weight(1f))
+                                Text("GO →", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = SkyInfo)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // 1. Road to World No. 1
     item(key = "hq_world_rank_card") {
         SectionCard(

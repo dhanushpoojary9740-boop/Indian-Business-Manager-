@@ -57,7 +57,13 @@ fun LazyListScope.financeSection(
             LedgerRow("Projected Daily Net Cashflow", "${if (fc.dailyNetCashflow >= 0) "+" else ""}${BusinessEngine.formatINR(fc.dailyNetCashflow)}/day", if (fc.dailyNetCashflow >= 0) EmeraldBright else RedLoss)
             LedgerRow("Debt-to-Equity Ratio", String.format(Locale.US, "%.2fx", risk.debtToEquityRatio), if (risk.debtToEquityRatio > 1.5) GoldAccent else EmeraldBright)
             LedgerRow("Current Liquidity Ratio", String.format(Locale.US, "%.2fx", risk.currentRatio), if (risk.currentRatio < 1.0) RedLoss else EmeraldBright)
-            LedgerRow("Interest Coverage Ratio", String.format(Locale.US, "%.1fx", risk.interestCoverageRatio), SkyInfo)
+            val icrText = when {
+                risk.hasZeroDebt && !risk.hasNegativeEbitda -> "Debt-Free (∞)"
+                risk.hasNegativeEbitda -> "Negative EBITDA"
+                else -> String.format(Locale.US, "%.1fx", risk.interestCoverageRatio)
+            }
+            LedgerRow("Interest Coverage Ratio", icrText, if (risk.hasNegativeEbitda) RedLoss else SkyInfo)
+            LedgerRow("Projected Runway", if (fc.runwayDays >= 999) "Cash-Positive (999+ d)" else "${fc.runwayDays} Days", if (fc.runwayDays < 30) RedLoss else EmeraldBright)
             Spacer(modifier = Modifier.height(4.dp))
             Text(risk.advisoryNote, fontSize = 11.5.sp, color = GoldChampagne)
         }
@@ -148,19 +154,30 @@ fun LazyListScope.financeSection(
             badgeColor = GoldAccent,
             subtitle = "Net Worth can be negative if loans and supplier dues are higher than total assets."
         ) {
-            Text("ASSETS (WHAT YOU OWN)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+            Text("CURRENT ASSETS (LIQUID)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
             LedgerRow("Bank Cash", BusinessEngine.formatINR(bs.bankCash), if (bs.bankCash >= 0) EmeraldBright else RedLoss)
-            LedgerRow("Customer Udhaar", BusinessEngine.formatINR(bs.customerUdhaar), GoldAccent)
-            LedgerRow("Stock Inventory", BusinessEngine.formatINR(bs.inventoryOnHand))
-            LedgerRow("Shop & Equipment (Net)", BusinessEngine.formatINR(bs.fixedAssetsNet))
-            LedgerRow("City, World Hubs, Stocks & Personal Assets", BusinessEngine.formatINR(bs.cityHubsAndStocks))
+            LedgerRow("B2B Receivables (A/R)", BusinessEngine.formatINR(bs.customerUdhaar), GoldAccent)
+            LedgerRow("Inventory & Stock", BusinessEngine.formatINR(bs.inventoryOnHand))
+            LedgerRow("Bank Fixed Deposits", BusinessEngine.formatINR(bs.fixedDepositsValue), EmeraldBright)
+            LedgerRow("NSE / BSE Short-Term Stocks", BusinessEngine.formatINR(bs.shortTermInvestments), SkyInfo)
+            LedgerRow("Total Current Assets", BusinessEngine.formatINR(bs.currentAssetsTotal), EmeraldBright, bold = true)
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("NON-CURRENT ASSETS (LONG-TERM)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            LedgerRow("Operating Companies & Equipment (Net)", BusinessEngine.formatINR(bs.fixedAssetsNet))
+            LedgerRow("Commercial Real Estate", BusinessEngine.formatINR(bs.realEstateValue), GoldChampagne)
+            LedgerRow("City Hubs & Global Subsidiaries", BusinessEngine.formatINR(bs.subsidiariesAndHubsValue))
+            LedgerRow("Intangible R&D Patents & IP", BusinessEngine.formatINR(bs.intangiblePatentsValue), PurpleRoyal)
+            LedgerRow("Family Office & Personal Wealth", BusinessEngine.formatINR(bs.familyOfficeAndPersonalValue), GoldAccent)
+            LedgerRow("Total Non-Current Assets", BusinessEngine.formatINR(bs.nonCurrentAssetsTotal), SkyInfo, bold = true)
             LedgerRow("TOTAL ASSETS", BusinessEngine.formatINR(bs.totalAssets), SkyInfo, bold = true)
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text("LIABILITIES (WHAT YOU OWE)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = RedLoss)
-            LedgerRow("Bank Loans", "-${BusinessEngine.formatINR(bLoan)}", RedLoss)
-            LedgerRow("Unpaid Wholesaler Bills", "-${BusinessEngine.formatINR(wPay)}", GoldAccent)
-            LedgerRow("Supplier Credit Lines Owed", "-${BusinessEngine.formatINR(supCred)}", GoldAccent)
+            Text("CURRENT & LONG-TERM LIABILITIES", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = RedLoss)
+            LedgerRow("Vendor Payables (Current)", "-${BusinessEngine.formatINR(wPay)}", GoldAccent)
+            LedgerRow("Supplier Credit Lines (Current)", "-${BusinessEngine.formatINR(supCred)}", GoldAccent)
+            LedgerRow("Bank Debt (Current + Long-Term)", "-${BusinessEngine.formatINR(bLoan)}", RedLoss)
+            LedgerRow("Current / Long-Term Split", "${BusinessEngine.formatINR(bs.currentLiabilitiesTotal)} / ${BusinessEngine.formatINR(bs.longTermLiabilitiesTotal)}", TextMuted)
             LedgerRow("TOTAL LIABILITIES", "-${BusinessEngine.formatINR(bs.totalLiabilities)}", bold = true)
             LedgerRow(
                 "OWNER NET WORTH",

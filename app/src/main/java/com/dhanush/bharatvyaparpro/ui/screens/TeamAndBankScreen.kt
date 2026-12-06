@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.dhanush.bharatvyaparpro.data.GameCatalog
 import com.dhanush.bharatvyaparpro.engine.AccountingEngine
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
+import com.dhanush.bharatvyaparpro.engine.EconomyEngine
 import com.dhanush.bharatvyaparpro.model.GameState
 import com.dhanush.bharatvyaparpro.ui.components.*
 import com.dhanush.bharatvyaparpro.ui.theme.*
@@ -217,6 +218,11 @@ fun LazyListScope.teamAndBankSection(
                     StatTile("Share Price", BusinessEngine.formatPrice(ipo.sharePrice), EmeraldBright, Modifier.weight(1f))
                     StatTile("Market Cap", BusinessEngine.formatINR(BusinessEngine.getMarketCap(s)), GoldAccent, Modifier.weight(1f))
                 }
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatTile("Promoter Stake", String.format(Locale.US, "%.1f%%", ipo.promoterOwnershipPct), SkyInfo, Modifier.weight(1f))
+                    StatTile("Institutions", String.format(Locale.US, "%.1f%% (%.1fx IPO)", ipo.institutionalOwnershipPct, ipo.ipoSubscriptionMultiple), PurpleRoyal, Modifier.weight(1f))
+                }
                 if (s.ipoPriceHistory.size >= 2) {
                     Spacer(modifier = Modifier.height(8.dp))
                     InteractiveStockSparkline(prices = s.ipoPriceHistory)
@@ -250,7 +256,7 @@ fun LazyListScope.teamAndBankSection(
             title = "NSE / BSE Stock Market & Treasury",
             badge = "Portfolio: ${BusinessEngine.formatINR(portVal)}",
             badgeColor = EmeraldBright,
-            subtitle = "Invest surplus company cash in Indian stocks & ETFs with live price charts and weekly dividends.",
+            subtitle = "Market Regime: ${EconomyEngine.getMarketRegimeLabel(s.macroEconomy.marketRegime)} • Live charts & dividends.",
             accentBorder = true
         ) {
             GameCatalog.treasuryStocks.forEach { stock ->
@@ -358,6 +364,155 @@ fun LazyListScope.teamAndBankSection(
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text("Acquire (${BusinessEngine.formatINR(lux.cost)})", fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    }
+
+
+    // UPDATE v26: Family Office & Succession Legacy
+    if (!showBankingOnly) {
+    item(key = "founder_family_office_succession_card") {
+        var heirInput by remember { mutableStateOf(s.succession.heirName.ifBlank { "Aarav ${s.playerName}" }) }
+        val foTotal = AccountingEngine.getFamilyOfficeTotalValue(s)
+        val succ = s.succession
+        val nextTrainFee = 45_000L * (succ.heirTrainingLevel + 1).toLong()
+        SectionCard(
+            title = "Family Office & Succession Planning",
+            badge = "Legacy ${succ.legacyScore}/100",
+            badgeColor = PurpleRoyal,
+            subtitle = "Family Office Value: ${BusinessEngine.formatINR(foTotal)} • Build generational wealth and train your successor.",
+            accentBorder = true
+        ) {
+            Text("FAMILY OFFICE FUNDS", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            Spacer(modifier = Modifier.height(4.dp))
+            GameCatalog.familyOfficeOfferings.forEach { (fId, label, pair) ->
+                val (amt, _) = pair
+                val owned = s.familyOfficeAssets.firstOrNull { it.id == fId }
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            if (owned != null) {
+                                Text(BusinessEngine.formatINR(owned.currentValue), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { vm.investInFamilyOffice(fId) },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(vertical = 4.dp)
+                            ) {
+                                Text("Invest ${BusinessEngine.formatINR(amt)}", fontSize = 11.sp)
+                            }
+                            if (owned != null) {
+                                OutlinedButton(
+                                    onClick = { vm.redeemFamilyOfficeAsset(fId) },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(vertical = 4.dp)
+                                ) {
+                                    Text("Redeem", fontSize = 11.sp, color = GoldAccent)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text("SUCCESSION & FAMILY TRUST", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            Spacer(modifier = Modifier.height(4.dp))
+            if (succ.heirName.isBlank()) {
+                OutlinedTextField(
+                    value = heirInput,
+                    onValueChange = { heirInput = it },
+                    label = { Text("Designate Heir / Successor Name", fontSize = 11.5.sp) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+            } else {
+                LedgerRow("Designated Heir", succ.heirName, GoldChampagne, bold = true)
+                LedgerRow("Heir Readiness Level", "Level ${succ.heirTrainingLevel} / 5", EmeraldBright)
+                LedgerRow("Family Trust Status", if (succ.familyTrustEstablished) "Active & Protected ✓" else "Unlocks at Level 3", SkyInfo)
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Button(
+                onClick = { vm.appointOrMentorHeir(heirInput) },
+                enabled = succ.heirTrainingLevel < 5,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(
+                    if (succ.heirTrainingLevel < 5)
+                        "Mentor Successor to Lvl ${succ.heirTrainingLevel + 1} (${BusinessEngine.formatINR(nextTrainFee)})"
+                    else
+                        "Succession Plan Complete ✓",
+                    fontSize = 11.5.sp
+                )
+            }
+        }
+    }
+    }
+
+    // UPDATE v25: Hardened 3-Slot Checksum Save Recovery Center
+    if (!showBankingOnly) {
+    item(key = "save_recovery_slots_card") {
+        val slots = vm.saveSlots
+        SectionCard(
+            title = "Hardened Save Recovery (3-Slot CRC32)",
+            badge = "${slots.count { it.checksumValid }} Verified",
+            badgeColor = EmeraldBright,
+            subtitle = "Every auto-save rotates across 3 CRC32-verified slots to prevent corruption."
+        ) {
+            if (slots.isEmpty()) {
+                Text("No rotating save slots recorded yet.", fontSize = 11.5.sp, color = TextMuted)
+            } else {
+                slots.forEach { slot ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                        shape = RoundedCornerShape(9.dp),
+                        color = BgCard,
+                        border = BorderStroke(1.dp, if (slot.checksumValid) EmeraldPrimary.copy(alpha = 0.45f) else RedLoss)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "Slot #${slot.slotIndex + 1} • ${if (slot.checksumValid) "VERIFIED ✓" else "CORRUPT"}",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (slot.checksumValid) EmeraldBright else RedLoss
+                                )
+                                Text(
+                                    "Day ${slot.dayNumber} • ${slot.companyName} • NW ${BusinessEngine.formatINR(slot.netWorth)}",
+                                    fontSize = 11.sp,
+                                    color = TextMuted
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { vm.restoreSaveSlot(slot.slotIndex) },
+                                enabled = slot.checksumValid,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                            ) {
+                                Text("Restore", fontSize = 11.sp)
                             }
                         }
                     }
