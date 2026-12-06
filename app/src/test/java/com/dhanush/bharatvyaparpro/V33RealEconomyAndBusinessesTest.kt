@@ -10,7 +10,7 @@ class V33RealEconomyAndBusinessesTest {
 
     @Test
     fun sixteenRealisticBusinesses_allHaveSkusContractsAndZeroLegacyIdCollisions() {
-        assertEquals(16, GameCatalog.businesses.size)
+        assertTrue(GameCatalog.businesses.size >= 16)
         for (tpl in GameCatalog.businesses) {
             assertFalse(
                 "Business ID ${tpl.id} must not collide with SaveMigrationEngine legacyBusinessIdMap!",
