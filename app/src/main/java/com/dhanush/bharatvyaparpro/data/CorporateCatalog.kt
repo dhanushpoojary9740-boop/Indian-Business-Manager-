@@ -210,86 +210,86 @@ object CorporateCatalog {
     val realEstateCatalog: List<RealEstateTemplate> = listOf(
         RealEstateTemplate(
             id = "re_shop_complex",
-            name = "Commercial Business Plaza",
+            name = "High-Street Commercial Shop",
             cityTag = "Udupi – Brahmavara",
-            purchaseCost = 450_000L,
-            dailyRentIncome = 2_400L,
+            purchaseCost = 1_500_000L,
+            dailyRentIncome = 2_200L,
             weeklyAppreciationPct = 0.0025,
             rentDiscountPct = 10,
-            description = "Own Grade-B commercial offices: earn daily lease income and cut office rent by 10%."
+            description = "Own a prime Tier-2 town commercial shop (₹15L): earn daily rent and cut shop rent by 10%."
         ),
         RealEstateTemplate(
             id = "re_logistics_park",
-            name = "NH-66 Logistics & Tech Park",
+            name = "NH-66 Warehouse & Logistics Shed",
             cityTag = "Mangaluru Port Corridor",
-            purchaseCost = 1_850_000L,
-            dailyRentIncome = 9_500L,
+            purchaseCost = 4_500_000L,
+            dailyRentIncome = 6_800L,
             weeklyAppreciationPct = 0.0032,
             rentDiscountPct = 15,
-            description = "High-yield industrial & warehouse campus leased to corporate tenants (-15% rent)."
+            description = "Industrial warehouse plot (₹45L) leased to corporate distributors (-15% own rent)."
         ),
         RealEstateTemplate(
             id = "re_city_mall",
-            name = "Bengaluru IT & Retail Campus",
+            name = "Bengaluru Commercial & IT Floor",
             cityTag = "Bengaluru ORR",
-            purchaseCost = 7_500_000L,
-            dailyRentIncome = 38_000L,
+            purchaseCost = 15_000_000L,
+            dailyRentIncome = 24_000L,
             weeklyAppreciationPct = 0.0040,
             rentDiscountPct = 20,
-            description = "Flagship tech campus generating steady metro lease cash flow and strong appreciation."
+            description = "Grade-A Bengaluru commercial floor (₹1.50 Cr) with strong IT lease yields (-20% rent)."
         ),
         RealEstateTemplate(
             id = "re_business_tower",
-            name = "Bharat Corporate BKC Sky Tower",
+            name = "Mumbai BKC Corporate Tower Floor",
             cityTag = "Mumbai BKC",
-            purchaseCost = 28_000_000L,
-            dailyRentIncome = 145_000L,
+            purchaseCost = 65_000_000L,
+            dailyRentIncome = 105_000L,
             weeklyAppreciationPct = 0.0048,
             rentDiscountPct = 25,
-            description = "Iconic Grade-A corporate headquarters tower with blue-chip tenants."
+            description = "Prime Mumbai BKC landmark commercial asset (₹6.50 Cr) leased to blue-chip banks."
         )
     )
 
     val luxuryAssets: List<LuxuryAssetTemplate> = listOf(
         LuxuryAssetTemplate(
             id = "lux_sedan",
-            name = "Executive Luxury Electric Sedan",
-            category = "PRIVATE VEHICLE",
-            cost = 95_000L,
-            assetValue = 85_000L,
+            name = "Luxury Electric SUV / Sedan",
+            category = "CAR",
+            cost = 2_400_000L,
+            assetValue = 2_100_000L,
             reputationGain = 4,
             stressRelief = 8,
-            description = "Chauffeur-driven flagship EV sedan for stress-free executive travel."
+            description = "₹24 Lakh flagship EV car for comfortable highway and city travel."
         ),
         LuxuryAssetTemplate(
             id = "lux_villa",
             name = "Coastal Sea-View Estate Villa",
-            category = "LUXURY HOME",
-            cost = 1_200_000L,
-            assetValue = 1_350_000L,
+            category = "HOME",
+            cost = 18_000_000L,
+            assetValue = 19_500_000L,
             reputationGain = 8,
             stressRelief = 18,
-            description = "Private architectural estate along the Karnataka coast that appreciates in family wealth."
+            description = "₹1.80 Cr private villa along the Karnataka coast that builds family wealth."
         ),
         LuxuryAssetTemplate(
             id = "lux_yacht",
             name = "Arabian Sea Motor Yacht",
             category = "YACHT",
-            cost = 8_500_000L,
-            assetValue = 8_000_000L,
+            cost = 85_000_000L,
+            assetValue = 80_000_000L,
             reputationGain = 14,
             stressRelief = 25,
-            description = "Host global investors and board retreats aboard your private coastal yacht."
+            description = "₹8.50 Cr luxury yacht to host global investors and business partners."
         ),
         LuxuryAssetTemplate(
             id = "lux_jet",
-            name = "Intercontinental Private Business Jet",
-            category = "PRIVATE JET",
-            cost = 24_000_000L,
-            assetValue = 23_000_000L,
+            name = "Private Business Jet",
+            category = "JET",
+            cost = 350_000_000L,
+            assetValue = 330_000_000L,
             reputationGain = 20,
             stressRelief = 30,
-            description = "Fly direct between Mumbai, Dubai, Singapore, London, and New York for global M&A."
+            description = "₹35 Cr long-range private jet for direct Mumbai, Dubai, London, and New York trips."
         )
     )
 
@@ -409,11 +409,11 @@ object CorporateCatalog {
     )
 
     val staffRoles: List<StaffRole> = listOf(
-        StaffRole("helper", "Operations Analyst", 2_500L, 18, 4, "Streamlines daily workflows and client delivery (+18 daily capacity)."),
-        StaffRole("operator", "Senior Product Engineer", 4_500L, 28, 6, "Improves product quality and throughput (+28 daily capacity)."),
-        StaffRole("accountant", "Chartered Accountant & Tax Lead", 5_500L, 8, 8, "Cuts GST leaks by 15% and speeds up B2B Receivables (A/R) recovery."),
-        StaffRole("sales_exec", "Enterprise Sales Director", 6_000L, 20, 5, "Brings +12% extra B2B & retail clients every week."),
-        StaffRole("manager", "VP of Operations", 9_500L, 40, 14, "Runs multi-unit operations smoothly (+40 capacity, major stress relief).")
+        StaffRole("helper", "Shop / Ops Helper (₹13K/mo)", 3_000L, 18, 4, "Helps with daily orders, packing, and counters (+18 daily capacity)."),
+        StaffRole("operator", "Skilled Chef / Tech / Pharmacist (₹22K/mo)", 5_000L, 28, 6, "Boosts daily output and service quality (+28 daily capacity)."),
+        StaffRole("accountant", "Accountant & GST Executive (₹28K/mo)", 6_500L, 8, 8, "Saves 15% GST leaks and collects pending customer bills faster."),
+        StaffRole("sales_exec", "Sales & Marketing Lead (₹35K/mo)", 8_000L, 20, 5, "Brings +12% more daily buyers across your businesses."),
+        StaffRole("manager", "Store / Operations Manager (₹52K/mo)", 12_000L, 40, 14, "Manages daily branches smoothly (+40 capacity, big stress relief).")
     )
 
     val licenses: List<BusinessLicense> = listOf(
