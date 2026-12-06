@@ -3,28 +3,48 @@ package com.dhanush.bharatvyaparpro
 import com.dhanush.bharatvyaparpro.engine.AccountingEngine
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
 import com.dhanush.bharatvyaparpro.model.*
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.*
 import org.junit.Test
 
 class AccountingEngineTest {
 
     @Test
-    fun balanceSheetEquation_holdsWithDisaggregatedCurrentAndNonCurrent() {
+    fun balanceSheetEquation_holdsWithEquityBreakdown() {
         val state = BusinessEngine.createNewGame("Dhanush", "Mumbai", "Bharat Corp", 500_000L, 150_000L, "d2c_commerce")
             .copy(
                 unlockedPatentIds = listOf("pat_ai_ad_engine"),
                 fixedDeposits = listOf(FixedDepositAccount("fd1", "14d FD", 50_000L, 0.07, 1L, 15L)),
-                familyOfficeAssets = listOf(FamilyOfficeAsset("fo1", "Bond", "CORE", 100_000L, 102_000L, 0.0002))
+                familyOfficeAssets = listOf(FamilyOfficeAsset("fo1", "Bond", "CORE", 100_000L, 102_000L, 0.0002)),
+                vcPortfolio = listOf(VentureInvestment("vc1", "KrishiPay", "FinTech", 75_000L, 95_000L)),
+                cumulativeRetainedEarnings = 120_000L
             )
         val bs = AccountingEngine.calculateBalanceSheet(state)
         assertEquals(bs.currentAssetsTotal + bs.nonCurrentAssetsTotal, bs.totalAssets)
         assertEquals(bs.currentLiabilitiesTotal + bs.longTermLiabilitiesTotal, bs.totalLiabilities)
         assertEquals(bs.totalAssets - bs.totalLiabilities, bs.ownerNetEquity)
+        assertEquals(bs.ownerNetEquity, bs.shareCapital + bs.retainedEarnings + bs.otherEquityReserves)
+        // Personal & Family Office wealth MUST be separated from Standalone Company Net Worth
+        assertEquals(102_000L, bs.familyOfficeNetWorth)
+        assertEquals(bs.ownerNetEquity + bs.founderPersonalNetWorth + bs.familyOfficeNetWorth, bs.consolidatedGroupNetWorth)
         assertEquals(140_000L, bs.intangiblePatentsValue)
-        assertEquals(50_000L, bs.fixedDepositsValue)
-        assertEquals(102_000L, bs.familyOfficeAndPersonalValue)
+        assertEquals(95_000L, bs.vcPortfolioValue)
+        assertTrue(bs.netWorthAttributionNote.isNotBlank())
+    }
+
+    @Test
+    fun cashFlowForecast_modelsDebtPrincipalTaxCapexInventoryAndReceivables() {
+        val state = BusinessEngine.createNewGame("Dhanush", "Bengaluru", "Forecast Co", 250_000L, 200_000L, "d2c_commerce")
+            .copy(
+                udhaarReceivable = 40_000L,
+                plannedCapexReserve = 90_000L
+            )
+        val fc = AccountingEngine.forecastCashFlow(state)
+        assertTrue(fc.scheduledDebtPrincipalOutflow > 0L)
+        assertTrue(fc.scheduledTaxOutflow > 0L)
+        assertTrue(fc.inventoryReplenishmentOutflow > 0L)
+        assertEquals(90_000L, fc.plannedCapexOutflow)
+        assertTrue(fc.receivablesInflow > 0L)
+        assertTrue(fc.unexpectedBufferOutflow > 0L)
     }
 
     @Test
@@ -61,6 +81,35 @@ class AccountingEngineTest {
         val fcBase = AccountingEngine.forecastCashFlow(base)
         val fcCred = AccountingEngine.forecastCashFlow(withCredit)
         assertEquals(fcBase.projected30dCash - 40_000L, fcCred.projected30dCash)
+    }
+
+    @Test
+    fun cashFlowStatement_categorizesOperatingInvestingAndFinancingFlows() {
+        val st = GameState(
+            totalDays = 10L,
+            cash = 100_000L,
+            cashTransactions = listOf(
+                CashTransactionEntry("1", 10L, "SALES INFLOW", "Sales", "", 50_000L, 150_000L, true),
+                CashTransactionEntry("2", 10L, "R&D PATENT", "Patent", "", -20_000L, 130_000L, false),
+                CashTransactionEntry("3", 10L, "BANK LOAN", "Loan", "", 40_000L, 170_000L, true)
+            )
+        )
+        val cfs = AccountingEngine.buildCashFlowStatement(st, ReportPeriod.MONTHLY)
+        assertEquals(50_000L, cfs.operatingCashFlow)
+        assertEquals(-20_000L, cfs.investingCashFlow)
+        assertEquals(40_000L, cfs.financingCashFlow)
+        assertEquals(70_000L, cfs.netCashChange)
+    }
+
+    @Test
+    fun comparativePeriodReports_generateAllFourCadences() {
+        val st = BusinessEngine.createNewGame("Dhanush", "Mumbai", "Report Co", 200_000L, 0L, "agency_growth")
+        for (period in ReportPeriod.entries) {
+            val rep = AccountingEngine.buildComparativePeriodReport(st, period)
+            assertEquals(period, rep.period)
+            assertTrue(rep.revenue > 0L)
+            assertTrue(rep.budgetRevenue > 0L)
+        }
     }
 
     @Test
@@ -111,7 +160,6 @@ class AccountingEngineTest {
     fun refinanceQuote_returnsFalseWhenNoDebtOrRateAlreadyOptimal() {
         val noDebt = GameState(cash = 100_000L, totalDebt = 0L, loanInterestRate = 0.145)
         assertFalse(AccountingEngine.getRefinanceQuote(noDebt).canRefinance)
-
         val optimal = GameState(cash = 100_000L, totalDebt = 500_000L, loanInterestRate = 0.085, cibilScore = 720)
         assertFalse(AccountingEngine.getRefinanceQuote(optimal).canRefinance)
     }
@@ -127,5 +175,14 @@ class AccountingEngineTest {
         assertEquals(450_000L, bs.realEstateValue)
         assertTrue(bs.subsidiariesAndHubsValue >= 4_500_000L)
         assertTrue(bs.nonCurrentAssetsTotal >= 4_950_000L)
+    }
+
+    @Test
+    fun plannedCapex_reduces90DayCashProjectionAccurately() {
+        val base = BusinessEngine.createNewGame("Dhanush", "Udupi", "Capex Corp", 300_000L, 0L, "agency_growth")
+        val withCapex = base.copy(plannedCapexReserve = 90_000L)
+        val fcBase = AccountingEngine.forecastCashFlow(base)
+        val fcCapex = AccountingEngine.forecastCashFlow(withCapex)
+        assertEquals(fcBase.projected90dCash - 90_000L, fcCapex.projected90dCash)
     }
 }
