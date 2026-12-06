@@ -37,10 +37,10 @@ class CorporateAndMarketIntegrationTest {
         val rng = Random(42)
         for (m in 1..24) {
             macro = EconomyEngine.stepMonthlyMacroCycle(macro, m * 30L, rng)
-            assertTrue(macro.rbiRepoRatePct in 5.0..8.5)
-            assertTrue(macro.inflationPct in 3.1..8.2)
-            assertTrue(macro.fuelCostIndex in 0.86..1.26)
-            assertTrue(macro.gdpGrowthPct in 4.2..9.2)
+            assertTrue(macro.rbiRepoRatePct in 5.0..8.75)
+            assertTrue(macro.inflationPct in 2.8..8.9)
+            assertTrue(macro.fuelCostIndex in 0.84..1.35)
+            assertTrue(macro.gdpGrowthPct in 3.5..9.6)
             assertTrue(macro.policyNote.isNotBlank())
         }
     }

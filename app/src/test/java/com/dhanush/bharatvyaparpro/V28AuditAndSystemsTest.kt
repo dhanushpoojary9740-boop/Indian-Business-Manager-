@@ -187,7 +187,7 @@ class V28AuditAndSystemsTest {
 
     @Test
     fun procurementContract_discountsCogsAndActivatesCommodityPriceHedge() {
-        val base = BusinessEngine.createNewGame("Dhanush", "Udupi", "Supply Co", 300_000L, 0L, "ev_manufacturing")
+        val base = BusinessEngine.createNewGame("Dhanush", "Udupi", "Supply Co", 3_000_000L, 0L, "ev_manufacturing")
         assertFalse(SupplyChainEngine.hasCommodityPriceHedge(base))
 
         val signed = SupplyChainEngine.signProcurementContract(base, "proc_fixed_hedge")

@@ -82,7 +82,7 @@ class SaveMigrationAndRecoveryTest {
     }
 
     @Test
-    fun migrateConsecutiveVersions_v2ThroughV7StepCleanlyToV8() {
+    fun migrateConsecutiveVersions_v2ThroughV8StepCleanlyToV9() {
         for (ver in 2..8) {
             val st = GameState(
                 saveVersion = ver,

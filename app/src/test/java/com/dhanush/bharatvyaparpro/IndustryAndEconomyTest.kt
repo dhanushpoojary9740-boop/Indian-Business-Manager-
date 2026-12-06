@@ -51,14 +51,17 @@ class IndustryAndEconomyTest {
     fun executiveResignation_triggersWhenLoyaltyFallsCriticallyLow() {
         val st = BusinessEngine.createNewGame("Dhanush", "Mumbai", "Crisis Co", 50_000L, 0L, "agency_growth")
             .copy(
-                cash = -20_000L,
+                totalDays = 6L,
+                lastEventDay = 6L,
+                cash = -500_000L,
                 hiredExecutiveIds = listOf("exec_coo"),
                 executiveProfiles = mapOf(
                     "exec_coo" to ExecutiveProfileState(roleId = "exec_coo", name = "Test COO", skillLevel = 6, loyaltyScore = 25)
                 )
             )
-        // Advance 7 days to hit week boundary with negative cash (-6 loyalty -> 19 <= 22 -> resigns!)
-        val after = BusinessEngine.advanceDays(st.copy(activeEvent = null), 7)
+        // Advance 1 day from Day 6 -> Day 7 (week boundary) with negative cash (-6 loyalty -> 19 <= 22 -> resigns!)
+        val after = BusinessEngine.advanceDays(st.copy(activeEvent = null), 1)
+        assertEquals(7L, after.totalDays)
         assertFalse("exec_coo" in after.hiredExecutiveIds)
     }
 
