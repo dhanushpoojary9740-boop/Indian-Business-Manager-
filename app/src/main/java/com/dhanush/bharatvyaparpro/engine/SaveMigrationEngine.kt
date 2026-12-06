@@ -5,7 +5,7 @@ import com.dhanush.bharatvyaparpro.model.GameState
 
 object SaveMigrationEngine {
 
-    const val CURRENT_SAVE_VERSION = 10
+    const val CURRENT_SAVE_VERSION = 11
 
     val legacyBusinessIdMap: Map<String, String> = mapOf(
         "tiffin_cart" to "agency_growth",
@@ -64,6 +64,7 @@ object SaveMigrationEngine {
         if (current.saveVersion < 8) current = migrateV7ToV8(current)
         if (current.saveVersion < 9) current = migrateV8ToV9(current)
         if (current.saveVersion < 10) current = migrateV9ToV10(current)
+        if (current.saveVersion < 11) current = migrateV10ToV11(current)
         return ensureInvariants(current)
     }
 
@@ -179,8 +180,34 @@ object SaveMigrationEngine {
 
     private fun migrateV9ToV10(state: GameState): GameState {
         return state.copy(
-            saveVersion = CURRENT_SAVE_VERSION,
+            saveVersion = 10,
             currentMonthRevenueAcc = state.currentMonthRevenueAcc.coerceAtLeast(0L)
+        )
+    }
+
+    private fun migrateV10ToV11(state: GameState): GameState {
+        val migratedLoans = if (state.totalDebt > 0L && state.activeLoans.isEmpty()) {
+            listOf(
+                com.dhanush.bharatvyaparpro.model.LoanRecord(
+                    id = "loan_legacy_1",
+                    lenderName = "SBI Corporate Term Loan",
+                    originalPrincipal = state.totalDebt,
+                    outstandingPrincipal = state.totalDebt,
+                    annualInterestRate = state.loanInterestRate.coerceIn(0.065, 0.195),
+                    emiAmount = kotlin.math.max(1_500L, (state.totalDebt * 0.035).toLong()),
+                    startDay = state.totalDays,
+                    maturityDay = state.totalDays + 360L,
+                    remainingInstallments = 12,
+                    collateralNote = "Migrated Corporate Credit Facility",
+                    status = "ACTIVE"
+                )
+            )
+        } else {
+            state.activeLoans
+        }
+        return state.copy(
+            saveVersion = CURRENT_SAVE_VERSION,
+            activeLoans = migratedLoans
         )
     }
 

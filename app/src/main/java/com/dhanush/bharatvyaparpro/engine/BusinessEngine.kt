@@ -517,6 +517,18 @@ object BusinessEngine {
         }
     }
 
+
+    fun getSupplierCreditLimit(state: GameState): Long {
+        val nw = getNetWorth(state).coerceAtLeast(50_000L)
+        val cibilMult = if (state.cibilScore >= 760) 0.45 else 0.30
+        return max(60_000L, (nw * cibilMult).roundToLong())
+    }
+
+    fun getSupplierCreditUtilizationPct(state: GameState): Int {
+        val limit = getSupplierCreditLimit(state).coerceAtLeast(1L)
+        return ((getTotalSupplierCreditOwed(state).toDouble() / limit.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
+    }
+
     fun getTotalSupplierCreditOwed(state: GameState): Long {
         return state.activeSupplierCredits.sumOf { it.principalOwed }
     }
@@ -1773,17 +1785,28 @@ object BusinessEngine {
                 working.vcPortfolio
             }
 
-            // Scheduled Monthly Bank-Loan Principal EMI Amortization (2.5% every 30 days)
+            // Scheduled Monthly Bank-Loan Principal EMI Amortization (syncs individual LoanRecords)
             var nextDebtBalance = working.totalDebt
+            var nextActiveLoans = working.activeLoans
             if (dayNum % 30L == 0L && nextDebtBalance > 0L) {
                 val scheduledPrincipal = max(1_000L, (nextDebtBalance * 0.025).roundToLong()).coerceAtMost(nextDebtBalance)
                 if (curCash >= scheduledPrincipal) {
                     curCash -= scheduledPrincipal
                     nextDebtBalance -= scheduledPrincipal
+                    var remPrin = scheduledPrincipal
+                    nextActiveLoans = working.activeLoans.mapNotNull { ln ->
+                        if (remPrin <= 0L) ln else {
+                            val cut = min(ln.outstandingPrincipal, remPrin)
+                            remPrin -= cut
+                            val left = ln.outstandingPrincipal - cut
+                            val nextInst = max(0, ln.remainingInstallments - 1)
+                            if (left <= 0L) null else ln.copy(outstandingPrincipal = left, remainingInstallments = nextInst)
+                        }
+                    }
                     txns = recordCashTxn(
                         txns, dayNum, "LOAN REPAY",
                         "Scheduled Monthly EMI Principal",
-                        "Auto-amortized 2.5% of bank loan principal",
+                        "Auto-amortized bank loan principal across ${max(1, nextActiveLoans.size)} active facility(ies)",
                         -scheduledPrincipal, curCash
                     )
                 }
@@ -2005,16 +2028,21 @@ object BusinessEngine {
             val nextMonthlySummaries = if (dayNum % 30L == 0L) {
                 val mNum = (dayNum / 30L).toInt()
                 val snapNw = getNetWorth(working.copy(cash = nextCash, udhaarReceivable = nextUdhaar, inventoryValue = nextInventory, ownedRealEstate = updatedRealEstate))
+                val topSector = updatedBusinesses.maxByOrNull { it.lastPnL?.grossSales ?: 0L }?.let { getTemplate(it.id).sector } ?: ""
                 val entry = MonthlyFinancialSummary(
                     monthNumber = mNum,
                     revenue = nextMonthRevAcc,
                     netProfit = nextMonthProfAcc,
                     endingCash = nextCash,
-                    endingNetWorth = snapNw
+                    endingNetWorth = snapNw,
+                    operatingExpenses = max(0L, nextMonthRevAcc - nextMonthProfAcc),
+                    budgetRevenue = working.monthlyRevenueTarget,
+                    budgetProfit = working.monthlyProfitTarget,
+                    topSectorName = topSector
                 )
                 nextMonthRevAcc = 0L
                 nextMonthProfAcc = 0L
-                (listOf(entry) + working.monthlySummaries).take(24)
+                (listOf(entry) + working.monthlySummaries).take(120)
             } else {
                 working.monthlySummaries
             }
@@ -2091,6 +2119,7 @@ object BusinessEngine {
                 fixedDeposits = activeFds,
                 ownedRealEstate = updatedRealEstate,
                 totalDebt = nextDebtBalance,
+                activeLoans = nextActiveLoans,
                 cumulativeRetainedEarnings = working.cumulativeRetainedEarnings + dayProfit,
                 previousPeriodNetWorth = if (dayNum % 30L == 0L) getNetWorth(working) else working.previousPeriodNetWorth,
                 hiredExecutiveIds = nextHiredExecIds,

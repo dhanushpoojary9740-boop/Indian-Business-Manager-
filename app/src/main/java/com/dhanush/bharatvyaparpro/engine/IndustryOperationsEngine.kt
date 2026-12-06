@@ -177,7 +177,7 @@ object IndustryOperationsEngine {
                 demandMultiplier = demandMult,
                 costMultiplier = costMult
             )
-            else -> IndustryTelemetryView(
+            "cloud_ai_datacenter" -> IndustryTelemetryView(
                 moduleTitle = "AI Data Center — GPU Servers, Power, Cooling & Uptime",
                 metric1Label = "Active GPU Racks",
                 metric1Value = "${ops.activeContractsOrNodes} Clusters",
@@ -191,6 +191,23 @@ object IndustryOperationsEngine {
                 primaryActionCost = 280_000L * ops.machineryOrInfraLevel,
                 secondaryActionLabel = "Upgrade Cooling & Power PUE",
                 secondaryActionCost = 120_000L,
+                demandMultiplier = demandMult,
+                costMultiplier = costMult
+            )
+            else -> IndustryTelemetryView(
+                moduleTitle = "Operations Telemetry (${biz.id})",
+                metric1Label = "Utilization",
+                metric1Value = "${ops.utilizationPct}%",
+                metric2Label = "Active Units",
+                metric2Value = "${ops.activeContractsOrNodes}",
+                metric3Label = "Defect Rate",
+                metric3Value = String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct),
+                metric4Label = "SLA Uptime",
+                metric4Value = String.format(Locale.US, "%.1f%%", ops.uptimeOrSlaPct),
+                primaryActionLabel = "Expand Capacity",
+                primaryActionCost = 10_000L,
+                secondaryActionLabel = "Improve Quality",
+                secondaryActionCost = 5_000L,
                 demandMultiplier = demandMult,
                 costMultiplier = costMult
             )
@@ -211,15 +228,17 @@ object IndustryOperationsEngine {
         val staffCount = max(1, BusinessEngine.getStaffSummary(state).count + biz.branches)
         return when (biz.id) {
             "agency_growth" -> {
-                // Billable employee hours + recurring retainer contracts - scope rework cost
+                // Billable employee hours * hourly billing rate + recurring retainer contracts - scope rework cost
                 val billableHours = (staffCount * 36 * (ops.utilizationPct / 100.0)).roundToLong()
+                val hourlyBillingRate = 120L + (biz.level * 25L)
+                val billableRev = billableHours * hourlyBillingRate
                 val retainerRev = ops.activeContractsOrNodes.toLong() * 1_650L * biz.level
                 val reworkCost = (baseWeeklySales * (ops.defectOrReturnPct / 100.0) * 0.65).roundToLong()
                 IndustryWeeklyEconomics(
-                    sectorRevenueAddon = retainerRev,
+                    sectorRevenueAddon = billableRev + retainerRev,
                     sectorDirectCostAddon = reworkCost,
                     sectorOpexAddon = 0L,
-                    breakdownNote = "Agency: ${billableHours} billable hrs (${ops.utilizationPct}% util) • ${ops.activeContractsOrNodes} retainers"
+                    breakdownNote = "Agency: ${billableHours} billable hrs @ ₹${hourlyBillingRate}/hr (${ops.utilizationPct}% util) • ${ops.activeContractsOrNodes} retainers"
                 )
             }
             "d2c_commerce" -> {
@@ -248,7 +267,7 @@ object IndustryOperationsEngine {
             }
             "logistics_tech" -> {
                 // Active truck fleet delivery contracts - diesel fuel consumption & vehicle breakdown repairs
-                val fleetRev = ops.activeContractsOrNodes.toLong() * 1_450L * (ops.utilizationPct / 75.0).roundToLong().coerceAtLeast(1L)
+                val fleetRev = (ops.activeContractsOrNodes.toDouble() * 1_450.0 * (ops.utilizationPct / 75.0)).roundToLong().coerceAtLeast(1_450L)
                 val fuelBurn = (ops.activeContractsOrNodes.toLong() * 420L * state.macroEconomy.fuelCostIndex).roundToLong()
                 val breakdownRepair = (ops.activeContractsOrNodes.toLong() * 180L * (ops.defectOrReturnPct / 3.0)).roundToLong()
                 IndustryWeeklyEconomics(
@@ -292,7 +311,7 @@ object IndustryOperationsEngine {
                     breakdownNote = "EV Plant: Line Lvl ${ops.machineryOrInfraLevel} • ${ops.activeContractsOrNodes} dealers • Warranty/Defect ${String.format(Locale.US, "%.1f%%", ops.defectOrReturnPct)}"
                 )
             }
-            else -> {
+            "cloud_ai_datacenter" -> {
                 // AI Data Center: GPU rack enterprise leases - high-voltage power PPA & cooling PUE - SLA outage rebates
                 val gpuClusterRev = ops.activeContractsOrNodes.toLong() * 9_500L * (ops.utilizationPct / 80.0).coerceIn(0.6, 1.3).let { it }
                 val gpuRevLong = gpuClusterRev.roundToLong()
@@ -305,6 +324,12 @@ object IndustryOperationsEngine {
                     breakdownNote = "AI Cloud: ${ops.activeContractsOrNodes} GPU racks • ${String.format(Locale.US, "%.0f PF", ops.scaleMetricValue)} • SLA ${String.format(Locale.US, "%.2f%%", ops.uptimeOrSlaPct)}"
                 )
             }
+            else -> IndustryWeeklyEconomics(
+                sectorRevenueAddon = 0L,
+                sectorDirectCostAddon = 0L,
+                sectorOpexAddon = 0L,
+                breakdownNote = "Standard Operations (${biz.id})"
+            )
         }
     }
 

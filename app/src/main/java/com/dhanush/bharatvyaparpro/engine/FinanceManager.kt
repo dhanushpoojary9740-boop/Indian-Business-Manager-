@@ -170,6 +170,12 @@ object FinanceManager {
                 state.copy(
                     cash = nextCash,
                     loanInterestRate = quote.newRate,
+                    activeLoans = state.activeLoans.map { ln ->
+                        if (ln.status == "ACTIVE") {
+                            val newEmi = max(1_000L, ((ln.outstandingPrincipal / max(1, ln.remainingInstallments).toDouble()) + (ln.outstandingPrincipal * quote.newRate / 12.0)).roundToLong())
+                            ln.copy(annualInterestRate = quote.newRate, emiAmount = newEmi)
+                        } else ln
+                    },
                     cashTransactions = txns,
                     logs = logs.take(55)
                 )
@@ -245,6 +251,148 @@ object FinanceManager {
         return DomainActionResult(
             BusinessEngine.recalculatePreview(withCap),
             "Raised +${BusinessEngine.formatINR(rd.capitalInjection)} from ${rd.investorName}!"
+        )
+    }
+
+    fun originateLoan(state: GameState, amount: Long, lenderName: String = "HDFC Corporate Term Loan", tenureMonths: Int = 12): DomainActionResult {
+        val maxLimit = max(50_000L, (BusinessEngine.getNetWorth(state) * 1.4).roundToLong())
+        if (state.totalDebt + amount > maxLimit) {
+            return DomainActionResult(state, "Bank loan limit is ${BusinessEngine.formatINR(maxLimit)} based on your Net Worth.", changed = false, recordCashDelta = false)
+        }
+        val newLoanRate = BusinessEngine.getEffectiveLoanRate(state)
+        val blendedRate = if (state.totalDebt > 0L) {
+            ((state.totalDebt * state.loanInterestRate) + (amount * newLoanRate)) / (state.totalDebt + amount).toDouble()
+        } else {
+            newLoanRate
+        }
+        val emi = max(1_000L, ((amount / tenureMonths.toDouble()) + (amount * newLoanRate / 12.0)).roundToLong())
+        val loan = LoanRecord(
+            id = "loan_${state.totalDays}_${state.activeLoans.size + 1}",
+            lenderName = lenderName,
+            originalPrincipal = amount,
+            outstandingPrincipal = amount,
+            annualInterestRate = newLoanRate,
+            emiAmount = emi,
+            startDay = state.totalDays,
+            maturityDay = state.totalDays + (tenureMonths * 30L),
+            remainingInstallments = tenureMonths,
+            collateralNote = if (amount >= 250_000L) "Corporate Assets & Receivables Charge" else "Unsecured MSME Mudra Line",
+            status = "ACTIVE"
+        )
+        val ratePctText = String.format(Locale.US, "%.2f%%", newLoanRate * 100.0)
+        val nextCibil = (state.cibilScore - 4).coerceIn(300, 900)
+        val nextCash = state.cash + amount
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "BANK LOAN",
+            "Disbursed $lenderName (${BusinessEngine.formatINR(amount)})",
+            "Rate $ratePctText p.a. • EMI ${BusinessEngine.formatINR(emi)}/mo (${tenureMonths}m)",
+            amount, nextCash
+        )
+        val logs = listOf(LedgerLog(LogType.WARN, "Took $lenderName of ${BusinessEngine.formatINR(amount)} @ $ratePctText (EMI ${BusinessEngine.formatINR(emi)}/mo).")) + state.logs
+        return DomainActionResult(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    totalDebt = state.totalDebt + amount,
+                    activeLoans = state.activeLoans + loan,
+                    cibilScore = nextCibil,
+                    loanInterestRate = blendedRate,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            "Disbursed ${BusinessEngine.formatINR(amount)} @ $ratePctText!"
+        )
+    }
+
+    fun repayLoans(state: GameState, amount: Long): DomainActionResult {
+        val pay = minOf(amount, state.totalDebt, max(0L, state.cash))
+        if (pay <= 0L) {
+            return DomainActionResult(state, "Not enough cash or no active loan.", changed = false, recordCashDelta = false)
+        }
+        var remToApply = pay
+        val updatedLoans = state.activeLoans.mapNotNull { ln ->
+            if (remToApply <= 0L || ln.status != "ACTIVE") {
+                ln
+            } else {
+                val applied = min(ln.outstandingPrincipal, remToApply)
+                remToApply -= applied
+                val left = ln.outstandingPrincipal - applied
+                if (left <= 0L) null else ln.copy(outstandingPrincipal = left)
+            }
+        }
+        val remaining = max(0L, state.totalDebt - pay)
+        val cibilBoost = if (remaining == 0L) 16 else 7
+        val nextCibil = (state.cibilScore + cibilBoost).coerceIn(300, 900)
+        val nextCash = state.cash - pay
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "LOAN REPAY",
+            "Repaid Bank Loan Principal", "+$cibilBoost CIBIL credit score boost",
+            -pay, nextCash
+        )
+        val logs = listOf(LedgerLog(LogType.GOOD, "Repaid ${BusinessEngine.formatINR(pay)} of bank loan (+$cibilBoost CIBIL score).")) + state.logs
+        val nextRate = if (remaining == 0L) BusinessEngine.getEffectiveLoanRate(state.copy(cibilScore = nextCibil)) else state.loanInterestRate
+        return DomainActionResult(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    totalDebt = remaining,
+                    activeLoans = updatedLoans,
+                    cibilScore = nextCibil,
+                    loanInterestRate = nextRate,
+                    cashTransactions = txns,
+                    logs = logs.take(55)
+                )
+            ),
+            "Repaid ${BusinessEngine.formatINR(pay)} (+$cibilBoost CIBIL)!"
+        )
+    }
+
+    fun fileInsuranceClaim(state: GameState, policyId: String, incidentTitle: String, lossAmount: Long): DomainActionResult {
+        if (policyId !in state.activeInsuranceIds) {
+            return DomainActionResult(state, "Activate this insurance policy before filing a claim.", changed = false, recordCashDelta = false)
+        }
+        val policy = GameCatalog.insurancePolicies.firstOrNull { it.id == policyId }
+            ?: return DomainActionResult(state, "Policy not found.", changed = false, recordCashDelta = false)
+        val recentSame = state.insuranceClaims.firstOrNull { it.policyId == policyId && (state.totalDays - it.dayFiled) < 14L }
+        if (recentSame != null) {
+            return DomainActionResult(state, "Policy claim cooldown active (${14L - (state.totalDays - recentSame.dayFiled)}d remaining).", changed = false, recordCashDelta = false)
+        }
+        val deductible = max(2_500L, (policy.maxClaimPayout * 0.10).roundToLong())
+        val coveredLoss = min(lossAmount, policy.maxClaimPayout)
+        val approvedPayout = max(0L, coveredLoss - deductible)
+        if (approvedPayout <= 0L) {
+            return DomainActionResult(state, "Loss (${BusinessEngine.formatINR(lossAmount)}) is below policy deductible (${BusinessEngine.formatINR(deductible)}).", changed = false, recordCashDelta = false)
+        }
+        val nextCash = state.cash + approvedPayout
+        val claim = InsuranceClaimRecord(
+            id = "clm_${state.totalDays}_${state.insuranceClaims.size + 1}",
+            policyId = policyId,
+            policyName = policy.name,
+            dayFiled = state.totalDays,
+            incidentTitle = incidentTitle,
+            lossAmount = lossAmount,
+            deductible = deductible,
+            approvedPayout = approvedPayout,
+            status = "SETTLED"
+        )
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "INSURANCE CLAIM",
+            "Claim Settled: ${policy.name}",
+            "$incidentTitle • Deductible ${BusinessEngine.formatINR(deductible)} • Net Payout +${BusinessEngine.formatINR(approvedPayout)}",
+            approvedPayout, nextCash
+        )
+        val logs = listOf(
+            LedgerLog(LogType.GOOD, "Insurance Claim Settled (${policy.name}): +${BusinessEngine.formatINR(approvedPayout)} credited after ${BusinessEngine.formatINR(deductible)} deductible.")
+        ) + state.logs
+        return DomainActionResult(
+            state.copy(
+                cash = nextCash,
+                insuranceClaims = (listOf(claim) + state.insuranceClaims).take(25),
+                cashTransactions = txns,
+                logs = logs.take(55)
+            ),
+            "Insurance Claim Settled: +${BusinessEngine.formatINR(approvedPayout)}!"
         )
     }
 }
