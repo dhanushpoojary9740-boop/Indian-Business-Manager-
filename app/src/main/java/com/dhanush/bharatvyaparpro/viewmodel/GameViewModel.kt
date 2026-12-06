@@ -65,7 +65,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         state = evaluated
         val serialized = json.encodeToString(evaluated)
-        prefs.edit().putString("saved_state_json", serialized).apply()
+        val prevSave = prefs.getString("saved_state_json", null)
+        val editor = prefs.edit().putString("saved_state_json", serialized)
+        if (!prevSave.isNullOrBlank()) {
+            editor.putString("saved_state_json_backup", prevSave)
+        }
+        editor.apply()
         hasExistingSave = true
         secondsSinceLastDiskSave = 0
     }
@@ -96,9 +101,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun continueSavedCampaign() {
-        val raw = prefs.getString("saved_state_json", null) ?: return
+        val raw = prefs.getString("saved_state_json", null)
+            ?: prefs.getString("saved_state_json_backup", null)
+            ?: return
         runCatching {
-            val loaded = json.decodeFromString<GameState>(raw)
+            val loaded = runCatching { json.decodeFromString<GameState>(raw) }
+                .getOrElse {
+                    val backup = prefs.getString("saved_state_json_backup", null) ?: throw it
+                    json.decodeFromString<GameState>(backup)
+                }
             val recalculated = BusinessEngine.recalculatePreview(loaded)
             val synced = BusinessEngine.syncRealTime(
                 state = recalculated,
@@ -1463,6 +1474,120 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             recordCashDelta = true
         )
         notifyUser("World No. 1 Crown Claimed! +${BusinessEngine.formatINR(bonus)}")
+    }
+
+
+    fun restockProduct(skuId: String) {
+        val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
+        val ensured = BusinessEngine.ensureProducts(biz)
+        val prod = ensured.products.firstOrNull { it.skuId == skuId } ?: return
+        val missing = max(0, prod.maxStock - prod.stockUnits)
+        if (missing <= 0) {
+            notifyUser("${prod.name} is already full!")
+            return
+        }
+        val cost = missing.toLong() * prod.unitCost.toLong()
+        if (state.cash < cost) {
+            notifyUser("Need ${BusinessEngine.formatINR(cost)} cash to restock ${prod.name}.")
+            return
+        }
+        val nextCash = state.cash - cost
+        val updatedProds = ensured.products.map {
+            if (it.skuId == skuId) it.copy(stockUnits = it.maxStock) else it
+        }
+        val updatedBiz = state.ownedBusinesses.map {
+            if (it.id == biz.id) ensured.copy(products = updatedProds) else it
+        }
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "PRODUCT RESTOCK",
+            "Restocked ${prod.name} (+$missing units)", "Filled shelf stock to ${prod.maxStock} units",
+            -cost, nextCash
+        )
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(cash = nextCash, ownedBusinesses = updatedBiz, cashTransactions = txns)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Restocked ${prod.name} (+$missing units)!")
+    }
+
+    fun restockAllProducts() {
+        val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
+        val ensured = BusinessEngine.ensureProducts(biz)
+        var totalCost = 0L
+        var totalUnits = 0
+        for (p in ensured.products) {
+            val m = max(0, p.maxStock - p.stockUnits)
+            totalUnits += m
+            totalCost += m.toLong() * p.unitCost.toLong()
+        }
+        if (totalUnits <= 0) {
+            notifyUser("All products are already fully stocked!")
+            return
+        }
+        if (state.cash < totalCost) {
+            notifyUser("Need ${BusinessEngine.formatINR(totalCost)} cash to restock all items.")
+            return
+        }
+        val nextCash = state.cash - totalCost
+        val updatedProds = ensured.products.map { it.copy(stockUnits = it.maxStock) }
+        val updatedBiz = state.ownedBusinesses.map {
+            if (it.id == biz.id) ensured.copy(products = updatedProds) else it
+        }
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "PRODUCT RESTOCK",
+            "Full Inventory Restock (+$totalUnits units)", "Restocked all items for ${BusinessEngine.getTemplate(biz.id).name}",
+            -totalCost, nextCash
+        )
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(cash = nextCash, ownedBusinesses = updatedBiz, cashTransactions = txns)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("All products restocked (+$totalUnits units)!")
+    }
+
+    fun toggleAutoRestock() {
+        val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
+        val nextVal = !biz.autoRestock
+        val updated = state.ownedBusinesses.map {
+            if (it.id == biz.id) it.copy(autoRestock = nextVal) else it
+        }
+        persist(state.copy(ownedBusinesses = updated), recordCashDelta = false)
+        notifyUser(if (nextVal) "Auto-Restock Enabled" else "Auto-Restock Paused")
+    }
+
+    fun repairBusinessShop() {
+        val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
+        if (biz.shopCondition >= 98) {
+            notifyUser("Shop condition is already like new!")
+            return
+        }
+        val tpl = BusinessEngine.getTemplate(biz.id)
+        val missingCond = 100 - biz.shopCondition
+        val cost = max(1_200L, (tpl.setupCost * 0.004 * missingCond).roundToLong())
+        if (state.cash < cost) {
+            notifyUser("Need ${BusinessEngine.formatINR(cost)} cash to repair & refresh shop.")
+            return
+        }
+        val nextCash = state.cash - cost
+        val updated = state.ownedBusinesses.map {
+            if (it.id == biz.id) it.copy(shopCondition = 100, rating = (it.rating + 0.06).coerceIn(2.50, 5.00)) else it
+        }
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "SHOP REPAIR",
+            "Refreshed ${tpl.name} to 100%", "Restored shop condition & boosted rating +0.06",
+            -cost, nextCash
+        )
+        persist(
+            BusinessEngine.recalculatePreview(
+                state.copy(cash = nextCash, ownedBusinesses = updated, cashTransactions = txns)
+            ),
+            recordCashDelta = true
+        )
+        notifyUser("Shop refreshed to 100% condition!")
     }
 
     fun settleSupplierPayables() {
