@@ -12,6 +12,12 @@ import androidx.lifecycle.AndroidViewModel
 import com.dhanush.bharatvyaparpro.data.GameCatalog
 import com.dhanush.bharatvyaparpro.engine.AccountingEngine
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
+import com.dhanush.bharatvyaparpro.engine.CorporateManager
+import com.dhanush.bharatvyaparpro.engine.DomainActionResult
+import com.dhanush.bharatvyaparpro.engine.EconomyEngine
+import com.dhanush.bharatvyaparpro.engine.FinanceManager
+import com.dhanush.bharatvyaparpro.engine.OperationsManager
+import com.dhanush.bharatvyaparpro.engine.SaveManager
 import com.dhanush.bharatvyaparpro.model.*
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -44,8 +50,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private var secondsSinceLastDiskSave = 0
 
+    var saveSlots by mutableStateOf<List<SaveSlotMetadata>>(emptyList())
+        private set
+
     init {
-        hasExistingSave = prefs.contains("saved_state_json") || prefs.contains("saved_state_json_backup")
+        hasExistingSave = SaveManager.hasAnyValidSave(prefs)
+        saveSlots = SaveManager.listSlotMetadata(prefs)
     }
 
     fun clearToast() {
@@ -54,6 +64,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun notifyUser(msg: String) {
         toastMessage = msg
+    }
+
+    private fun refreshSaveSlots() {
+        saveSlots = SaveManager.listSlotMetadata(prefs)
+        hasExistingSave = SaveManager.hasAnyValidSave(prefs)
+    }
+
+    private fun applyDomainResult(res: DomainActionResult) {
+        if (res.changed) {
+            persist(res.nextState, recordCashDelta = res.recordCashDelta)
+        }
+        if (res.message.isNotBlank()) {
+            notifyUser(res.message)
+        }
     }
 
     private fun persist(newState: GameState, recordCashDelta: Boolean = true) {
@@ -65,14 +89,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             deltaSequence += 1
         }
         state = evaluated
-        val serialized = json.encodeToString(evaluated)
-        val prevSave = prefs.getString("saved_state_json", null)
-        val editor = prefs.edit().putString("saved_state_json", serialized)
-        if (!prevSave.isNullOrBlank()) {
-            editor.putString("saved_state_json_backup", prevSave)
-        }
-        editor.apply()
-        hasExistingSave = true
+        SaveManager.saveWithRotation(prefs, evaluated)
+        refreshSaveSlots()
         secondsSinceLastDiskSave = 0
     }
 
@@ -102,33 +120,40 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun continueSavedCampaign() {
-        val raw = prefs.getString("saved_state_json", null)
-            ?: prefs.getString("saved_state_json_backup", null)
-            ?: return
-        runCatching {
-            val loaded = runCatching { json.decodeFromString<GameState>(raw) }
-                .getOrElse {
-                    val backup = prefs.getString("saved_state_json_backup", null) ?: throw it
-                    json.decodeFromString<GameState>(backup)
-                }
-            val migrated = BusinessEngine.migrateSave(loaded)
-            val recalculated = BusinessEngine.recalculatePreview(migrated)
-            val synced = BusinessEngine.syncRealTime(
-                state = recalculated,
-                nowMillis = System.currentTimeMillis(),
-                isResume = true
-            )
-            persist(synced, recordCashDelta = true)
-            isGameStarted = true
-            if (synced.totalDays > loaded.totalDays) {
-                val gained = synced.totalDays - loaded.totalDays
-                notifyUser("Welcome back! $gained game day(s) ran while you were away.")
-            } else {
-                notifyUser("Saved business loaded!")
-            }
-        }.onFailure {
-            notifyUser("Could not load saved game.")
+        val loaded = SaveManager.loadLatestValidSave(prefs)
+        if (loaded == null) {
+            notifyUser("No valid save found. Try restoring a backup slot or save code.")
+            return
         }
+        val migrated = BusinessEngine.migrateSave(loaded)
+        val recalculated = BusinessEngine.recalculatePreview(migrated)
+        val synced = BusinessEngine.syncRealTime(
+            state = recalculated,
+            nowMillis = System.currentTimeMillis(),
+            isResume = true
+        )
+        persist(synced, recordCashDelta = true)
+        isGameStarted = true
+        if (synced.totalDays > loaded.totalDays) {
+            val gained = synced.totalDays - loaded.totalDays
+            notifyUser("Welcome back! $gained game day(s) ran while you were away.")
+        } else {
+            notifyUser("Verified save loaded!")
+        }
+    }
+
+    fun restoreSaveSlot(slotIndex: Int) {
+        val loaded = SaveManager.loadSpecificSlot(prefs, slotIndex)
+        if (loaded == null) {
+            notifyUser("Backup slot #${slotIndex + 1} failed integrity check.")
+            return
+        }
+        val restored = BusinessEngine.recalculatePreview(BusinessEngine.migrateSave(loaded)).copy(
+            lastTickEpochMillis = System.currentTimeMillis()
+        )
+        persist(restored, recordCashDelta = false)
+        isGameStarted = true
+        notifyUser("Restored verified Save Slot #${slotIndex + 1} (Day ${restored.totalDays})!")
     }
 
     fun tickLiveClock() {
@@ -146,8 +171,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             state = synced
             secondsSinceLastDiskSave += 1
             if (secondsSinceLastDiskSave >= 15) {
-                val serialized = json.encodeToString(synced)
-                prefs.edit().putString("saved_state_json", serialized).apply()
+                SaveManager.saveWithRotation(prefs, synced)
+                refreshSaveSlots()
                 secondsSinceLastDiskSave = 0
             }
         }
@@ -172,8 +197,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!isGameStarted) return
         val stamped = state.copy(lastTickEpochMillis = System.currentTimeMillis())
         state = stamped
-        val serialized = json.encodeToString(stamped)
-        prefs.edit().putString("saved_state_json", serialized).apply()
+        SaveManager.saveWithRotation(prefs, stamped)
+        refreshSaveSlots()
     }
 
     fun toggleLiveClock() {
@@ -563,65 +588,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun launchIpo(isMainboard: Boolean) {
-        if (state.ipoState.isListed) {
-            notifyUser("Your company is already listed on the stock exchange!")
-            return
-        }
-        val netWorth = BusinessEngine.getNetWorth(state)
-        val minRequiredNw = if (isMainboard) 5_000_000L else 1_500_000L
-        val tierName = if (isMainboard) "NSE / BSE Mainboard" else "NSE Emerge SME"
-        if (netWorth < minRequiredNw) {
-            notifyUser("Need ${BusinessEngine.formatINR(minRequiredNw)} Net Worth for $tierName IPO!")
-            return
-        }
-        val compliance = BusinessEngine.getComplianceScore(state)
-        val minComp = if (isMainboard) 75 else 55
-        if (compliance < minComp) {
-            notifyUser("Need at least $minComp% License Compliance for IPO!")
-            return
-        }
-
-        val baseSharePrice = max(85.0, (netWorth / 100_000.0) * (if (isMainboard) 1.35 else 1.20))
-        val newSharesIssued = 25_000L
-        val ipoProceeds = (newSharesIssued * baseSharePrice * 0.96).roundToLong()
-        val ticker = BusinessEngine.generateTickerSymbol(state.companyName)
-        val nextCash = state.cash + ipoProceeds
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "IPO PROCEEDS",
-            "IPO Listing: $ticker ($tierName)", "Net equity raised after 4% issue expense",
-            ipoProceeds, nextCash
-        )
-
-        val nextIpo = IpoState(
-            isListed = true,
-            exchangeTier = tierName,
-            tickerSymbol = ticker,
-            sharePrice = baseSharePrice,
-            previousSharePrice = baseSharePrice,
-            totalShares = 125_000L,
-            promoterOwnershipPct = 80.0
-        )
-        val nextCibil = (state.cibilScore + 25).coerceIn(300, 900)
-        val logs = listOf(
-            LedgerLog(
-                LogType.GOOD,
-                "IPO LISTED! ${state.companyName} ($ticker) joined $tierName @ ${BusinessEngine.formatPrice(baseSharePrice)}/share — Raised +${BusinessEngine.formatINR(ipoProceeds)}!"
-            )
-        ) + state.logs
-
-        persist(
-            state.copy(
-                cash = nextCash,
-                ipoState = nextIpo,
-                cibilScore = nextCibil,
-                loanInterestRate = BusinessEngine.getInterestRateForCibil(nextCibil),
-                founder = state.founder.copy(reputation = min(100, state.founder.reputation + 15)),
-                cashTransactions = txns,
-                logs = logs.take(55)
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("IPO Listed ($ticker)! Raised ${BusinessEngine.formatINR(ipoProceeds)}.")
+        applyDomainResult(FinanceManager.launchIpo(state, isMainboard))
     }
 
     fun issueSecondaryShares() {
@@ -928,7 +895,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             notifyUser("Need ${BusinessEngine.formatINR(amount)} bank cash to book this FD.")
             return
         }
-        val annualRate = if (tenureDays >= 30) 0.0775 else 0.0700
+        val annualRate = EconomyEngine.getFdAnnualRate(tenureDays, state.macroEconomy)
         val rateText = String.format(java.util.Locale.US, "%.2f%%", annualRate * 100.0)
         val fd = FixedDepositAccount(
             id = "fd_${state.totalDays}_${state.fixedDeposits.size}",
@@ -2175,70 +2142,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
 
     fun resolveBusinessComplaints() {
-        val biz = state.ownedBusinesses.firstOrNull { it.id == state.selectedBizId } ?: return
-        if (biz.openComplaints <= 0) {
-            notifyUser("No open client complaints right now!")
-            return
-        }
-        val fee = biz.openComplaints * 600L
-        if (state.cash < fee) {
-            notifyUser("Need ${BusinessEngine.formatINR(fee)} cash to issue refunds & resolve complaints.")
-            return
-        }
-        val nextCash = state.cash - fee
-        val updated = state.ownedBusinesses.map {
-            if (it.id == biz.id) it.copy(
-                openComplaints = 0,
-                rating = (it.rating + 0.12).coerceIn(2.50, 5.00),
-                customerLoyaltyScore = min(100, it.customerLoyaltyScore + 5)
-            ) else it
-        }
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "CLIENT SUPPORT",
-            "Resolved ${biz.openComplaints} Client Complaints", "Issued goodwill credits (+0.12★ & +5 Loyalty)",
-            -fee, nextCash
-        )
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(cash = nextCash, ownedBusinesses = updated, cashTransactions = txns)
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("All client complaints resolved (+5 Loyalty)!")
+        applyDomainResult(OperationsManager.resolveComplaints(state))
     }
 
     fun refinanceLoans() {
-        val quote = AccountingEngine.getRefinanceQuote(state)
-        if (!quote.canRefinance) {
-            notifyUser("Your loan rate is already optimal or no active debt to refinance.")
-            return
-        }
-        if (state.cash < quote.processingFee) {
-            notifyUser("Need ${BusinessEngine.formatINR(quote.processingFee)} processing fee to refinance.")
-            return
-        }
-        val nextCash = state.cash - quote.processingFee
-        val newRatePct = String.format(java.util.Locale.US, "%.2f%%", quote.newRate * 100.0)
-        val txns = BusinessEngine.recordCashTxn(
-            state.cashTransactions, state.totalDays, "LOAN REFINANCE",
-            "Refinanced Debt to $newRatePct", "Est. annual savings ${BusinessEngine.formatINR(quote.annualInterestSavings)}",
-            -quote.processingFee, nextCash
-        )
-        val logs = listOf(
-            LedgerLog(LogType.GOOD, "Debt Refinanced to $newRatePct p.a. (saving ~${BusinessEngine.formatINR(quote.annualInterestSavings)}/yr)!")
-        ) + state.logs
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(
-                    cash = nextCash,
-                    loanInterestRate = quote.newRate,
-                    cashTransactions = txns,
-                    logs = logs.take(55)
-                )
-            ),
-            recordCashDelta = true
-        )
-        notifyUser("Refinanced corporate debt to $newRatePct!")
+        applyDomainResult(FinanceManager.refinanceLoans(state))
+    }
+
+    fun researchPatent(patentId: String) {
+        applyDomainResult(OperationsManager.researchPatent(state, patentId))
+    }
+
+    fun submitBoardProposal(proposalId: String) {
+        applyDomainResult(CorporateManager.submitBoardProposal(state, proposalId))
+    }
+
+    fun investInFamilyOffice(fundId: String) {
+        applyDomainResult(FinanceManager.investInFamilyOffice(state, fundId))
+    }
+
+    fun redeemFamilyOfficeAsset(fundId: String) {
+        applyDomainResult(FinanceManager.redeemFamilyOfficeAsset(state, fundId))
+    }
+
+    fun appointOrMentorHeir(heirName: String) {
+        applyDomainResult(CorporateManager.appointOrMentorHeir(state, heirName))
     }
 
     fun trainExecutive(roleId: String) {
@@ -2519,19 +2447,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun importSaveCode(code: String) {
         runCatching {
             val decoded = String(Base64.decode(code.trim(), Base64.DEFAULT), Charsets.UTF_8)
-            val parsed = json.decodeFromString<GameState>(decoded)
+            val parsed = SaveManager.decodeAndVerify(decoded)?.first
+                ?: throw IllegalArgumentException("Corrupted save code")
             val updated = BusinessEngine.recalculatePreview(BusinessEngine.migrateSave(parsed)).copy(
                 lastTickEpochMillis = System.currentTimeMillis()
             )
             persist(updated, recordCashDelta = false)
-            notifyUser("Save backup loaded!")
+            notifyUser("Verified save backup loaded!")
         }.onFailure {
-            notifyUser("Invalid save code!")
+            notifyUser("Invalid or corrupted save code!")
         }
     }
 
     fun resetToSetup() {
-        prefs.edit().remove("saved_state_json").remove("saved_state_json_backup").apply()
+        SaveManager.clearAllSaves(prefs)
+        refreshSaveSlots()
         hasExistingSave = false
         isGameStarted = false
         lastCashDelta = 0L
