@@ -214,6 +214,30 @@ fun LazyListScope.teamAndBankSection(
                 OutlinedButton(onClick = { vm.repayLoan(100_000L) }, modifier = Modifier.weight(1f)) { Text("Pay ₹1L", fontSize = 12.sp) }
                 OutlinedButton(onClick = { vm.repayLoan(Long.MAX_VALUE) }, modifier = Modifier.weight(1f)) { Text("Pay Full", fontSize = 12.sp) }
             }
+            if (s.activeLoans.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("INDIVIDUAL ACTIVE LOAN SCHEDULES (${s.activeLoans.size})", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                s.activeLoans.forEach { ln ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        color = BgCard,
+                        border = BorderStroke(1.dp, BorderSlate)
+                    ) {
+                        Column(modifier = Modifier.padding(8.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(ln.lenderName, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text(BusinessEngine.formatINR(ln.outstandingPrincipal), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = RedLoss)
+                            }
+                            Text(
+                                "Rate ${String.format(Locale.US, "%.2f%%", ln.annualInterestRate * 100.0)} • EMI ${BusinessEngine.formatINR(ln.emiAmount)}/mo • ${ln.remainingInstallments} EMIs left (Due Day ${ln.maturityDay})",
+                                fontSize = 10.sp,
+                                color = TextMuted
+                            )
+                        }
+                    }
+                }
+            }
             val refi = AccountingEngine.getRefinanceQuote(s)
             if (refi.canRefinance) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -322,7 +346,9 @@ fun LazyListScope.teamAndBankSection(
                 Spacer(modifier = Modifier.height(6.dp))
             }
 
-            Text("DRAW VENDOR TRADE CREDIT", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            val supLimit = BusinessEngine.getSupplierCreditLimit(s)
+            val supUtilPct = BusinessEngine.getSupplierCreditUtilizationPct(s)
+            Text("DRAW VENDOR TRADE CREDIT (Limit ${BusinessEngine.formatINR(supLimit)} • $supUtilPct% Used)", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
             GameCatalog.supplierCreditOffers.forEach { offer ->
                 val active = s.activeSupplierCredits.any { it.id == offer.id }
                 Surface(
@@ -370,7 +396,17 @@ fun LazyListScope.teamAndBankSection(
                             Text("${pol.name} (${pol.coverageTag})", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                             Text("${pol.description} • ${BusinessEngine.formatINR(pol.monthlyPremium)}/30d", fontSize = 10.sp, color = TextMuted)
                         }
-                        Switch(checked = active, onCheckedChange = { vm.toggleInsurancePolicy(pol.id) })
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (active) {
+                                OutlinedButton(
+                                    onClick = { vm.fileInsuranceClaim(pol.id) },
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text("Claim", fontSize = 10.sp, color = GoldAccent)
+                                }
+                            }
+                            Switch(checked = active, onCheckedChange = { vm.toggleInsurancePolicy(pol.id) })
+                        }
                     }
                 }
             }
