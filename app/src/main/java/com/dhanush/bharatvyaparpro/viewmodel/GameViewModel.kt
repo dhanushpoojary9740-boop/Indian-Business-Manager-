@@ -1012,25 +1012,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleInsurancePolicy(policyId: String) {
-        val policy = GameCatalog.insurancePolicies.firstOrNull { it.id == policyId } ?: return
-        val isActive = policyId in state.activeInsuranceIds
-        val updated = if (isActive) state.activeInsuranceIds - policyId else state.activeInsuranceIds + policyId
-        val logs = listOf(
-            LedgerLog(
-                LogType.GOOD,
-                if (isActive) "Cancelled ${policy.name}." else "Activated ${policy.name} (${BusinessEngine.formatINR(policy.monthlyPremium)}/30d)."
-            )
-        ) + state.logs
-        persist(
-            BusinessEngine.recalculatePreview(
-                state.copy(
-                    activeInsuranceIds = updated,
-                    logs = logs.take(55)
-                )
-            ),
-            recordCashDelta = false
-        )
-        notifyUser(if (isActive) "Policy cancelled" else "Policy active!")
+        applyDomainResult(FinanceManager.toggleInsurancePolicy(state, policyId))
     }
 
 
@@ -1584,7 +1566,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         persist(
             BusinessEngine.recalculatePreview(
-                state.copy(cash = nextCash, ownedBusinesses = updatedBiz, cashTransactions = txns)
+                state.copy(
+                    cash = nextCash,
+                    inventoryValue = state.inventoryValue + cost,
+                    ownedBusinesses = updatedBiz,
+                    cashTransactions = txns
+                )
             ),
             recordCashDelta = true
         )
@@ -1621,7 +1608,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         persist(
             BusinessEngine.recalculatePreview(
-                state.copy(cash = nextCash, ownedBusinesses = updatedBiz, cashTransactions = txns)
+                state.copy(
+                    cash = nextCash,
+                    inventoryValue = state.inventoryValue + totalCost,
+                    ownedBusinesses = updatedBiz,
+                    cashTransactions = txns
+                )
             ),
             recordCashDelta = true
         )
