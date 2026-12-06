@@ -68,6 +68,7 @@ object FinanceManager {
 
         val updated = state.copy(
             cash = nextCash,
+            shareCapitalPaidIn = state.shareCapitalPaidIn + ipoProceeds,
             ipoState = nextIpo,
             ipoPriceHistory = listOf(baseSharePrice, baseSharePrice),
             cibilScore = nextCibil,
@@ -77,7 +78,8 @@ object FinanceManager {
             cashTransactions = txns,
             logs = logs.take(55)
         )
-        return DomainActionResult(updated, "IPO Listed ($ticker • ${String.format(Locale.US, "%.1fx", subscriptionMult)} subscribed)!")
+        val withCapTable = CorporateManager.applyIpoToCapTable(updated, newSharesIssued, instPct)
+        return DomainActionResult(withCapTable, "IPO Listed ($ticker • ${String.format(Locale.US, "%.1fx", subscriptionMult)} subscribed)!")
     }
 
     fun investInFamilyOffice(state: GameState, fundId: String): DomainActionResult {
@@ -173,6 +175,36 @@ object FinanceManager {
                 )
             ),
             "Refinanced corporate debt to $newRatePct!"
+        )
+    }
+
+    fun remitGstLiabilityManually(state: GameState): DomainActionResult {
+        val owed = state.gstLiabilityPayable
+        if (owed <= 0L) {
+            return DomainActionResult(state, "No accrued GST liability due right now!", changed = false, recordCashDelta = false)
+        }
+        val pay = min(owed, max(0L, state.cash))
+        if (pay <= 0L) {
+            return DomainActionResult(state, "Insufficient cash to remit GST liability.", changed = false, recordCashDelta = false)
+        }
+        val nextCash = state.cash - pay
+        val nextCibil = (state.cibilScore + 3).coerceIn(300, 900)
+        val txns = BusinessEngine.recordCashTxn(
+            state.cashTransactions, state.totalDays, "GST REMITTANCE",
+            "GSTR-3B Liability Settled", "Cleared accrued GST tax liability ledger (+3 CIBIL)",
+            -pay, nextCash
+        )
+        return DomainActionResult(
+            BusinessEngine.recalculatePreview(
+                state.copy(
+                    cash = nextCash,
+                    gstLiabilityPayable = max(0L, owed - pay),
+                    cibilScore = nextCibil,
+                    cashTransactions = txns,
+                    logs = (listOf(LedgerLog(LogType.GOOD, "GST Portal Remittance: Settled ${BusinessEngine.formatINR(pay)} GST liability (+3 CIBIL).")) + state.logs).take(55)
+                )
+            ),
+            "Remitted ${BusinessEngine.formatINR(pay)} GST Liability!"
         )
     }
 }

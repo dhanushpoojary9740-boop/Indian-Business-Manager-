@@ -2,11 +2,10 @@ package com.dhanush.bharatvyaparpro.engine
 
 import com.dhanush.bharatvyaparpro.model.ExecutiveProfileState
 import com.dhanush.bharatvyaparpro.model.GameState
-import com.dhanush.bharatvyaparpro.model.MarketRegime
 
 object SaveMigrationEngine {
 
-    const val CURRENT_SAVE_VERSION = 7
+    const val CURRENT_SAVE_VERSION = 9
 
     val legacyBusinessIdMap: Map<String, String> = mapOf(
         "tiffin_cart" to "agency_growth",
@@ -62,37 +61,31 @@ object SaveMigrationEngine {
         if (current.saveVersion < 5) current = migrateV4ToV5(current)
         if (current.saveVersion < 6) current = migrateV5ToV6(current)
         if (current.saveVersion < 7) current = migrateV6ToV7(current)
+        if (current.saveVersion < 8) current = migrateV7ToV8(current)
+        if (current.saveVersion < 9) current = migrateV8ToV9(current)
         return ensureInvariants(current)
     }
 
-    private fun migrateV1ToV2(state: GameState): GameState {
-        return state.copy(
-            saveVersion = 2,
-            treasuryPrices = BusinessEngine.ensureDefaultTreasuryPrices(state)
-        )
-    }
+    private fun migrateV1ToV2(state: GameState): GameState =
+        state.copy(saveVersion = 2, treasuryPrices = BusinessEngine.ensureDefaultTreasuryPrices(state))
 
-    private fun migrateV2ToV3(state: GameState): GameState {
-        return state.copy(
+    private fun migrateV2ToV3(state: GameState): GameState =
+        state.copy(
             saveVersion = 3,
             ownedBusinesses = state.ownedBusinesses.map { biz ->
                 biz.copy(shopCondition = biz.shopCondition.coerceIn(25, 100))
             }
         )
-    }
 
     private fun migrateV3ToV4(state: GameState): GameState {
         val histMap = state.stockPriceHistory.ifEmpty {
             BusinessEngine.ensureDefaultTreasuryPrices(state).mapValues { listOf(it.value) }
         }
-        return state.copy(
-            saveVersion = 4,
-            stockPriceHistory = histMap
-        )
+        return state.copy(saveVersion = 4, stockPriceHistory = histMap)
     }
 
-    private fun migrateV4ToV5(state: GameState): GameState {
-        return state.copy(
+    private fun migrateV4ToV5(state: GameState): GameState =
+        state.copy(
             saveVersion = 5,
             ownedBusinesses = state.ownedBusinesses.map { biz ->
                 biz.copy(
@@ -101,7 +94,6 @@ object SaveMigrationEngine {
                 )
             }
         )
-    }
 
     private fun migrateV5ToV6(state: GameState): GameState {
         val remappedBiz = state.ownedBusinesses.map { biz ->
@@ -127,7 +119,7 @@ object SaveMigrationEngine {
         val execProfiles = state.executiveProfiles.toMutableMap()
         for (execId in state.hiredExecutiveIds) {
             if (execId !in execProfiles) {
-                execProfiles[execId] = ExecutiveProfileState(roleId = execId, skillLevel = 3, loyaltyScore = 80, weeksServed = 1)
+                execProfiles[execId] = ExecutiveProfileState(roleId = execId, skillLevel = 5, loyaltyScore = 80, weeksServed = 1)
             }
         }
         return state.copy(
@@ -149,31 +141,63 @@ object SaveMigrationEngine {
         } else {
             state.ipoState
         }
-        val nextMacro = state.macroEconomy.copy(
-            marketRegime = state.macroEconomy.marketRegime
-        )
+        return state.copy(saveVersion = 7, ipoState = nextIpo)
+    }
+
+    private fun migrateV7ToV8(state: GameState): GameState {
+        val nextBiz = state.ownedBusinesses.map { biz ->
+            biz.copy(industryOps = IndustryOperationsEngine.ensureDefaults(biz.id, biz.industryOps))
+        }
+        val upgradedExecs = state.executiveProfiles.mapValues { (roleId, prof) ->
+            if (prof.name == "Appointed Executive") {
+                val defaultProfile = CorporateManager.buildDefaultExecutiveProfile(roleId, prof.skillLevel)
+                prof.copy(
+                    name = defaultProfile.name,
+                    education = defaultProfile.education,
+                    experienceYears = defaultProfile.experienceYears,
+                    reputation = defaultProfile.reputation
+                )
+            } else prof
+        }
         return state.copy(
+            saveVersion = 8,
+            ownedBusinesses = nextBiz,
+            executiveProfiles = upgradedExecs,
+            shareCapitalPaidIn = if (state.shareCapitalPaidIn <= 0L) 15_000L else state.shareCapitalPaidIn
+        )
+    }
+
+    private fun migrateV8ToV9(state: GameState): GameState {
+        val seededStates = (state.unlockedStateIds + "st_karnataka").distinct()
+        val withCapTable = CorporateManager.ensureGovernanceInitialized(state)
+        return withCapTable.copy(
             saveVersion = CURRENT_SAVE_VERSION,
-            ipoState = nextIpo,
-            macroEconomy = nextMacro
+            unlockedStateIds = seededStates
         )
     }
 
     private fun ensureInvariants(state: GameState): GameState {
         val validBiz = state.ownedBusinesses.map { biz ->
             val mappedId = mapBusinessId(biz.id)
-            BusinessEngine.ensureProducts(biz.copy(id = mappedId))
+            BusinessEngine.ensureProducts(
+                biz.copy(
+                    id = mappedId,
+                    industryOps = IndustryOperationsEngine.ensureDefaults(mappedId, biz.industryOps)
+                )
+            )
         }
         val validSelected = if (validBiz.any { it.id == state.selectedBizId }) {
             state.selectedBizId
         } else {
             validBiz.firstOrNull()?.id ?: "agency_growth"
         }
-        return state.copy(
+        val withGov = CorporateManager.ensureGovernanceInitialized(state)
+        return withGov.copy(
             saveVersion = CURRENT_SAVE_VERSION,
             selectedBizId = validSelected,
             ownedBusinesses = validBiz,
-            treasuryPrices = BusinessEngine.ensureDefaultTreasuryPrices(state)
+            unlockedStateIds = (withGov.unlockedStateIds + "st_karnataka").distinct(),
+            treasuryPrices = BusinessEngine.ensureDefaultTreasuryPrices(withGov)
         )
     }
 }

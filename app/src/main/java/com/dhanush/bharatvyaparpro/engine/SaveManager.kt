@@ -32,7 +32,7 @@ object SaveManager {
 
     fun encodeWithChecksum(state: GameState, nowMillis: Long = System.currentTimeMillis()): String {
         val payload = json.encodeToString(state)
-        // Pre-commit decode verification ensures we never write a broken JSON payload
+        // Pre-commit decode check prevents persisting broken JSON
         json.decodeFromString<GameState>(payload)
         val env = SaveEnvelope(
             envelopeVersion = 1,
@@ -47,12 +47,12 @@ object SaveManager {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return null
 
-        // 1. Try verified SaveEnvelope first
+        // 1. Try CRC32-protected SaveEnvelope
         val envResult = runCatching { json.decodeFromString<SaveEnvelope>(trimmed) }.getOrNull()
         if (envResult != null && envResult.payloadJson.isNotBlank()) {
             val expected = computeCrc32(envResult.payloadJson)
             if (expected != envResult.crc32) {
-                return null // Corrupted checksum detected!
+                return null
             }
             val parsed = runCatching { json.decodeFromString<GameState>(envResult.payloadJson) }.getOrNull()
             if (parsed != null) {
@@ -61,20 +61,26 @@ object SaveManager {
             return null
         }
 
-        // 2. Fallback to raw legacy GameState JSON (pre-v25 saves)
+        // 2. Fallback for raw legacy pre-v25 GameState JSON
+        if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return null
         val legacy = runCatching { json.decodeFromString<GameState>(trimmed) }.getOrNull() ?: return null
+        if (legacy.companyName.isBlank() && legacy.playerName.isBlank()) return null
         return legacy to legacy.lastTickEpochMillis
     }
 
+    /**
+     * Decodes ALL valid candidates and selects the newest verified save by savedAtMillis
+     * (tie-breaking by highest totalDays) instead of blindly returning the first key found.
+     */
     fun selectBestValidPayload(candidates: List<String?>): GameState? {
-        for (raw in candidates) {
-            if (raw.isNullOrBlank()) continue
-            val decoded = decodeAndVerify(raw)
-            if (decoded != null) {
-                return decoded.first
-            }
+        val validDecoded = candidates.mapNotNull { raw ->
+            if (raw.isNullOrBlank()) null else decodeAndVerify(raw)
         }
-        return null
+        if (validDecoded.isEmpty()) return null
+        return validDecoded.maxWithOrNull(
+            compareBy<Pair<GameState, Long>> { it.second }
+                .thenBy { it.first.totalDays }
+        )?.first
     }
 
     fun saveWithRotation(
@@ -89,16 +95,15 @@ object SaveManager {
             val prevLegacy = prefs.getString(LEGACY_PRIMARY_KEY, null)
 
             val editor = prefs.edit()
-            if (!prevSlot1.isNullOrBlank()) {
+            if (!prevSlot1.isNullOrBlank() && decodeAndVerify(prevSlot1) != null) {
                 editor.putString(SLOT_KEYS[2], prevSlot1)
             }
-            if (!prevSlot0.isNullOrBlank()) {
+            if (!prevSlot0.isNullOrBlank() && decodeAndVerify(prevSlot0) != null) {
                 editor.putString(SLOT_KEYS[1], prevSlot0)
             }
             editor.putString(SLOT_KEYS[0], encodedEnvelope)
-            // Keep legacy keys synchronized with verified envelopes for backwards safety
             editor.putString(LEGACY_PRIMARY_KEY, encodedEnvelope)
-            if (!prevLegacy.isNullOrBlank()) {
+            if (!prevLegacy.isNullOrBlank() && decodeAndVerify(prevLegacy) != null) {
                 editor.putString(LEGACY_BACKUP_KEY, prevLegacy)
             }
             editor.apply()
@@ -107,17 +112,16 @@ object SaveManager {
     }
 
     fun hasAnyValidSave(prefs: SharedPreferences): Boolean {
-        val allKeys = SLOT_KEYS + listOf(LEGACY_PRIMARY_KEY, LEGACY_BACKUP_KEY)
-        return allKeys.any { prefs.contains(it) }
+        return loadLatestValidSave(prefs) != null
     }
 
     fun loadLatestValidSave(prefs: SharedPreferences): GameState? {
         val candidates = listOf(
             prefs.getString(SLOT_KEYS[0], null),
-            prefs.getString(LEGACY_PRIMARY_KEY, null),
             prefs.getString(SLOT_KEYS[1], null),
-            prefs.getString(LEGACY_BACKUP_KEY, null),
-            prefs.getString(SLOT_KEYS[2], null)
+            prefs.getString(SLOT_KEYS[2], null),
+            prefs.getString(LEGACY_PRIMARY_KEY, null),
+            prefs.getString(LEGACY_BACKUP_KEY, null)
         )
         return selectBestValidPayload(candidates)
     }
