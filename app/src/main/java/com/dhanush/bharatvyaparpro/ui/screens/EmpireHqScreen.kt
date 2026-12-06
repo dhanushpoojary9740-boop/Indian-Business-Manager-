@@ -42,6 +42,8 @@ fun LazyListScope.empireHqSection(
 
         val pendingItems = buildList {
             if (s.activeEvent != null) add(Triple("DECISION", "Resolve active scenario: ${s.activeEvent.title}", 0))
+            if (s.activeLegalCase != null) add(Triple("LEGAL", "Active ${s.activeLegalCase.category}: ${s.activeLegalCase.title}", 2))
+            if (s.macroEconomy.activeShockTitle.isNotBlank()) add(Triple("ECONOMY", "Live Shock: ${s.macroEconomy.activeShockTitle}", 2))
             if (openComplaintsTotal > 0) add(Triple("OPS SLA", "$openComplaintsTotal open client complaint(s) hurting demand", 1))
             if (refiQuote.canRefinance) add(Triple("FINANCE", "Refinance debt to save ~${BusinessEngine.formatINR(refiQuote.annualInterestSavings)}/yr", 4))
             if (boardReady) add(Triple("BOARD", "Board of Directors vote is open for a new resolution", 2))

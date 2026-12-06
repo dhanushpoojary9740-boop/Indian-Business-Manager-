@@ -13,9 +13,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dhanush.bharatvyaparpro.engine.AccountingEngine
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
+import com.dhanush.bharatvyaparpro.engine.ObligationScheduler
+import com.dhanush.bharatvyaparpro.model.ObligationDirection
 import com.dhanush.bharatvyaparpro.model.BusinessTemplate
 import com.dhanush.bharatvyaparpro.model.GameState
 import com.dhanush.bharatvyaparpro.model.OwnedBusiness
+import com.dhanush.bharatvyaparpro.model.ReportPeriod
 import com.dhanush.bharatvyaparpro.model.WeeklyPnL
 import com.dhanush.bharatvyaparpro.ui.components.LedgerRow
 import com.dhanush.bharatvyaparpro.ui.components.SectionCard
@@ -31,6 +34,53 @@ fun LazyListScope.financeSection(
     pnl: WeeklyPnL,
     vm: GameViewModel
 ) {
+
+
+    // UPDATE v27: Formal Financial Reports (Weekly / Monthly / Quarterly / Annual + Cash Flow Statement)
+    item(key = "acc_formal_reports_card") {
+        var selectedPeriod by remember { mutableStateOf(ReportPeriod.MONTHLY) }
+        val periodRep = remember(s.totalDays, s.cash, s.monthlySummaries.size, selectedPeriod) {
+            AccountingEngine.buildComparativePeriodReport(s, selectedPeriod)
+        }
+        val cfs = remember(s.totalDays, s.cash, s.cashTransactions.size, selectedPeriod) {
+            AccountingEngine.buildCashFlowStatement(s, selectedPeriod)
+        }
+        val revVsPrev = periodRep.revenue - periodRep.previousRevenue
+        val patVsBudget = periodRep.netProfit - periodRep.budgetNetProfit
+
+        SectionCard(
+            title = "Corporate Financial Reports & Cash Flow Statement",
+            badge = periodRep.label,
+            badgeColor = SkyInfo,
+            subtitle = "Switch between Weekly, Monthly, Quarterly, and Annual statements with prior-period & budget targets.",
+            accentBorder = true
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                ReportPeriod.entries.forEach { rp ->
+                    FilterChip(
+                        selected = selectedPeriod == rp,
+                        onClick = { selectedPeriod = rp },
+                        label = { Text(rp.name.take(3), fontSize = 10.5.sp) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text("PERIOD COMPARISON (ACTUAL VS. PRIOR & BUDGET)", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            LedgerRow("Period Revenue", BusinessEngine.formatINR(periodRep.revenue), TextPrimary, bold = true)
+            LedgerRow("vs. Previous Period", "${if (revVsPrev >= 0) "+" else ""}${BusinessEngine.formatINR(revVsPrev)}", if (revVsPrev >= 0) EmeraldBright else RedLoss)
+            LedgerRow("vs. Revenue Target", "${BusinessEngine.formatINR(periodRep.revenue)} / ${BusinessEngine.formatINR(periodRep.budgetRevenue)}", SkyInfo)
+            LedgerRow("Period Net Profit (PAT)", BusinessEngine.formatINR(periodRep.netProfit), if (periodRep.netProfit >= 0) EmeraldBright else RedLoss, bold = true)
+            LedgerRow("vs. Profit Budget", "${if (patVsBudget >= 0) "+" else ""}${BusinessEngine.formatINR(patVsBudget)}", if (patVsBudget >= 0) EmeraldBright else RedLoss)
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("CASH FLOW STATEMENT (${cfs.periodLabel.uppercase(Locale.US)})", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+            LedgerRow("Operating Cash Flow (CFO)", "${if (cfs.operatingCashFlow >= 0) "+" else ""}${BusinessEngine.formatINR(cfs.operatingCashFlow)}", if (cfs.operatingCashFlow >= 0) EmeraldBright else RedLoss)
+            LedgerRow("Investing Cash Flow (CFI)", "${if (cfs.investingCashFlow >= 0) "+" else ""}${BusinessEngine.formatINR(cfs.investingCashFlow)}", SkyInfo)
+            LedgerRow("Financing Cash Flow (CFF)", "${if (cfs.financingCashFlow >= 0) "+" else ""}${BusinessEngine.formatINR(cfs.financingCashFlow)}", GoldAccent)
+            LedgerRow("Net Cash Flow Change", "${if (cfs.netCashChange >= 0) "+" else ""}${BusinessEngine.formatINR(cfs.netCashChange)}", if (cfs.netCashChange >= 0) EmeraldBright else RedLoss, bold = true, highlightBg = true)
+        }
+    }
 
     // UPDATE v24: 30 / 60 / 90-Day Cash Flow Forecasting & Financial Risk
     item(key = "acc_forecast_risk_card") {
@@ -65,55 +115,114 @@ fun LazyListScope.financeSection(
             LedgerRow("Interest Coverage Ratio", icrText, if (risk.hasNegativeEbitda) RedLoss else SkyInfo)
             LedgerRow("Projected Runway", if (fc.runwayDays >= 999) "Cash-Positive (999+ d)" else "${fc.runwayDays} Days", if (fc.runwayDays < 30) RedLoss else EmeraldBright)
             Spacer(modifier = Modifier.height(4.dp))
+            LedgerRow("90d A/R Collections Inflow", "+${BusinessEngine.formatINR(fc.receivablesInflow)}", EmeraldBright)
+            LedgerRow("90d Scheduled Debt Principal EMI", "-${BusinessEngine.formatINR(fc.scheduledDebtPrincipalOutflow)}", RedLoss)
+            LedgerRow("90d Scheduled GST & Income Tax", "-${BusinessEngine.formatINR(fc.scheduledTaxOutflow)}", GoldAccent)
+            LedgerRow("90d Inventory & Planned CapEx", "-${BusinessEngine.formatINR(fc.inventoryReplenishmentOutflow + fc.plannedCapexOutflow)}", TextMuted)
+            LedgerRow("90d Conservative Risk Buffer", "-${BusinessEngine.formatINR(fc.unexpectedBufferOutflow)}", TextMuted)
+            Spacer(modifier = Modifier.height(5.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { vm.updatePlannedCapex(0L) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 2.dp)) {
+                    Text("CapEx ₹0", fontSize = 10.5.sp)
+                }
+                OutlinedButton(onClick = { vm.updatePlannedCapex(90_000L) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 2.dp)) {
+                    Text("CapEx ₹90K", fontSize = 10.5.sp)
+                }
+                OutlinedButton(onClick = { vm.updatePlannedCapex(300_000L) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 2.dp)) {
+                    Text("CapEx ₹3L", fontSize = 10.5.sp)
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
             Text(risk.advisoryNote, fontSize = 11.5.sp, color = GoldChampagne)
+        }
+    }
+
+
+    // UPDATE v28: Central ObligationScheduler — Upcoming 30-Day Cash Calendar
+    item(key = "acc_obligation_calendar_card") {
+        val upcoming = remember(s.totalDays, s.totalDebt, s.gstLiabilityPayable, s.plannedCapexReserve, s.activeContracts.size, s.fixedDeposits.size) {
+            ObligationScheduler.buildUpcomingObligations(s, 30)
+        }
+        SectionCard(
+            title = "Scheduled Cash Obligations Calendar (Next 30d)",
+            badge = "${upcoming.size} Scheduled",
+            badgeColor = GoldAccent,
+            subtitle = "Unified schedule powering the 90-day forecast: EMI principal, GST Day-20, Income Tax Day-30, A/R & CapEx."
+        ) {
+            if (upcoming.isEmpty()) {
+                Text("No scheduled outflows or inflows in the next 30 days.", fontSize = 11.5.sp, color = TextMuted)
+            } else {
+                upcoming.take(8).forEach { ob ->
+                    val isIn = ob.direction == ObligationDirection.INFLOW
+                    LedgerRow(
+                        label = "Day ${ob.dueDay} (+${ob.daysFromNow}d) • ${ob.title}",
+                        value = "${if (isIn) "+" else "-"}${BusinessEngine.formatINR(ob.amount)}",
+                        valueColor = if (isIn) EmeraldBright else RedLoss
+                    )
+                }
+            }
         }
     }
 
     item(key = "acc_pnl_card") {
         SectionCard(
-            title = "Weekly Profit & Loss Statement (P&L)",
+            title = "Professional Profit & Loss Statement (Excl. GST)",
             badge = "${pnl.weeklyUnits} orders/wk",
-            subtitle = "Shows sales, costs, rent, wages, GST, loan interest, and net profit for ${activeTpl.name}.",
+            subtitle = pnl.sectorBreakdownNote.ifBlank { "IndAS/GAAP structure for ${activeTpl.name}: GST tracked separately as a tax liability." },
             accentBorder = true
         ) {
-            Text("1. SALES", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
-            LedgerRow("Cash & UPI Sales", BusinessEngine.formatINR(pnl.cashUpiSales), EmeraldBright)
-            LedgerRow("Udhaar Credit Sales", BusinessEngine.formatINR(pnl.newUdhaarGiven), GoldAccent)
-            LedgerRow("Total Gross Sales", BusinessEngine.formatINR(pnl.grossSales), bold = true)
+            Text("1. OPERATING REVENUE (EXCLUDING GST)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            LedgerRow("Cash & UPI Revenue", BusinessEngine.formatINR(pnl.cashUpiSales), EmeraldBright)
+            LedgerRow("B2B Credit Revenue (A/R)", BusinessEngine.formatINR(pnl.newUdhaarGiven), GoldAccent)
+            LedgerRow("Total Revenue (Excl. GST)", BusinessEngine.formatINR(pnl.grossSales), bold = true)
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text("2. DIRECT STOCK & SPOILAGE", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
-            LedgerRow("Raw Materials & Stock", "-${BusinessEngine.formatINR(pnl.cogs)}")
-            LedgerRow("Spoilage & Wastage", "-${BusinessEngine.formatINR(pnl.spoilage)}")
+            Text("2. DIRECT EXPENSES (COGS)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            LedgerRow("Direct Materials & Sector COGS", "-${BusinessEngine.formatINR(pnl.cogs)}")
+            LedgerRow("Spoilage & Shrinkage", "-${BusinessEngine.formatINR(pnl.spoilage)}")
             LedgerRow(String.format(Locale.US, "Gross Profit (%.1f%%)", pnl.grossMarginPct), BusinessEngine.formatINR(pnl.grossProfit), EmeraldBright, bold = true)
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text("3. RUNNING COSTS & GST", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
-            LedgerRow("Staff Wages", "-${BusinessEngine.formatINR(pnl.allocatedWages)}")
+            Text("3. OPERATING EXPENSES (EXCL. GST, INTEREST & TAX)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            LedgerRow("Payroll & Wages", "-${BusinessEngine.formatINR(pnl.allocatedWages)}")
             if (pnl.staffPfEsic > 0L) {
                 LedgerRow("Staff EPF & ESIC", "-${BusinessEngine.formatINR(pnl.staffPfEsic)}")
             }
-            LedgerRow("Rent", "-${BusinessEngine.formatINR(pnl.rent)}")
+            LedgerRow("Rent & Facilities", "-${BusinessEngine.formatINR(pnl.rent)}")
             LedgerRow("Power, Fuel & Utilities", "-${BusinessEngine.formatINR(pnl.utilities)}")
-            LedgerRow("Marketing", "-${BusinessEngine.formatINR(pnl.marketing)}")
-            LedgerRow("Maintenance & Holding", "-${BusinessEngine.formatINR(pnl.maintenance)}")
-            LedgerRow("POS / Payment / App Fees", "-${BusinessEngine.formatINR(pnl.platformAndPosFees)}")
-            LedgerRow("Net GST Payable", "-${BusinessEngine.formatINR(pnl.netGstPayable)}")
-            LedgerRow("EBITDA", BusinessEngine.formatINR(pnl.ebitda), SkyInfo, bold = true)
+            LedgerRow("Marketing & Acquisition", "-${BusinessEngine.formatINR(pnl.marketing)}")
+            LedgerRow("Maintenance & Sector Opex", "-${BusinessEngine.formatINR(pnl.maintenance)}")
+            LedgerRow("Payment Gateway & POS Fees", "-${BusinessEngine.formatINR(pnl.platformAndPosFees)}")
+            LedgerRow("Total Operating Expenses", "-${BusinessEngine.formatINR(pnl.totalOperatingExpenses)}", bold = true)
+            LedgerRow("EBITDA (Operating Cash Profit)", BusinessEngine.formatINR(pnl.ebitda), SkyInfo, bold = true)
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text("4. DEPRECIATION, INTEREST & INCOME TAX", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
-            LedgerRow("Equipment Depreciation", "-${BusinessEngine.formatINR(pnl.equipmentDepreciation)}")
-            LedgerRow("Loan Interest", "-${BusinessEngine.formatINR(pnl.allocatedInterest)}")
-            LedgerRow("Profit Before Tax", BusinessEngine.formatINR(pnl.profitBeforeTax), bold = true)
+            Text("4. DEPRECIATION, EBIT, INTEREST & INCOME TAX", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            LedgerRow("Depreciation (Non-Cash)", "-${BusinessEngine.formatINR(pnl.equipmentDepreciation)}")
+            LedgerRow("EBIT (Operating Profit)", BusinessEngine.formatINR(pnl.ebit), SkyInfo, bold = true)
+            LedgerRow("Interest Expense (Financing)", "-${BusinessEngine.formatINR(pnl.allocatedInterest)}", RedLoss)
+            LedgerRow("Profit Before Tax (PBT)", BusinessEngine.formatINR(pnl.profitBeforeTax), bold = true)
             LedgerRow("Income Tax Provision", "-${BusinessEngine.formatINR(pnl.incomeTaxProvision)}")
             LedgerRow(
-                String.format(Locale.US, "NET PROFIT AFTER TAX (₹%.1f/order)", pnl.netProfitPerOrder),
+                String.format(Locale.US, "NET PROFIT (PAT • ₹%.1f/order)", pnl.netProfitPerOrder),
                 BusinessEngine.formatINR(pnl.netProfit),
                 valueColor = if (pnl.netProfit >= 0) EmeraldBright else RedLoss,
                 bold = true,
                 highlightBg = true
             )
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Text("5. SEPARATE GST LIABILITY LEDGER (NOT IN EBITDA)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = PurpleRoyal)
+            LedgerRow("Output GST Collected (Weekly)", BusinessEngine.formatINR(pnl.outputGst), TextMuted)
+            LedgerRow("Less: Input Tax Credit (ITC)", "-${BusinessEngine.formatINR(pnl.inputTaxCredit)}", EmeraldBright)
+            LedgerRow("Net Weekly GST Accrual", BusinessEngine.formatINR(pnl.netGstPayable), GoldAccent)
+            LedgerRow("Accrued GST Liability Due (Day 20)", BusinessEngine.formatINR(s.gstLiabilityPayable), if (s.gstLiabilityPayable > 0L) RedLoss else EmeraldBright, bold = true)
+            if (s.gstLiabilityPayable > 0L) {
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedButton(onClick = { vm.remitGstLiabilityManually() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(9.dp)) {
+                    Text("Remit Accrued GST Liability Now (${BusinessEngine.formatINR(s.gstLiabilityPayable)} • +3 CIBIL)", fontSize = 11.sp)
+                }
+            }
         }
     }
 
@@ -165,20 +274,27 @@ fun LazyListScope.financeSection(
             Spacer(modifier = Modifier.height(8.dp))
             Text("NON-CURRENT ASSETS (LONG-TERM)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
             LedgerRow("Operating Companies & Equipment (Net)", BusinessEngine.formatINR(bs.fixedAssetsNet))
+            LedgerRow("Factories & Supply Chain Plants", BusinessEngine.formatINR(bs.factoriesAndSupplyValue), PurpleRoyal)
             LedgerRow("Commercial Real Estate", BusinessEngine.formatINR(bs.realEstateValue), GoldChampagne)
-            LedgerRow("City Hubs & Global Subsidiaries", BusinessEngine.formatINR(bs.subsidiariesAndHubsValue))
+            LedgerRow("India States, City & Global Hubs", BusinessEngine.formatINR(bs.subsidiariesAndHubsValue))
             LedgerRow("Intangible R&D Patents & IP", BusinessEngine.formatINR(bs.intangiblePatentsValue), PurpleRoyal)
-            LedgerRow("Family Office & Personal Wealth", BusinessEngine.formatINR(bs.familyOfficeAndPersonalValue), GoldAccent)
-            LedgerRow("Total Non-Current Assets", BusinessEngine.formatINR(bs.nonCurrentAssetsTotal), SkyInfo, bold = true)
-            LedgerRow("TOTAL ASSETS", BusinessEngine.formatINR(bs.totalAssets), SkyInfo, bold = true)
+            LedgerRow("Venture Capital Startup Stakes", BusinessEngine.formatINR(bs.vcPortfolioValue), EmeraldBright)
+            LedgerRow("Total Standalone Non-Current Assets", BusinessEngine.formatINR(bs.nonCurrentAssetsTotal), SkyInfo, bold = true)
+            LedgerRow("TOTAL STANDALONE COMPANY ASSETS", BusinessEngine.formatINR(bs.totalAssets), SkyInfo, bold = true)
 
             Spacer(modifier = Modifier.height(8.dp))
             Text("CURRENT & LONG-TERM LIABILITIES", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = RedLoss)
             LedgerRow("Vendor Payables (Current)", "-${BusinessEngine.formatINR(wPay)}", GoldAccent)
             LedgerRow("Supplier Credit Lines (Current)", "-${BusinessEngine.formatINR(supCred)}", GoldAccent)
+            LedgerRow("Accrued GST Tax Liability (Current)", "-${BusinessEngine.formatINR(bs.gstLiabilityPayable)}", PurpleRoyal)
             LedgerRow("Bank Debt (Current + Long-Term)", "-${BusinessEngine.formatINR(bLoan)}", RedLoss)
             LedgerRow("Current / Long-Term Split", "${BusinessEngine.formatINR(bs.currentLiabilitiesTotal)} / ${BusinessEngine.formatINR(bs.longTermLiabilitiesTotal)}", TextMuted)
             LedgerRow("TOTAL LIABILITIES", "-${BusinessEngine.formatINR(bs.totalLiabilities)}", bold = true)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("SHAREHOLDERS' EQUITY BREAKDOWN", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            LedgerRow("Share Capital (Paid-In / IPO)", BusinessEngine.formatINR(bs.shareCapital), SkyInfo)
+            LedgerRow("Retained Earnings (Cumulative PAT)", BusinessEngine.formatINR(bs.retainedEarnings), if (bs.retainedEarnings >= 0) EmeraldBright else RedLoss)
+            LedgerRow("Other Equity & Revaluation Reserves", BusinessEngine.formatINR(bs.otherEquityReserves), GoldChampagne)
             LedgerRow(
                 "OWNER NET WORTH",
                 BusinessEngine.formatINR(bs.ownerNetEquity),
@@ -186,6 +302,15 @@ fun LazyListScope.financeSection(
                 bold = true,
                 highlightBg = true
             )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(bs.netWorthAttributionNote, fontSize = 11.sp, color = TextMuted)
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Text("4-SCOPE GROUP WEALTH SEPARATION", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = PurpleRoyal)
+            LedgerRow("1. Standalone Company Net Worth (IPO Base)", BusinessEngine.formatINR(bs.ownerNetEquity), EmeraldBright, bold = true)
+            LedgerRow("2. Founder Personal Net Worth", BusinessEngine.formatINR(bs.founderPersonalNetWorth), GoldChampagne)
+            LedgerRow("3. Family Office Portfolio", BusinessEngine.formatINR(bs.familyOfficeNetWorth), SkyInfo)
+            LedgerRow("4. Consolidated Group Net Worth", BusinessEngine.formatINR(bs.consolidatedGroupNetWorth), GoldAccent, bold = true, highlightBg = true)
         }
     }
 

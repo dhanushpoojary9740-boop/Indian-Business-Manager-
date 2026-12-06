@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dhanush.bharatvyaparpro.data.GameCatalog
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
+import com.dhanush.bharatvyaparpro.engine.IndustryOperationsEngine
+import com.dhanush.bharatvyaparpro.engine.SupplyChainEngine
 import com.dhanush.bharatvyaparpro.model.BusinessTemplate
 import com.dhanush.bharatvyaparpro.model.EconomySeason
 import com.dhanush.bharatvyaparpro.model.GameState
@@ -142,6 +144,60 @@ fun LazyListScope.businessesSection(
     }
 
 
+
+
+    // UPDATE v27: Industry-Specific Operational Simulation Module (8 Distinct Business Engines)
+    item(key = "biz_industry_ops_module_card") {
+        val indView = IndustryOperationsEngine.getTelemetryView(ensuredBiz, s)
+        val demPct = ((indView.demandMultiplier - 1.0) * 100.0).roundToInt()
+        val costPct = ((indView.costMultiplier - 1.0) * 100.0).roundToInt()
+        SectionCard(
+            title = indView.moduleTitle,
+            badge = "Dem ${if (demPct >= 0) "+" else ""}$demPct% • Cost ${if (costPct >= 0) "+" else ""}$costPct%",
+            badgeColor = SkyInfo,
+            subtitle = pnl.sectorBreakdownNote.ifBlank { "Dedicated sector simulation engine for ${activeTpl.sector}." },
+            accentBorder = true
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile(indView.metric1Label, indView.metric1Value, EmeraldBright, Modifier.weight(1f))
+                StatTile(indView.metric2Label, indView.metric2Value, GoldAccent, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile(indView.metric3Label, indView.metric3Value, SkyInfo, Modifier.weight(1f))
+                StatTile(indView.metric4Label, indView.metric4Value, PurpleRoyal, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { vm.performIndustryAction(isPrimary = true) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(9.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
+                ) {
+                    Text("${indView.primaryActionLabel} (${BusinessEngine.formatINR(indView.primaryActionCost)})", fontSize = 10.5.sp)
+                }
+                OutlinedButton(
+                    onClick = { vm.performIndustryAction(isPrimary = false) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(9.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
+                ) {
+                    Text("${indView.secondaryActionLabel} (${BusinessEngine.formatINR(indView.secondaryActionCost)})", fontSize = 10.5.sp, color = GoldAccent)
+                }
+            }
+            if (s.ownedBusinesses.size > 1) {
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = { vm.sellBusiness(activeBiz.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Divest / Sell ${activeTpl.name}", fontSize = 11.sp, color = RedLoss)
+                }
+            }
+        }
+    }
 
     // UPDATE v24: Operational Telemetry (Morale, Complaints, Supply Delays)
     item(key = "biz_ops_telemetry_card") {
@@ -368,6 +424,97 @@ fun LazyListScope.businessesSection(
         }
     }
 
+
+
+    // UPDATE v28: Factories, Manufacturing & Procurement Bidding Contracts
+    item(key = "biz_factories_procurement_card") {
+        val factoryCostCut = ((1.0 - SupplyChainEngine.getTotalFactoryCostDiscountMultiplier(s, activeBiz.id)) * 100.0).roundToInt()
+        val hedged = SupplyChainEngine.hasCommodityPriceHedge(s)
+        SectionCard(
+            title = "Factories, Supply Chain & Procurement Bidding",
+            badge = "${s.ownedFactories.size} Plants • -$factoryCostCut% COGS",
+            badgeColor = EmeraldBright,
+            subtitle = if (hedged) "Commodity Price Hedge ACTIVE ✓ • Build factories across unlocked Indian states and negotiate bulk supplier bids." else "Build factories across unlocked Indian states and lock in procurement bidding contracts.",
+            accentBorder = true
+        ) {
+            if (s.ownedFactories.isEmpty()) {
+                Text("No owned manufacturing or fulfillment plants yet. Build your first plant in Karnataka HQ or any unlocked state!", fontSize = 11.5.sp, color = TextMuted)
+                Spacer(modifier = Modifier.height(6.dp))
+                Button(
+                    onClick = { vm.buildFactoryInState("st_karnataka", activeBiz.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(9.dp)
+                ) {
+                    Text("Construct Karnataka Plant for ${activeTpl.name}", fontSize = 11.5.sp)
+                }
+            } else {
+                s.ownedFactories.forEach { fac ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        shape = RoundedCornerShape(9.dp),
+                        color = BgCard,
+                        border = BorderStroke(1.dp, PurpleRoyal.copy(alpha = 0.55f))
+                    ) {
+                        Column(modifier = Modifier.padding(9.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("${fac.name} (Lvl ${fac.level}/5)", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                                Text("-${fac.unitCostReductionPct}% COGS", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                            }
+                            Text(
+                                "${fac.stateName} • Automation ${fac.automationPct}% • Output ${fac.dailyOutputCapacity}/d • Raw Stock ${fac.rawMaterialUnits}/${fac.maxRawMaterialUnits}",
+                                fontSize = 10.5.sp,
+                                color = TextMuted
+                            )
+                            if (fac.level < 5) {
+                                Spacer(modifier = Modifier.height(5.dp))
+                                OutlinedButton(
+                                    onClick = { vm.upgradeFactoryAutomation(fac.id) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(vertical = 3.dp)
+                                ) {
+                                    Text("Upgrade Robotics & Machinery (${BusinessEngine.formatINR(95_000L * fac.level.toLong())})", fontSize = 10.5.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Text("SUPPLIER PROCUREMENT BIDDING CONTRACTS", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            GameCatalog.procurementContracts.forEach { offer ->
+                val active = s.activeProcurementContracts.firstOrNull { it.id == offer.id }
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (active != null) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${offer.contractType}: ${offer.supplierName}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("-${offer.cogsDiscountPct}%", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        }
+                        Text(offer.description, fontSize = 10.5.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(5.dp))
+                        if (active != null) {
+                            Text("CONTRACT ACTIVE (${active.daysRemaining}d left) ✓", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        } else {
+                            Button(
+                                onClick = { vm.signProcurementContract(offer.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(vertical = 4.dp)
+                            ) {
+                                Text("Award Procurement Bid (${BusinessEngine.formatINR(offer.upfrontCommitment)})", fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     // UPDATE v26: R&D Lab & Proprietary Patents (Competitive Moat)
     item(key = "biz_rd_patents_card") {

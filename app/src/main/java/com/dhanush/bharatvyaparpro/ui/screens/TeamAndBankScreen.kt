@@ -249,6 +249,57 @@ fun LazyListScope.teamAndBankSection(
     }
 
 
+
+    // UPDATE v27: Venture Capital — Invest in High-Growth Indian Startups
+    item(key = "bank_vc_startups_card") {
+        val vcVal = AccountingEngine.getVcPortfolioTotalValue(s)
+        SectionCard(
+            title = "Venture Capital — Indian Startup Desk",
+            badge = "VC Value ${BusinessEngine.formatINR(vcVal)}",
+            badgeColor = PurpleRoyal,
+            subtitle = "Back promising Indian startups for asymmetric equity growth; valuations evolve weekly with market regimes.",
+            accentBorder = true
+        ) {
+            GameCatalog.vcStartupOffers.forEach { stp ->
+                val activeInv = s.vcPortfolio.firstOrNull { it.id == stp.id && it.status == "ACTIVE" }
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, if (activeInv != null) PurpleRoyal else BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${stp.startupName} (${stp.sector})", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            if (activeInv != null) {
+                                Text(BusinessEngine.formatINR(activeInv.currentValuation), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                            }
+                        }
+                        Text(stp.description, fontSize = 10.5.sp, color = TextMuted)
+                        Spacer(modifier = Modifier.height(5.dp))
+                        if (activeInv != null) {
+                            OutlinedButton(
+                                onClick = { vm.exitVcStartup(stp.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Exit Stake (${BusinessEngine.formatINR(activeInv.currentValuation)})", fontSize = 11.sp, color = GoldAccent)
+                            }
+                        } else {
+                            Button(
+                                onClick = { vm.investInVcStartup(stp.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Invest Seed Ticket (${BusinessEngine.formatINR(stp.ticketSize)})", fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // PHASE 5: Interactive NSE / BSE Stock Market & Treasury Trading
     item(key = "bank_nse_trading_card") {
         val portVal = BusinessEngine.getTreasuryPortfolioValue(s)

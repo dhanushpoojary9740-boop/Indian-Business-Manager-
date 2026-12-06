@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dhanush.bharatvyaparpro.data.GameCatalog
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
+import com.dhanush.bharatvyaparpro.engine.CorporateManager
 import com.dhanush.bharatvyaparpro.engine.EconomyEngine
 import com.dhanush.bharatvyaparpro.model.GameState
 import com.dhanush.bharatvyaparpro.ui.components.LedgerRow
@@ -52,8 +53,141 @@ fun LazyListScope.corporateAndEstateSection(
                 StatTile("USD / INR", String.format(Locale.US, "₹%.2f", macro.usdInrRate), GoldChampagne, Modifier.weight(1f))
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text("Market Regime: ${EconomyEngine.getMarketRegimeLabel(macro.marketRegime)}", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Consumer Conf.", "${String.format(Locale.US, "%.0f", macro.consumerConfidence)}/100", if (macro.consumerConfidence >= 65) EmeraldBright else GoldAccent, Modifier.weight(1f))
+                StatTile("Industrial IIP", String.format(Locale.US, "%.1f%%", macro.industrialProductionPct), SkyInfo, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Bank Liquidity", String.format(Locale.US, "%.0f%%", macro.bankingLiquidityIndex * 100.0), if (macro.bankingLiquidityIndex >= 0.95) EmeraldBright else RedLoss, Modifier.weight(1f))
+                StatTile("Commodities", String.format(Locale.US, "%.0f%%", macro.commodityPriceIndex * 100.0), GoldAccent, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Unemployment", String.format(Locale.US, "%.1f%%", macro.unemploymentPct), TextPrimary, Modifier.weight(1f))
+                StatTile("FX Volatility", String.format(Locale.US, "%.1f%%", macro.currencyVolatilityPct), PurpleRoyal, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            if (macro.activeShockTitle.isNotBlank()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = RedLoss.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, RedLoss.copy(alpha = 0.6f))
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Text("ACTIVE ECONOMIC SHOCK: ${macro.activeShockTitle}", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = RedLoss)
+                        val shockTip = GameCatalog.economicShocks.firstOrNull { it.id == macro.activeShockId }?.managementTip ?: ""
+                        if (shockTip.isNotBlank()) {
+                            Text("CEO Strategy: $shockTip", fontSize = 11.sp, color = GoldChampagne)
+                        }
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Housing Index", String.format(Locale.US, "%.0f%%", macro.housingPriceIndex * 100.0), GoldChampagne, Modifier.weight(1f))
+                StatTile("Export Demand", String.format(Locale.US, "%.0f%%", macro.exportDemandIndex * 100.0), EmeraldBright, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(5.dp))
+            Text("Macro Cycle: ${macro.economicCyclePhase.label} (${macro.cycleDaysRemaining}d) • Market: ${EconomyEngine.getMarketRegimeLabel(macro.marketRegime)}", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
             Text(macro.policyNote, fontSize = 11.5.sp, color = GoldChampagne)
+        }
+    }
+
+    // UPDATE v27: Legal Department & Active Lawsuits / SEBI Probes
+    if (s.activeLegalCase != null) {
+        item(key = "corp_legal_case_card") {
+            val lc = s.activeLegalCase
+            SectionCard(
+                title = "Legal Department — ${lc.category}",
+                badge = "Claim ${BusinessEngine.formatINR(lc.claimAmount)}",
+                badgeColor = RedLoss,
+                subtitle = lc.title,
+                accentBorder = true
+            ) {
+                Text(lc.description, fontSize = 11.5.sp, color = TextPrimary)
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { vm.resolveLegalCase(defendInCourt = true) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Defend (${BusinessEngine.formatINR(lc.defenseCost)})", fontSize = 11.sp)
+                    }
+                    OutlinedButton(
+                        onClick = { vm.resolveLegalCase(defendInCourt = false) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Settle (${BusinessEngine.formatINR((lc.claimAmount * 0.65).toLong())})", fontSize = 11.sp, color = GoldAccent)
+                    }
+                }
+            }
+        }
+    }
+
+    // UPDATE v27: Build Your Own Corporate Headquarters (Land, Architecture & Floors)
+    item(key = "corp_hq_builder_card") {
+        val co = s.corporateOffice
+        SectionCard(
+            title = "Build Your Own Corporate HQ",
+            badge = co.architectureStyle,
+            badgeColor = GoldAccent,
+            subtitle = "Own HQ land, choose architectural design, and commission specialized executive floors."
+        ) {
+            if (!co.hqLandOwned) {
+                Button(
+                    onClick = { vm.buyHqLand() },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(9.dp)
+                ) {
+                    Text("Buy Prime Corporate HQ Land Parcel (₹2,50,000)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Text("HQ Land Owned ✓ • Active Floors: ${co.assignedFloorDepartments.size} • Facilities Lvl ${co.facilityUpgradeLevel}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = EmeraldBright)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text("SELECT HQ ARCHITECTURE", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                GameCatalog.hqArchitectureStyles.forEach { (styleName, cost, note) ->
+                    val active = co.architectureStyle == styleName
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(styleName, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(note, fontSize = 10.5.sp, color = TextMuted)
+                        }
+                        if (active) {
+                            Text("BUILT ✓", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                        } else {
+                            OutlinedButton(onClick = { vm.selectHqArchitecture(styleName) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
+                                Text(BusinessEngine.formatINR(cost), fontSize = 10.5.sp)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("COMMISSION HQ FLOOR DEPARTMENTS", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+            GameCatalog.hqFloorDepartments.forEach { (deptName, cost) ->
+                val commissioned = deptName in co.assignedFloorDepartments
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(deptName, fontSize = 11.5.sp, color = if (commissioned) EmeraldBright else TextPrimary, modifier = Modifier.weight(1f))
+                    if (commissioned) {
+                        Text("ACTIVE ✓", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = EmeraldBright)
+                    } else {
+                        OutlinedButton(onClick = { vm.assignHqFloorDepartment(deptName) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
+                            Text(BusinessEngine.formatINR(cost), fontSize = 10.5.sp)
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -129,9 +263,27 @@ fun LazyListScope.corporateAndEstateSection(
             title = "Board of Directors — Shareholder Voting",
             badge = if (canVoteNow) "Vote Open" else "Cooldown ${7L - daysSinceVote}d",
             badgeColor = if (canVoteNow) EmeraldBright else GoldAccent,
-            subtitle = "Submit strategic resolutions. Votes are weighted across your Promoter stake (${String.format(Locale.US, "%.0f%%", s.ipoState.promoterOwnershipPct)}), C-Suite loyalty, and Institutional alignment.",
+            subtitle = "Real Cap Table voting with Ordinary (>50%) & Special (≥75%) thresholds, abstentions & conflict recusals.",
             accentBorder = true
         ) {
+            val govState = CorporateManager.ensureGovernanceInitialized(s)
+            val totalSharesCap = govState.shareholders.sumOf { it.sharesOwned }.coerceAtLeast(1L)
+            Text("SHAREHOLDER CAP TABLE (${totalSharesCap} SHARES)", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            govState.shareholders.forEach { sh ->
+                val pct = (sh.sharesOwned.toDouble() / totalSharesCap.toDouble()) * 100.0
+                LedgerRow(
+                    label = "${sh.name} (${sh.boardSeats} seat${if (sh.boardSeats == 1) "" else "s"})",
+                    value = String.format(Locale.US, "%.1f%% (%d)", pct, sh.sharesOwned),
+                    valueColor = SkyInfo
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text("BOARD OF DIRECTORS (${govState.boardMembers.size} SEATS)", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = PurpleRoyal)
+            govState.boardMembers.forEach { bm ->
+                val conflictTag = if (bm.conflictCategories.isNotEmpty()) " • Recuses on ${bm.conflictCategories.first()}" else ""
+                Text("• ${bm.name} — ${bm.seatType}$conflictTag", fontSize = 10.5.sp, color = TextMuted)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
             GameCatalog.boardProposals.forEach { prop ->
                 val locked = s.corporateOffice.officeLevel < prop.minOfficeLevel
                 Surface(
@@ -145,7 +297,7 @@ fun LazyListScope.corporateAndEstateSection(
                     Column(modifier = Modifier.padding(10.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(prop.title, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            Text(prop.category, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                            Text("${prop.category} • ${prop.threshold.label}", fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, color = if (prop.threshold.requiredPct >= 75) GoldAccent else SkyInfo)
                         }
                         Text(prop.description, fontSize = 11.sp, color = TextMuted)
                         Spacer(modifier = Modifier.height(6.dp))
@@ -173,7 +325,7 @@ fun LazyListScope.corporateAndEstateSection(
                 s.boardVoteHistory.take(4).forEach { vr ->
                     LedgerRow(
                         label = "Day ${vr.dayNumber} • ${vr.title}",
-                        value = if (vr.passed) "PASSED (${vr.votesForPct}%)" else "REJECTED (${vr.votesForPct}%)",
+                        value = "${if (vr.passed) "PASS" else "FAIL"} ${vr.votesForPct}%/${vr.requiredThresholdPct}% (Abs ${vr.abstainedPct}%)",
                         valueColor = if (vr.passed) EmeraldBright else RedLoss
                     )
                 }
@@ -209,16 +361,20 @@ fun LazyListScope.corporateAndEstateSection(
                         Text(role.description, fontSize = 11.sp, color = TextMuted)
                         Spacer(modifier = Modifier.height(6.dp))
                         if (hired) {
-                            val prof = s.executiveProfiles[role.id]
-                            val skillLvl = prof?.skillLevel ?: 3
-                            val loyalty = prof?.loyaltyScore ?: 80
-                            val wks = prof?.weeksServed ?: 0
-                            val trainCost = 15_000L * skillLvl.toLong()
+                            val prof = s.executiveProfiles[role.id] ?: CorporateManager.buildDefaultExecutiveProfile(role.id)
+                            val skillLvl = prof.skillLevel
+                            val trainCost = 15_000L * kotlin.math.max(1, skillLvl).toLong()
                             Text(
-                                "Skill Lvl $skillLvl/10 • Loyalty $loyalty% • Tenure ${wks}w",
-                                fontSize = 11.sp,
+                                "${prof.name} • ${prof.education} (${prof.experienceYears}y exp)",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = GoldChampagne
+                            )
+                            Text(
+                                "Ability $skillLvl/10 • Loyalty ${prof.loyaltyScore}% • ${prof.performanceNote}${if (prof.atRiskOfResigning) " • RESIGN RISK!" else ""}",
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = SkyInfo
+                                color = if (skillLvl <= 3 || prof.atRiskOfResigning) RedLoss else SkyInfo
                             )
                             Spacer(modifier = Modifier.height(5.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -229,7 +385,7 @@ fun LazyListScope.corporateAndEstateSection(
                                     shape = RoundedCornerShape(8.dp),
                                     contentPadding = PaddingValues(vertical = 4.dp)
                                 ) {
-                                    Text(if (skillLvl < 10) "Train/Bonus (${BusinessEngine.formatINR(trainCost)})" else "Max Skill ✓", fontSize = 10.5.sp)
+                                    Text(if (skillLvl < 10) "Bonus/Coach (${BusinessEngine.formatINR(trainCost)})" else "Elite 10/10 ✓", fontSize = 10.5.sp)
                                 }
                                 OutlinedButton(
                                     onClick = { vm.releaseExecutive(role.id) },
@@ -237,16 +393,30 @@ fun LazyListScope.corporateAndEstateSection(
                                     shape = RoundedCornerShape(8.dp),
                                     contentPadding = PaddingValues(vertical = 4.dp)
                                 ) {
-                                    Text("Release", fontSize = 10.5.sp, color = RedLoss)
+                                    Text("Dismiss", fontSize = 10.5.sp, color = RedLoss)
                                 }
                             }
                         } else {
-                            Button(
-                                onClick = { vm.hireExecutive(role.id) },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("Hire (Needs ${BusinessEngine.formatINR(role.minNetWorth)} Net Worth)", fontSize = 11.5.sp)
+                            val candidates = CorporateManager.getCandidatesForRole(role.id)
+                            Text("CANDIDATES (Min NW ${BusinessEngine.formatINR(role.minNetWorth)}):", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                            candidates.forEach { cand ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("${cand.name} (Ability ${cand.managementAbility}/10)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = if (cand.managementAbility <= 3) RedLoss else TextPrimary)
+                                        Text("${cand.education} • ${cand.traitBadge}", fontSize = 10.sp, color = TextMuted)
+                                    }
+                                    Button(
+                                        onClick = { vm.hireExecutive(role.id, cand.candidateId) },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        shape = RoundedCornerShape(7.dp)
+                                    ) {
+                                        Text("Appoint", fontSize = 10.5.sp)
+                                    }
+                                }
                             }
                         }
                     }

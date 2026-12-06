@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -14,6 +15,8 @@ import androidx.compose.ui.unit.sp
 import com.dhanush.bharatvyaparpro.data.GameCatalog
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
 import com.dhanush.bharatvyaparpro.model.GameState
+import com.dhanush.bharatvyaparpro.engine.SupplyChainEngine
+import com.dhanush.bharatvyaparpro.ui.components.InteractiveIndiaBusinessMap
 import com.dhanush.bharatvyaparpro.ui.components.LiveCityNetworkRadar
 import com.dhanush.bharatvyaparpro.ui.components.SectionCard
 import com.dhanush.bharatvyaparpro.ui.theme.*
@@ -26,6 +29,92 @@ fun LazyListScope.worldEmpireSection(
     vm: GameViewModel,
     onOpenMyBusinesses: () -> Unit
 ) {
+
+    // UPDATE v28: Interactive Indian Business Expansion Map (Separate from Global World Map)
+    item(key = "india_interactive_map_card") {
+        var selectedStateId by remember { mutableStateOf("st_karnataka") }
+        val selState = GameCatalog.indianStates.firstOrNull { it.id == selectedStateId } ?: GameCatalog.indianStates.first()
+        val isUnlocked = selState.id in s.unlockedStateIds
+        val factoriesInState = s.ownedFactories.count { it.stateId == selState.id }
+        val totalStateDemPct = ((SupplyChainEngine.getStateDemandBonusMultiplier(s) - 1.0) * 100.0).roundToInt()
+
+        SectionCard(
+            title = "Interactive India Business Expansion Map",
+            badge = "${s.unlockedStateIds.size} / ${GameCatalog.indianStates.size} States • +$totalStateDemPct% Dem",
+            badgeColor = EmeraldBright,
+            subtitle = "Tap any Indian state node on the map to inspect regional demand, costs, workforce, factories & expansion.",
+            accentBorder = true
+        ) {
+            InteractiveIndiaBusinessMap(
+                unlockedStateIds = s.unlockedStateIds,
+                ownedFactories = s.ownedFactories,
+                selectedStateId = selectedStateId,
+                onSelectState = { selectedStateId = it.id }
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                GameCatalog.indianStates.take(4).forEach { st ->
+                    FilterChip(
+                        selected = selectedStateId == st.id,
+                        onClick = { selectedStateId = st.id },
+                        label = { Text(st.stateName.take(4), fontSize = 10.sp) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                GameCatalog.indianStates.drop(4).forEach { st ->
+                    FilterChip(
+                        selected = selectedStateId == st.id,
+                        onClick = { selectedStateId = st.id },
+                        label = { Text(st.stateName.take(4), fontSize = 10.sp) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = BgCard,
+                border = BorderStroke(1.dp, if (isUnlocked) EmeraldPrimary.copy(alpha = 0.55f) else BorderGold)
+            ) {
+                Column(modifier = Modifier.padding(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("${selState.stateName} (${selState.capitalHub})", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = GoldChampagne, modifier = Modifier.weight(1f))
+                        Text(if (isUnlocked) "ACTIVE ✓" else BusinessEngine.formatINR(selState.entryCost), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = if (isUnlocked) EmeraldBright else GoldAccent)
+                    }
+                    Text("${selState.zoneLabel} • Specialty: ${selState.specialtySector}", fontSize = 11.sp, color = SkyInfo)
+                    Text(
+                        "Demand +${selState.regionalDemandBonusPct}% • Regional Opex +${selState.regionalOpexPct}% • Workforce ${selState.workforceScore}/100 • Rivals: ${selState.competitorIntensity}",
+                        fontSize = 10.5.sp,
+                        color = TextMuted
+                    )
+                    Text("Owned Factories / Plants Here: $factoriesInState", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PurpleRoyal)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    if (!isUnlocked) {
+                        Button(
+                            onClick = { vm.unlockIndianState(selState.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Expand into ${selState.stateName} (${BusinessEngine.formatINR(selState.entryCost)})", fontSize = 11.5.sp)
+                        }
+                    } else {
+                        Button(
+                            onClick = { vm.buildFactoryInState(selState.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = PurpleRoyal, contentColor = BgDark)
+                        ) {
+                            Text("Construct Factory / Fulfillment Plant in ${selState.stateName}", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     item(key = "world_hubs_card") {
         val worldDaily = BusinessEngine.getWorldZoneDailyPayout(s)
         SectionCard(
@@ -183,6 +272,108 @@ fun LazyListScope.worldEmpireSection(
                                     Text("Hostile ${BusinessEngine.formatINR(hostileCost)}", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+
+    // UPDATE v27: International Trade Empire (Import Raw Materials & Export Goods with Customs & FX)
+    item(key = "world_intl_trade_card") {
+        SectionCard(
+            title = "International Trade Empire (Import / Export)",
+            badge = "${s.activeTradeContracts.size} Active",
+            badgeColor = SkyInfo,
+            subtitle = "USD/INR ₹${String.format(Locale.US, "%.2f", s.macroEconomy.usdInrRate)} • Manage cross-border shipments, customs duties & FX returns.",
+            accentBorder = true
+        ) {
+            if (s.activeTradeContracts.isNotEmpty()) {
+                s.activeTradeContracts.forEach { tc ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        shape = RoundedCornerShape(9.dp),
+                        color = SkyInfo.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, SkyInfo.copy(alpha = 0.5f))
+                    ) {
+                        Column(modifier = Modifier.padding(9.dp)) {
+                            Text("${tc.direction} IN TRANSIT • ${tc.commodityLabel}", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = SkyInfo)
+                            Text("${tc.partnerCountry} • Arrives in ${tc.daysRemaining}d • Est. Payout ${BusinessEngine.formatINR(tc.expectedPayout)}", fontSize = 11.sp, color = TextPrimary)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+            GameCatalog.tradeContractOffers.forEach { offer ->
+                val inFlight = s.activeTradeContracts.any { it.id == offer.id }
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${offer.direction}: ${offer.commodityLabel}", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("${offer.durationDays}d", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                        }
+                        Text(
+                            "${offer.partnerCountry} • Customs ${offer.customsDutyPct}% • Est. Return +${offer.baseReturnPct}%",
+                            fontSize = 10.5.sp,
+                            color = TextMuted
+                        )
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Button(
+                            onClick = { vm.launchTradeContract(offer.id) },
+                            enabled = !inFlight,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                if (inFlight) "Shipment In Transit ✓"
+                                else "Dispatch (${BusinessEngine.formatINR(offer.capitalRequired)} + Duty)",
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // UPDATE v27: Government Public Sector Tenders
+    item(key = "world_govt_tenders_card") {
+        val comp = BusinessEngine.getComplianceScore(s)
+        SectionCard(
+            title = "Government Tenders & Public Contracts",
+            badge = "${s.completedTenderIds.size} / ${GameCatalog.govtTenders.size} Won",
+            badgeColor = EmeraldBright,
+            subtitle = "Your Compliance: $comp% • Bid on high-margin state and central public contracts."
+        ) {
+            GameCatalog.govtTenders.forEach { ten ->
+                val won = ten.id in s.completedTenderIds
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (won) EmeraldPrimary.copy(alpha = 0.12f) else BgCard,
+                    border = BorderStroke(1.dp, BorderSlate)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Text("${ten.ministry} — ${ten.title}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Payout ${BusinessEngine.formatINR(ten.contractPayout)} • Bond ${BusinessEngine.formatINR(ten.bidBondCost)} • Needs ${ten.minComplianceScore}% Comp",
+                            fontSize = 10.5.sp,
+                            color = TextMuted
+                        )
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Button(
+                            onClick = { vm.bidGovtTender(ten.id) },
+                            enabled = !won,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(if (won) "Tender Executed ✓" else "Bid & Execute Tender", fontSize = 11.sp)
                         }
                     }
                 }
