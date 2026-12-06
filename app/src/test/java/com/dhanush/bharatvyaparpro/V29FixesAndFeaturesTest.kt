@@ -119,7 +119,7 @@ class V29FixesAndFeaturesTest {
         val v9 = BusinessEngine.createNewGame("Dhanush", "Udupi", "V9 Corp", 100_000L, 0L, "agency_growth")
             .copy(saveVersion = 9, currentMonthRevenueAcc = -500L)
         val v10 = SaveMigrationEngine.migrateToLatest(v9)
-        assertEquals(10, v10.saveVersion)
+        assertEquals(11, v10.saveVersion)
         assertEquals(0L, v10.currentMonthRevenueAcc)
     }
 }

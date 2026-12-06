@@ -45,7 +45,7 @@ private class InMemoryPrefs : SharedPreferences {
 class SaveMigrationAndRecoveryTest {
 
     @Test
-    fun migrateV1ToV10_remapsAllLegacyIdsAndPopulatesDefaults() {
+    fun migrateV1ToV11_remapsAllLegacyIdsAndPopulatesDefaults() {
         val v1 = GameState(
             saveVersion = 1,
             selectedBizId = "tiffin_cart",
@@ -64,7 +64,7 @@ class SaveMigrationAndRecoveryTest {
             stockPriceHistory = emptyMap()
         )
         val migrated = SaveMigrationEngine.migrateToLatest(v1)
-        assertEquals(10, migrated.saveVersion)
+        assertEquals(11, migrated.saveVersion)
         assertTrue(migrated.shareholders.isNotEmpty())
         assertTrue(migrated.boardMembers.isNotEmpty())
         assertTrue("st_karnataka" in migrated.unlockedStateIds)
@@ -82,8 +82,8 @@ class SaveMigrationAndRecoveryTest {
     }
 
     @Test
-    fun migrateConsecutiveVersions_v2ThroughV9StepCleanlyToV10() {
-        for (ver in 2..9) {
+    fun migrateConsecutiveVersions_v2ThroughV10StepCleanlyToV11() {
+        for (ver in 2..10) {
             val st = GameState(
                 saveVersion = ver,
                 selectedBizId = if (ver < 6) "digital_hub" else "wealth_advisory",
@@ -91,7 +91,7 @@ class SaveMigrationAndRecoveryTest {
                 ipoState = IpoState(isListed = true, promoterOwnershipPct = 80.0, institutionalOwnershipPct = 0.0)
             )
             val m = SaveMigrationEngine.migrateToLatest(st)
-            assertEquals(10, m.saveVersion)
+            assertEquals(11, m.saveVersion)
             assertEquals("wealth_advisory", m.selectedBizId)
             assertTrue(m.ipoState.institutionalOwnershipPct > 0.0)
             assertTrue(m.shareCapitalPaidIn > 0L)
