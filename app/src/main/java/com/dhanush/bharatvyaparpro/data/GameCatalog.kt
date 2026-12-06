@@ -132,6 +132,50 @@ object GameCatalog {
 
 
 
+
+    val businessProductSkus: Map<String, List<ProductSku>> = mapOf(
+        "tiffin_cart" to listOf(
+            ProductSku("tif_idli", "Idli-Vada & Chutney Plate", 50, 18, 0.45, 220),
+            ProductSku("tif_coffee", "Udupi Filter Coffee", 35, 12, 0.35, 260),
+            ProductSku("tif_buns", "Mangalore Buns & Kurma", 65, 26, 0.20, 140)
+        ),
+        "kirana_store" to listOf(
+            ProductSku("kir_rice", "Sona Masoori Rice (5kg)", 280, 232, 0.40, 120),
+            ProductSku("kir_oil", "Cooking Oil & Dal Pack", 195, 154, 0.35, 150),
+            ProductSku("kir_fmcg", "Snacks, Tea & Soaps", 110, 76, 0.25, 200)
+        ),
+        "digital_hub" to listOf(
+            ProductSku("dig_forms", "Online Govt Forms & Print", 120, 22, 0.45, 300),
+            ProductSku("dig_glass", "Tempered Glass & Cables", 240, 85, 0.35, 180),
+            ProductSku("dig_repair", "Fast Phone Servicing", 420, 150, 0.20, 80)
+        ),
+        "cloud_kitchen" to listOf(
+            ProductSku("cld_biryani", "Coastal Dum Biryani Box", 260, 108, 0.45, 160),
+            ProductSku("cld_ghee", "Kundapura Ghee Roast", 310, 140, 0.30, 120),
+            ProductSku("cld_combo", "Evening Snack & Chai Box", 180, 72, 0.25, 150)
+        ),
+        "areca_spice_unit" to listOf(
+            ProductSku("sp_areca", "Graded Areca Nut Lot", 1950, 1320, 0.45, 90),
+            ProductSku("sp_pepper", "Malnad Black Pepper Bag", 1750, 1140, 0.35, 80),
+            ProductSku("sp_cashew", "Coastal Roasted Cashews", 1800, 1180, 0.20, 60)
+        ),
+        "apparel_showroom" to listOf(
+            ProductSku("app_ethnic", "Festive Ethnic & Sarees", 1850, 1040, 0.40, 120),
+            ProductSku("app_casual", "Cotton Shirts & Denims", 1250, 700, 0.35, 160),
+            ProductSku("app_foot", "Family Footwear Range", 1100, 620, 0.25, 140)
+        ),
+        "logistics_fleet" to listOf(
+            ProductSku("log_nh66", "NH-66 Coastal Cargo Trip", 5200, 2550, 0.45, 60),
+            ProductSku("log_port", "Mangaluru Port Container", 6100, 3050, 0.35, 50),
+            ProductSku("log_metro", "Bengaluru Overnight Run", 5000, 2400, 0.20, 45)
+        ),
+        "fmcg_factory" to listOf(
+            ProductSku("fac_snacks", "Namkeen & Chips Master Box", 11800, 6300, 0.45, 180),
+            ProductSku("fac_masala", "Blended Spices Case", 13200, 7100, 0.35, 150),
+            ProductSku("fac_rtc", "Ready-to-Cook Mix Case", 12600, 6900, 0.20, 120)
+        )
+    )
+
     val worldZones: List<GlobalMarketZone> = listOf(
         GlobalMarketZone(
             id = "wz_gulf_uae",
