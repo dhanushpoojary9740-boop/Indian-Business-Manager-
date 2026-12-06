@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import com.dhanush.bharatvyaparpro.data.GameCatalog
 import com.dhanush.bharatvyaparpro.engine.BusinessEngine
 import com.dhanush.bharatvyaparpro.ui.components.LiveAmbientBackdrop
+import com.dhanush.bharatvyaparpro.ui.components.LiveStatusDot
+import com.dhanush.bharatvyaparpro.ui.components.bouncyPressScale
 import com.dhanush.bharatvyaparpro.ui.theme.*
 import com.dhanush.bharatvyaparpro.viewmodel.GameViewModel
 import kotlin.math.roundToInt
@@ -37,9 +39,9 @@ fun SetupScreen(vm: GameViewModel) {
     var selectedBizId by remember { mutableStateOf("agency_growth") }
 
     val capitalTiers = listOf(
-        Triple("₹15,000 Cash", "No Loan • Start Small From Scratch", 15_000L to 0L),
-        Triple("₹75,000 Cash", "No Loan • Personal & Family Savings", 75_000L to 0L),
-        Triple("₹2.50 Lakh Cash", "Includes ₹1.50 Lakh Bank Loan @ 11%", 250_000L to 150_000L)
+        Triple("₹15,000 Starting Cash", "No loan • Start small from scratch", 15_000L to 0L),
+        Triple("₹75,000 Starting Cash", "No loan • Personal & family savings", 75_000L to 0L),
+        Triple("₹2.50 Lakh Starting Cash", "Includes ₹1.50 Lakh starter bank loan @ 11%", 250_000L to 150_000L)
     )
 
     Box(
@@ -55,92 +57,104 @@ fun SetupScreen(vm: GameViewModel) {
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = EmeraldPrimary.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = EmeraldPrimary.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.40f))
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.BusinessCenter,
-                        contentDescription = null,
-                        tint = EmeraldBright,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = "BHARAT TYCOON PRO • GLOBAL BUSINESS EMPIRE",
-                        color = EmeraldBright,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        LiveStatusDot(color = EmeraldBright, sizeDp = 5.dp)
+                        Text(
+                            text = "BHARAT TYCOON PRO",
+                            color = EmeraldBright,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = GoldAccent.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, BorderGold)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Rounded.Bolt, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(12.dp))
+                        Text("2h Real = 1 Day", color = GoldChampagne, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = GoldAccent.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, BorderGold)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Bolt,
-                        contentDescription = null,
-                        tint = GoldAccent,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = "LIVE TIME: 2 REAL HOURS = 1 GAME DAY + 1W / 1M SKIP",
-                        color = GoldChampagne,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            Column {
+                Text(
+                    "Build Your Business Empire",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = TextPrimary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    "Start with one Indian business, grow your profits, expand across states and countries, and climb to World Rank #1.",
+                    fontSize = 13.sp,
+                    color = TextMuted,
+                    lineHeight = 18.sp
+                )
             }
 
-            Text(
-                "Build Your Global Business Empire",
-                fontSize = 25.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = TextPrimary
-            )
-            Text(
-                "Start as a lean Indian founder and scale into the World's No. 1 Business Tycoon. Lead high-growth companies, C-Suite executives, commercial real estate, NSE/BSE stocks, and global subsidiaries.",
-                fontSize = 13.sp,
-                color = TextMuted
-            )
+            if (vm.hasExistingSave) {
+                Button(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        vm.continueSavedCampaign()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .bouncyPressScale(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
+                ) {
+                    Icon(Icons.Rounded.BusinessCenter, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Continue Saved Business", fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
 
             Card(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = BgPanel),
                 border = BorderStroke(1.dp, BorderSlate)
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("YOUR BUSINESS DETAILS", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                    Text("1. YOUR DETAILS", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
                     OutlinedTextField(
                         value = playerName,
                         onValueChange = { playerName = it },
-                        label = { Text("Your Name") },
+                        label = { Text("Founder Name") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
                     OutlinedTextField(
                         value = cityName,
                         onValueChange = { cityName = it },
-                        label = { Text("Your City / Town") },
+                        label = { Text("Home City / Town") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -154,41 +168,42 @@ fun SetupScreen(vm: GameViewModel) {
                 }
             }
 
-            Text("1. CHOOSE STARTING CASH", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            Text("2. PICK STARTING CASH", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
             capitalTiers.forEachIndexed { idx, (title, sub, _) ->
                 val active = selectedCapitalIdx == idx
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .bouncyPressScale(0.98f)
                         .clickable {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             selectedCapitalIdx = idx
                         },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = if (active) BgCardElevated else BgCard,
-                    border = BorderStroke(1.5.dp, if (active) EmeraldPrimary else BorderSlate)
+                    border = BorderStroke(1.4.dp, if (active) EmeraldPrimary else BorderSlate)
                 ) {
                     Row(
                         modifier = Modifier
                             .background(
                                 brush = if (active) {
-                                    Brush.horizontalGradient(listOf(EmeraldPrimary.copy(alpha = 0.16f), BgCardElevated))
+                                    Brush.horizontalGradient(listOf(EmeraldPrimary.copy(alpha = 0.14f), BgCardElevated))
                                 } else {
                                     Brush.horizontalGradient(listOf(BgCard, BgCard))
                                 }
                             )
-                            .padding(12.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(title, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+                            Text(title, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = GoldChampagne)
                             Text(sub, fontSize = 12.sp, color = TextMuted)
                         }
                         if (active) {
                             Surface(shape = RoundedCornerShape(50), color = EmeraldPrimary) {
                                 Text(
-                                    "SELECTED",
+                                    "CHOSEN",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = BgDark,
@@ -200,31 +215,32 @@ fun SetupScreen(vm: GameViewModel) {
                 }
             }
 
-            Text("2. LAUNCH YOUR FIRST COMPANY", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            Text("3. CHOOSE YOUR FIRST BUSINESS", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
             GameCatalog.businesses.filter { it.isStarter }.forEach { biz ->
                 val active = selectedBizId == biz.id
                 val marginPct = (((biz.basePrice - biz.baseUnitCost).toDouble() / biz.basePrice.toDouble()) * 100.0).roundToInt()
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .bouncyPressScale(0.98f)
                         .clickable {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             selectedBizId = biz.id
                         },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = if (active) BgCardElevated else BgCard,
-                    border = BorderStroke(1.5.dp, if (active) EmeraldPrimary else BorderSlate)
+                    border = BorderStroke(1.4.dp, if (active) EmeraldPrimary else BorderSlate)
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(modifier = Modifier.padding(14.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(biz.name, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, modifier = Modifier.weight(1f))
+                            Text(biz.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
                             Text(BusinessEngine.formatINR(biz.setupCost), fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(biz.tagline, fontSize = 12.sp, color = TextMuted)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            "~${biz.baseDailyCustomers} daily buyers • ~$marginPct% profit margin • ${(biz.gstRate * 100).roundToInt()}% GST",
+                            "~${biz.baseDailyCustomers} buyers/day • ~$marginPct% profit margin • ${(biz.gstRate * 100).roundToInt()}% GST",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SkyInfo
@@ -241,27 +257,14 @@ fun SetupScreen(vm: GameViewModel) {
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(12.dp)
+                    .height(52.dp)
+                    .bouncyPressScale(),
+                shape = RoundedCornerShape(14.dp)
             ) {
-                Text("Launch My Empire →", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Start New Business →", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             }
 
-            if (vm.hasExistingSave) {
-                OutlinedButton(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        vm.continueSavedCampaign()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.2.dp, GoldAccent.copy(alpha = 0.65f))
-                ) {
-                    Text("Resume My Empire", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = GoldChampagne)
-                }
-            }
+            Spacer(modifier = Modifier.height(10.dp))
         }
     }
 }
