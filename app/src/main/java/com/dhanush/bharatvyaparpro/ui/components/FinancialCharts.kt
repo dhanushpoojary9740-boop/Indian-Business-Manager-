@@ -3,10 +3,12 @@ package com.dhanush.bharatvyaparpro.ui.components
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import com.dhanush.bharatvyaparpro.ui.theme.*
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.max
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -38,20 +39,25 @@ fun LiveProfitLossSparkBars(
 ) {
     val recent = if (dailyProfits.isEmpty()) listOf(1_200L, 1_450L, 1_380L, 1_620L) else dailyProfits.takeLast(14)
     val maxAbs = recent.maxOf { abs(it) }.coerceAtLeast(1L).toFloat()
+    val riseAnim by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "bars_rise"
+    )
 
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(66.dp)
     ) {
         val w = size.width
         val h = size.height
         val count = recent.size
         val slotW = w / count.coerceAtLeast(1)
-        val barW = (slotW * 0.62f).coerceIn(6.dp.toPx(), 22.dp.toPx())
+        val barW = (slotW * 0.60f).coerceIn(6.dp.toPx(), 20.dp.toPx())
 
         recent.forEachIndexed { idx, value ->
-            val ratio = (abs(value).toFloat() / maxAbs).coerceIn(0.12f, 1f)
+            val ratio = (abs(value).toFloat() / maxAbs).coerceIn(0.14f, 1f) * riseAnim
             val barH = (h - 10.dp.toPx()) * ratio
             val x = idx * slotW + (slotW - barW) / 2f
             val y = h - barH - 4.dp.toPx()
@@ -59,7 +65,7 @@ fun LiveProfitLossSparkBars(
 
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(color, color.copy(alpha = 0.45f)),
+                    colors = listOf(color, color.copy(alpha = 0.40f)),
                     startY = y,
                     endY = h
                 ),
@@ -103,7 +109,7 @@ fun LiveCashflowPulseGraph(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(24.dp)
+            .height(26.dp)
     ) {
         val w = size.width
         val h = size.height
@@ -172,8 +178,18 @@ fun LivePerformanceChart(
     val points = if (history.size >= 2) history else listOf(history.firstOrNull() ?: 15_000L, history.firstOrNull() ?: 15_000L)
     val revealProgress by animateFloatAsState(
         targetValue = 1f,
-        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
         label = "chart_reveal"
+    )
+    val infinite = rememberInfiniteTransition(label = "chart_dot_pulse")
+    val pulseR by infinite.animateFloat(
+        initialValue = 5.5f,
+        targetValue = 10.5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "chart_tip"
     )
     val isGrowing = points.last() >= points.first()
     val strokeColor = if (isGrowing) EmeraldBright else GoldAccent
@@ -181,7 +197,7 @@ fun LivePerformanceChart(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(92.dp)
+            .height(94.dp)
     ) {
         val w = size.width
         val h = size.height
@@ -192,7 +208,7 @@ fun LivePerformanceChart(
         for (g in 0..2) {
             val gy = pad + (plotH * g / 2f)
             drawLine(
-                color = BorderSlate.copy(alpha = 0.55f),
+                color = BorderSlate.copy(alpha = 0.50f),
                 start = Offset(pad, gy),
                 end = Offset(w - pad, gy),
                 strokeWidth = 1.dp.toPx()
@@ -231,7 +247,7 @@ fun LivePerformanceChart(
         drawPath(
             path = fillPath,
             brush = Brush.verticalGradient(
-                colors = listOf(strokeColor.copy(alpha = 0.25f), Color.Transparent)
+                colors = listOf(strokeColor.copy(alpha = 0.24f), Color.Transparent)
             )
         )
         drawPath(
@@ -243,12 +259,12 @@ fun LivePerformanceChart(
         coords.lastOrNull()?.let { lastPt ->
             drawCircle(
                 color = strokeColor.copy(alpha = 0.28f),
-                radius = 7.dp.toPx(),
+                radius = pulseR.dp.toPx(),
                 center = lastPt
             )
             drawCircle(
                 color = strokeColor,
-                radius = 3.5.dp.toPx(),
+                radius = 3.6.dp.toPx(),
                 center = lastPt
             )
         }
@@ -267,7 +283,7 @@ fun InteractiveStockSparkline(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(42.dp)
+            .height(44.dp)
     ) {
         val w = size.width
         val h = size.height
@@ -280,9 +296,11 @@ fun InteractiveStockSparkline(
 
         val linePath = Path()
         val fillPath = Path()
+        var lastOffset = Offset(pad, h / 2f)
         pts.forEachIndexed { idx, p ->
             val x = pad + (idx.toFloat() / (pts.size - 1).toFloat()) * plotW
             val y = (pad + plotH * (1f - ((p - minP) / span).toFloat())).coerceIn(pad, h - pad)
+            lastOffset = Offset(x, y)
             if (idx == 0) {
                 linePath.moveTo(x, y)
                 fillPath.moveTo(x, h - pad)
@@ -305,5 +323,7 @@ fun InteractiveStockSparkline(
             color = strokeColor,
             style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
+        drawCircle(color = strokeColor.copy(alpha = 0.30f), radius = 5.5.dp.toPx(), center = lastOffset)
+        drawCircle(color = strokeColor, radius = 2.6.dp.toPx(), center = lastOffset)
     }
 }

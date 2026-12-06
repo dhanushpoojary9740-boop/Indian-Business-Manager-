@@ -598,12 +598,18 @@ fun AnimatedCurrencyText(
         val start = displayedValue
         val diff = targetValue - start
         if (diff == 0L) return@LaunchedEffect
-        val steps = 16
-        for (i in 1..steps) {
-            val t = i.toFloat() / steps.toFloat()
-            val eased = 1f - (1f - t) * (1f - t) * (1f - t)
-            displayedValue = start + (diff * eased).roundToLong()
-            delay(18L)
+        val durationNanos = 420_000_000L
+        var startNanos = 0L
+        while (true) {
+            var finished = false
+            withFrameNanos { frameNanos ->
+                if (startNanos == 0L) startNanos = frameNanos
+                val t = ((frameNanos - startNanos).toFloat() / durationNanos.toFloat()).coerceIn(0f, 1f)
+                val eased = 1f - (1f - t) * (1f - t) * (1f - t)
+                displayedValue = start + (diff * eased).roundToLong()
+                if (t >= 1f) finished = true
+            }
+            if (finished) break
         }
         displayedValue = targetValue
     }
