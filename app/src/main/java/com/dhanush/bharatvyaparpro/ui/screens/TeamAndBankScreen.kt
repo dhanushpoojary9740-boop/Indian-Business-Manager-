@@ -32,9 +32,9 @@ fun LazyListScope.teamAndBankSection(
     item(key = "team_staff_card") {
         val staffSum = BusinessEngine.getStaffSummary(s)
         SectionCard(
-            title = "Hire & Manage Staff",
+            title = "Corporate Talent & Teams",
             badge = "${staffSum.count} Staff • ${BusinessEngine.formatINR(staffSum.totalWages)}/wk",
-            subtitle = "Staff increase daily shop capacity, support sales, and reduce your workload.",
+            subtitle = "Build your corporate team to scale capacity, accelerate B2B sales, and reduce executive stress.",
             accentBorder = true
         ) {
             GameCatalog.staffRoles.forEach { role ->
@@ -71,7 +71,7 @@ fun LazyListScope.teamAndBankSection(
     item(key = "team_licenses_card") {
         val compScore = BusinessEngine.getComplianceScore(s)
         SectionCard(
-            title = "Licenses & Permits",
+            title = "Corporate Registrations & Governance",
             badge = "Score $compScore%",
             badgeColor = GoldAccent
         ) {

@@ -72,8 +72,8 @@ fun LazyListScope.empireHqSection(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HubTile(
-                    title = "My Businesses",
-                    subtitle = "${s.ownedBusinesses.size} Active • SKUs & Stock",
+                    title = "My Companies",
+                    subtitle = "${s.ownedBusinesses.size} Ventures • Revenue & Ops",
                     accent = EmeraldBright,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigateTab(1) }
@@ -140,7 +140,7 @@ fun LazyListScope.empireHqSection(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(itemSummary.template.name, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
                                 Text(
-                                    "Lvl ${itemSummary.biz.level} • ${itemSummary.biz.branches} Br • Cond ${itemSummary.biz.shopCondition}% • Health ${itemSummary.healthScore}/100",
+                                    "Lvl ${itemSummary.biz.level} • ${itemSummary.biz.branches} Br • Eff ${itemSummary.biz.shopCondition}% • Health ${itemSummary.healthScore}/100",
                                     fontSize = 11.sp,
                                     color = TextMuted
                                 )
@@ -170,7 +170,7 @@ fun LazyListScope.empireHqSection(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("Manage Products, Stock & Controls →", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            Text("Open Company Terminal & Controls →", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -191,10 +191,10 @@ fun LazyListScope.empireHqSection(
         val rt = s.routineTracker
         val checkedToday = rt.lastCheckinDay == s.totalDays
         SectionCard(
-            title = "Daily Founder Check-In & Tune-Up",
+            title = "Daily Executive Briefing & Ops Review",
             badge = "Streak ${rt.streakDays}d",
             badgeColor = EmeraldBright,
-            subtitle = "Log your daily check-in for a cash bonus and lower stress, or service shop gear."
+            subtitle = "Complete your daily CEO briefing for an efficiency bonus, or optimize company systems."
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
@@ -214,7 +214,7 @@ fun LazyListScope.empireHqSection(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(9.dp)
                 ) {
-                    Text("Tune-Up (₹3.5K • +0.08★)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GoldAccent)
+                    Text("Optimize Ops (₹3.5K • +0.08★)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GoldAccent)
                 }
             }
         }

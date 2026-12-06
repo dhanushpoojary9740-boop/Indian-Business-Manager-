@@ -43,10 +43,10 @@ fun LazyListScope.businessesSection(
     // 1. Business Picker
     item(key = "biz_picker_card") {
         SectionCard(
-            title = "Your Active Businesses",
+            title = "Your Portfolio Companies",
             badge = "${s.ownedBusinesses.size} Owned",
             badgeColor = SkyInfo,
-            subtitle = "Select a business to manage its products, stock, condition, and controls.",
+            subtitle = "Select a company to manage its service lines, operational efficiency, pricing, and scaling.",
             accentBorder = true
         ) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -90,7 +90,7 @@ fun LazyListScope.businessesSection(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile("Daily Buyers", "${pnl.actualDailyCustomers} / day", TextPrimary, Modifier.weight(1f))
+                StatTile("Daily Clients", "${pnl.actualDailyCustomers} / day", TextPrimary, Modifier.weight(1f))
                 StatTile("Est. Daily Sales", BusinessEngine.formatINR(dailyGross), SkyInfo, Modifier.weight(1f))
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -107,14 +107,14 @@ fun LazyListScope.businessesSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Shop Condition: ${ensuredBiz.shopCondition}%",
+                    "Operational Efficiency: ${ensuredBiz.shopCondition}%",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (ensuredBiz.shopCondition >= 70) EmeraldBright else GoldAccent
                 )
                 if (ensuredBiz.shopCondition < 98) {
                     TextButton(onClick = { vm.repairBusinessShop() }) {
-                        Text("Repair (${BusinessEngine.formatINR(repairCost)})", fontSize = 11.5.sp, color = GoldAccent)
+                        Text("Optimize (${BusinessEngine.formatINR(repairCost)})", fontSize = 11.5.sp, color = GoldAccent)
                     }
                 }
             }
@@ -133,7 +133,7 @@ fun LazyListScope.businessesSection(
             LedgerRow("Break-Even Weekly Sales", "${BusinessEngine.formatINR(pnl.breakEvenWeeklySales)} / wk", GoldAccent)
             LedgerRow("Season & Market", "${seasonNow.name.substringBefore(" (")} (${seasonDemPct}% dem) • ${econNow.name}", SkyInfo)
             LedgerRow("City + World Demand Bonus", "+$totalDemandBonusPct% buyers", EmeraldBright)
-            LedgerRow("Udhaar Credit Share", "${activeBiz.udhaarPercent}% (${BusinessEngine.formatINR(pnl.newUdhaarGiven)}/wk new credit)", GoldAccent)
+            LedgerRow("B2B Receivables (A/R)", "${activeBiz.udhaarPercent}% (${BusinessEngine.formatINR(pnl.newUdhaarGiven)}/wk new credit)", GoldAccent)
             if (bridge != null) {
                 LedgerRow("Net Cash Impact", BusinessEngine.formatINR(bridge.netCashImpact), if (bridge.netCashImpact >= 0L) EmeraldBright else RedLoss, bold = true)
             }
@@ -144,10 +144,10 @@ fun LazyListScope.businessesSection(
     item(key = "biz_products_inventory_card") {
         val stockFulfillmentPct = (BusinessEngine.getProductStockFulfillmentFactor(ensuredBiz) * 100.0).roundToInt()
         SectionCard(
-            title = "Products & Live Inventory (SKUs)",
+            title = "Service Lines & Capacity Units",
             badge = "$stockFulfillmentPct% In Stock",
             badgeColor = if (stockFulfillmentPct >= 90) EmeraldBright else GoldAccent,
-            subtitle = "Each business sells its own real items. Running out of stock lowers daily customer sales.",
+            subtitle = "Each company runs its own high-growth product/service lines. Keep capacity funded to capture 100% of demand.",
             accentBorder = true
         ) {
             Row(
@@ -155,7 +155,7 @@ fun LazyListScope.businessesSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Auto-Restock Low Items", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text("Auto-Replenish Capacity", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Switch(
                     checked = ensuredBiz.autoRestock,
                     onCheckedChange = { vm.toggleAutoRestock() }
@@ -208,7 +208,7 @@ fun LazyListScope.businessesSection(
                                 shape = RoundedCornerShape(8.dp),
                                 contentPadding = PaddingValues(vertical = 4.dp)
                             ) {
-                                Text("Restock +$missing units (${BusinessEngine.formatINR(restockCost)})", fontSize = 11.5.sp)
+                                Text("Refill +$missing units (${BusinessEngine.formatINR(restockCost)})", fontSize = 11.5.sp)
                             }
                         }
                     }
@@ -220,7 +220,7 @@ fun LazyListScope.businessesSection(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(9.dp)
             ) {
-                Text("Restock All Items to 100%", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Replenish All Lines to 100%", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -247,7 +247,7 @@ fun LazyListScope.businessesSection(
             Text("Weekly Marketing: ${BusinessEngine.formatINR(activeBiz.weeklyMarketing)}/wk", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Slider(value = activeBiz.weeklyMarketing.toFloat(), onValueChange = { vm.updateBusinessControls(marketing = (it / 500f).roundToLong() * 500L) }, valueRange = 0f..50_000f)
 
-            Text("Udhaar Credit Share: ${activeBiz.udhaarPercent}%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("B2B Credit Terms (A/R): ${activeBiz.udhaarPercent}%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Slider(value = activeBiz.udhaarPercent.toFloat(), onValueChange = { vm.updateBusinessControls(udhaarPct = it.roundToInt()) }, valueRange = 0f..50f)
 
             Button(onClick = { vm.upgradeBusinessCapacity() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
@@ -260,7 +260,7 @@ fun LazyListScope.businessesSection(
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark)
             ) {
-                Text("Open Branch #${activeBiz.branches + 1} (${BusinessEngine.formatINR(branchCost)})", fontWeight = FontWeight.ExtraBold)
+                Text("Open Division #${activeBiz.branches + 1} (${BusinessEngine.formatINR(branchCost)})", fontWeight = FontWeight.ExtraBold)
             }
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedButton(onClick = { vm.startFlashSale() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
@@ -286,7 +286,7 @@ fun LazyListScope.businessesSection(
     // 5. Complete Dossier
     item(key = "biz_complete_guide_card") {
         SectionCard(
-            title = "Complete Business Details & Step-by-Step Working",
+            title = "Executive Dossier & Operating Model",
             badge = "Full Guide",
             badgeColor = SkyInfo,
             subtitle = "Working hours, inputs, permits, daily steps, and tips for ${activeTpl.name}."

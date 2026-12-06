@@ -75,7 +75,7 @@ fun SetupScreen(vm: GameViewModel) {
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = "BHARAT VYAPAR PRO • INDIAN BUSINESS SIM",
+                        text = "BHARAT TYCOON PRO • GLOBAL BUSINESS EMPIRE",
                         color = EmeraldBright,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -109,13 +109,13 @@ fun SetupScreen(vm: GameViewModel) {
             }
 
             Text(
-                "Start Your Business Journey",
+                "Build Your Global Business Empire",
                 fontSize = 25.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = TextPrimary
             )
             Text(
-                "Grow from a small hometown shop to a ₹50 Cr company. Manage daily customers, cash flow, Udhaar credit, GST, branches, and live business situations.",
+                "Start as a lean Indian founder and scale into the World's No. 1 Business Tycoon. Lead high-growth companies, C-Suite executives, commercial real estate, NSE/BSE stocks, and global subsidiaries.",
                 fontSize = 13.sp,
                 color = TextMuted
             )
@@ -200,7 +200,7 @@ fun SetupScreen(vm: GameViewModel) {
                 }
             }
 
-            Text("2. PICK YOUR FIRST BUSINESS", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
+            Text("2. LAUNCH YOUR FIRST COMPANY", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
             GameCatalog.businesses.filter { it.isStarter }.forEach { biz ->
                 val active = selectedBizId == biz.id
                 val marginPct = (((biz.basePrice - biz.baseUnitCost).toDouble() / biz.basePrice.toDouble()) * 100.0).roundToInt()
@@ -244,7 +244,7 @@ fun SetupScreen(vm: GameViewModel) {
                     .height(52.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Start My Business →", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Launch My Empire →", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             }
 
             if (vm.hasExistingSave) {
@@ -259,7 +259,7 @@ fun SetupScreen(vm: GameViewModel) {
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.2.dp, GoldAccent.copy(alpha = 0.65f))
                 ) {
-                    Text("Continue Saved Business", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = GoldChampagne)
+                    Text("Resume My Empire", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = GoldChampagne)
                 }
             }
         }

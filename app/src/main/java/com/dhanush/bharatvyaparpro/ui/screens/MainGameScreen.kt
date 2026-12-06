@@ -167,7 +167,7 @@ fun MainGameScreen(vm: GameViewModel) {
                     ) {
                         AnimatedStatTile("Bank Cash", s.cash, if (s.cash >= 0) EmeraldBright else RedLoss, Modifier.weight(1f))
                         AnimatedStatTile("Wk Profit", totalAllProfit, if (totalAllProfit >= 0) EmeraldBright else RedLoss, Modifier.weight(1f))
-                        AnimatedStatTile("Udhaar", s.udhaarReceivable, GoldAccent, Modifier.weight(1f))
+                        AnimatedStatTile("A/R Due", s.udhaarReceivable, GoldAccent, Modifier.weight(1f))
                         AnimatedStatTile("Net Worth", BusinessEngine.getNetWorth(s), SkyInfo, Modifier.weight(1f))
                     }
                 }
@@ -179,7 +179,7 @@ fun MainGameScreen(vm: GameViewModel) {
                 ) {
                     val navItems = listOf(
                         Triple("HQ", Icons.Rounded.Dashboard, 0),
-                        Triple("Shops", Icons.Rounded.Storefront, 1),
+                        Triple("Companies", Icons.Rounded.Apartment, 1),
                         Triple("Corp/RE", Icons.Rounded.Business, 2),
                         Triple("World", Icons.Rounded.Public, 3),
                         Triple("Bank/Acc", Icons.Rounded.AccountBalance, 4)
