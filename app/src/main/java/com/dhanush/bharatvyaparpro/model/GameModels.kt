@@ -575,6 +575,19 @@ data class MacroEconomyState(
     val policyNote: String = "RBI holds Repo Rate steady at 6.50%."
 )
 
+
+@Serializable
+data class GlobalSubsidiary(
+    val id: String,
+    val name: String,
+    val zoneId: String,
+    val regionLabel: String,
+    val setupCost: Long,
+    val dailyIncome: Long,
+    val worldScoreBonus: Int,
+    val description: String
+)
+
 @Serializable
 data class GameState(
     val playerName: String = "Dhanush",
@@ -634,7 +647,12 @@ data class GameState(
     val routineTracker: DailyRoutineTracker = DailyRoutineTracker(),
     val lastAuditDay: Long = 0L,
     val lastEventDay: Long = 0L,
-    val saveVersion: Int = 3,
+    val saveVersion: Int = 4,
+    val ownedSubsidiaryIds: List<String> = emptyList(),
+    val activeRivalWarIndex: Int? = null,
+    val rivalWarDaysRemaining: Int = 0,
+    val stockPriceHistory: Map<String, List<Double>> = emptyMap(),
+    val ipoPriceHistory: List<Double> = emptyList(),
     val corporateOffice: CorporateOfficeState = CorporateOfficeState(),
     val hiredExecutiveIds: List<String> = emptyList(),
     val ownedRealEstate: List<OwnedRealEstate> = emptyList(),
