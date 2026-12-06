@@ -186,7 +186,7 @@ object BusinessEngine {
 
     fun calculateBalanceSheet(state: GameState): BalanceSheetSnapshot {
         val fixedNet = getFixedAssetsNetValue(state)
-        val hubsAndStocks = getCityAssetValue(state) + getWorldZoneAssetValue(state) + getTreasuryPortfolioValue(state) + getFixedDepositTotalValue(state) + state.founder.personalAssetsValue
+        val hubsAndStocks = getCityAssetValue(state) + getWorldZoneAssetValue(state) + getRealEstateTotalValue(state) + getTreasuryPortfolioValue(state) + getFixedDepositTotalValue(state) + state.founder.personalAssetsValue
         val totalAssets = state.cash + state.udhaarReceivable + state.inventoryValue + fixedNet + hubsAndStocks
         val totalLiabilities = state.totalDebt + state.supplierPayable + getTotalSupplierCreditOwed(state)
         val ownerEquity = totalAssets - totalLiabilities
@@ -364,6 +364,54 @@ object BusinessEngine {
             nextMilestoneText = nextTip,
             isWorldNo1 = isNo1
         )
+    }
+
+
+    fun getExecutiveWeeklyPayroll(state: GameState): Long {
+        return state.hiredExecutiveIds.sumOf { id ->
+            GameCatalog.executiveRoles.firstOrNull { it.id == id }?.weeklySalary ?: 0L
+        }
+    }
+
+    fun getRealEstateTotalValue(state: GameState): Long {
+        return state.ownedRealEstate.sumOf { it.currentValue }
+    }
+
+    fun getRealEstateDailyRent(state: GameState): Long {
+        return state.ownedRealEstate.sumOf { it.dailyRentIncome }
+    }
+
+    fun getRealEstateRentDiscountMultiplier(state: GameState): Double {
+        val totalPct = state.ownedRealEstate.sumOf { owned ->
+            GameCatalog.realEstateCatalog.firstOrNull { it.id == owned.propertyId }?.rentDiscountPct ?: 0
+        }.coerceAtMost(45)
+        return 1.0 - (totalPct / 100.0)
+    }
+
+    fun getEffectiveLoanRate(state: GameState): Double {
+        val baseCibilRate = getInterestRateForCibil(state.cibilScore)
+        val repoShift = (state.macroEconomy.rbiRepoRatePct - 6.50) / 100.0
+        val cfoDiscount = if ("exec_cfo" in state.hiredExecutiveIds) 0.0125 else 0.0
+        return (baseCibilRate + repoShift - cfoDiscount).coerceIn(0.065, 0.195)
+    }
+
+    fun getCorporateOfficeUpgradeCost(currentLevel: Int): Long {
+        return when (currentLevel) {
+            0 -> 150_000L
+            1 -> 600_000L
+            2 -> 2_500_000L
+            else -> 8_000_000L
+        }
+    }
+
+    fun getCorporateOfficeTitle(level: Int): String {
+        return when (level) {
+            0 -> "No Corporate HQ (Shop Desk)"
+            1 -> "Level 1: Town Corporate Office"
+            2 -> "Level 2: Regional Glass HQ"
+            3 -> "Level 3: National Corporate Tower"
+            else -> "Level 4: Global Empire Headquarters"
+        }
     }
 
     fun getFranchiseDailyRoyalty(state: GameState): Long {
@@ -798,7 +846,7 @@ object BusinessEngine {
         val udhaarFactor = 1.0 + (biz.udhaarPercent / 100.0) * 0.25
         val ratingFactor = (0.80 + (biz.rating / 5.0) * 0.30) * getShopConditionFactor(biz) * getProductStockFulfillmentFactor(biz)
         val flashSaleBoost = if (biz.flashSaleDaysRemaining > 0) 1.25 else 1.0
-        val crmBoost = if (hasWhatsappCrm) 1.14 else 1.0
+        val crmBoost = (if (hasWhatsappCrm) 1.14 else 1.0) * (if ("exec_regional" in state.hiredExecutiveIds) 1.18 else 1.0) * (if ("exec_ceo" in state.hiredExecutiveIds) 1.15 else 1.0)
         val variance = if (applyVariance) Random.nextDouble(0.93, 1.08) else 1.0
 
         val rawDailyDemand = tpl.baseDailyCustomers *
@@ -817,7 +865,7 @@ object BusinessEngine {
             crmBoost *
             variance
 
-        val posCapMult = if (hasPos) 1.12 else 1.0
+        val posCapMult = (if (hasPos) 1.12 else 1.0) * (if ("exec_coo" in state.hiredExecutiveIds) 1.25 else 1.0)
         val maxCap = (tpl.maxDailyCapacity * branchFactor * posCapMult * (1.0 + (biz.level - 1) * 0.45)).roundToInt() +
             ((staff.totalCapacity + getWelfareCapacityBonus(state)) / bizCount)
 
@@ -834,22 +882,23 @@ object BusinessEngine {
         val grossProfit = grossSales - cogs - spoilage
         val grossMarginPct = if (grossSales > 0L) (grossProfit.toDouble() / grossSales.toDouble()) * 100.0 else 0.0
 
-        val rent = (tpl.weeklyRent * (1.0 + (biz.level - 1) * 0.25 + (biz.branches - 1) * 0.70)).roundToLong()
+        val rent = (tpl.weeklyRent * (1.0 + (biz.level - 1) * 0.25 + (biz.branches - 1) * 0.70) * getRealEstateRentDiscountMultiplier(state)).roundToLong()
         val utilLoad = 0.70 + 0.30 * (actualDaily.toDouble() / max(1, maxCap).toDouble())
         val solarMult = if (hasSolar) 0.75 else 1.0
-        val utilities = (tpl.weeklyUtilities * branchFactor * utilLoad * econ.costMult * season.costMult * solarMult).roundToLong()
+        val utilities = (tpl.weeklyUtilities * branchFactor * utilLoad * econ.costMult * season.costMult * solarMult * state.macroEconomy.fuelCostIndex).roundToLong()
         val maintenance = (tpl.weeklyMaintenance * (1.0 + (biz.level - 1) * 0.20 + (biz.branches - 1) * 0.60)).roundToLong() + (getWarehouseWeeklyHoldCost(state) / bizCount)
         val marketing = biz.weeklyMarketing
         val allocatedWages = staff.totalWages / bizCount
         val staffPfEsic = if (staff.count >= 4) (allocatedWages * 0.12).roundToLong() else 0L
         val platformAndPosFees = (cashUpiSales * tpl.platformFeeRate).roundToLong()
-        val effectiveRate = getInterestRateForCibil(state.cibilScore)
+        val effectiveRate = getEffectiveLoanRate(state)
         val allocatedInterest = ((state.totalDebt * (effectiveRate / 52.0)) / bizCount).roundToLong()
 
         val outputGst = (grossSales * tpl.gstRate).roundToLong()
         val hasGstReg = state.licenses.contains("gst_reg")
         val rawItc = if (hasGstReg) ((cogs + utilities + maintenance) * tpl.gstRate * 0.85).roundToLong() else 0L
-        val itcBonus = (rawItc * staff.gstEfficiency).roundToLong()
+        val cfoItcExtra = if ("exec_cfo" in state.hiredExecutiveIds) 0.15 else 0.0
+        val itcBonus = (rawItc * (staff.gstEfficiency + cfoItcExtra)).roundToLong()
         val totalItc = rawItc + itcBonus
         val netGstPayable = max(0L, outputGst - totalItc)
 
@@ -1147,10 +1196,18 @@ object BusinessEngine {
                     }
                 }
 
-                val nextCondition = if (isWeekBoundary) {
-                    max(25, ensuredBiz.shopCondition - (if (weeklyPnl.capacityPct >= 85) 3 else 1))
+                val wearDrop = if ("exec_coo" in working.hiredExecutiveIds) 1 else (if (weeklyPnl.capacityPct >= 85) 3 else 1)
+                var nextCondition = if (isWeekBoundary) {
+                    max(25, ensuredBiz.shopCondition - wearDrop)
                 } else {
                     ensuredBiz.shopCondition
+                }
+                if (working.corporateOffice.autoRepairShops && nextCondition < 80) {
+                    val autoRepairFee = max(1_200L, (tpl.setupCost * 0.004 * (100 - nextCondition)).roundToLong())
+                    if (curCash >= autoRepairFee) {
+                        curCash -= autoRepairFee
+                        nextCondition = 100
+                    }
                 }
 
                 if (safeDays == 1 || step == safeDays || isWeekBoundary) {
@@ -1348,6 +1405,69 @@ object BusinessEngine {
 
 
 
+
+            // Phase 3: Executive Salaries (daily share)
+            val dailyExecSalary = (getExecutiveWeeklyPayroll(working) / 7.0).roundToLong()
+            if (dailyExecSalary > 0L) {
+                curCash -= dailyExecSalary
+                dayProfit -= dailyExecSalary
+                if (safeDays == 1 || step == safeDays || isWeekBoundary) {
+                    txns = recordCashTxn(
+                        txns, dayNum, "EXEC PAYROLL",
+                        "C-Suite Executive Salaries",
+                        "${working.hiredExecutiveIds.size} executive(s) running corporate operations",
+                        -dailyExecSalary, curCash
+                    )
+                }
+            }
+
+            // Phase 4: Commercial Real Estate Daily Rent & Weekly Appreciation
+            val dailyRealEstateRent = getRealEstateDailyRent(working)
+            if (dailyRealEstateRent > 0L) {
+                curCash += dailyRealEstateRent
+                dayRevenue += dailyRealEstateRent
+                dayProfit += dailyRealEstateRent
+                if (safeDays == 1 || step == safeDays || isWeekBoundary) {
+                    txns = recordCashTxn(
+                        txns, dayNum, "RENTAL INCOME",
+                        "Commercial Real Estate Rent",
+                        "Daily rent across ${working.ownedRealEstate.size} owned property(ies)",
+                        dailyRealEstateRent, curCash
+                    )
+                }
+            }
+            val updatedRealEstate = if (isWeekBoundary && working.ownedRealEstate.isNotEmpty()) {
+                working.ownedRealEstate.map { prop ->
+                    val tplProp = GameCatalog.realEstateCatalog.firstOrNull { it.id == prop.propertyId }
+                    val appRate = tplProp?.weeklyAppreciationPct ?: 0.0025
+                    prop.copy(currentValue = (prop.currentValue * (1.0 + appRate)).roundToLong())
+                }
+            } else {
+                working.ownedRealEstate
+            }
+
+            // Phase 4: RBI Monetary Policy & Fuel/Inflation Cycle (every 30 days)
+            var nextMacro = working.macroEconomy
+            if (dayNum % 30L == 0L) {
+                val repoDelta = listOf(-0.25, 0.0, 0.0, 0.25).random()
+                val newRepo = (nextMacro.rbiRepoRatePct + repoDelta).coerceIn(5.00, 8.25)
+                val newInflation = (nextMacro.inflationPct + Random.nextDouble(-0.45, 0.55)).coerceIn(3.20, 7.80)
+                val newFuel = (nextMacro.fuelCostIndex + Random.nextDouble(-0.04, 0.05)).coerceIn(0.88, 1.22)
+                val note = when {
+                    repoDelta > 0.0 -> "RBI hiked Repo Rate to ${String.format(Locale.US, "%.2f%%", newRepo)} to cool inflation."
+                    repoDelta < 0.0 -> "RBI cut Repo Rate to ${String.format(Locale.US, "%.2f%%", newRepo)} to boost business growth."
+                    else -> "RBI kept Repo Rate steady at ${String.format(Locale.US, "%.2f%%", newRepo)}."
+                }
+                nextMacro = MacroEconomyState(
+                    rbiRepoRatePct = newRepo,
+                    inflationPct = newInflation,
+                    fuelCostIndex = newFuel,
+                    lastPolicyDay = dayNum,
+                    policyNote = note
+                )
+                newLogs.add(0, LedgerLog(LogType.WARN, "RBI Policy [Day $dayNum]: $note"))
+            }
+
             // Global Empire Hubs Daily Payout
             val worldZoneToday = getWorldZoneDailyPayout(working)
             if (worldZoneToday > 0L) {
@@ -1444,7 +1564,7 @@ object BusinessEngine {
                 val cibilGain = if (working.totalDebt > 0L) 3 else 1
                 nextCibil = (nextCibil + cibilGain).coerceIn(300, 900)
             }
-            val nextLoanRate = getInterestRateForCibil(nextCibil)
+            val nextLoanRate = getEffectiveLoanRate(working.copy(cibilScore = nextCibil, macroEconomy = nextMacro))
 
             val staff = getStaffSummary(working)
             val nextTotalDays = dayNum
@@ -1453,7 +1573,8 @@ object BusinessEngine {
             val yearRolled = nextYear > working.year
 
             val nextStress = if (isWeekBoundary) {
-                val netStressGain = max(-8, (working.ownedBusinesses.size * 4) - (staff.stressRelief / 3) - getWelfareStressDrop(working))
+                val ceoStressCut = if ("exec_ceo" in working.hiredExecutiveIds) 12 else 0
+                val netStressGain = max(-14, (working.ownedBusinesses.size * 4) - (staff.stressRelief / 3) - getWelfareStressDrop(working) - ceoStressCut)
                 (working.founder.stress + netStressGain).coerceIn(0, 100)
             } else {
                 working.founder.stress
@@ -1550,6 +1671,8 @@ object BusinessEngine {
                 rivals = updatedRivals,
                 activeContracts = remainingContracts,
                 fixedDeposits = activeFds,
+                ownedRealEstate = updatedRealEstate,
+                macroEconomy = nextMacro,
                 activeSupplierCredits = nextSupplierCredits,
                 ipoState = nextIpo,
                 treasuryPrices = currentPrices,
