@@ -67,6 +67,8 @@ data class WeeklyPnL(
     val netGstPayable: Long,
     val ebitda: Long = 0L,
     val equipmentDepreciation: Long = 0L,
+    val ebit: Long = 0L,
+    val sectorBreakdownNote: String = "",
     val profitBeforeTax: Long = 0L,
     val incomeTaxProvision: Long = 0L,
     val totalOperatingExpenses: Long,
@@ -93,9 +95,11 @@ data class BalanceSheetSnapshot(
     val shortTermInvestments: Long = 0L,
     val currentAssetsTotal: Long = 0L,
     val fixedAssetsNet: Long,
+    val factoriesAndSupplyValue: Long = 0L,
     val realEstateValue: Long = 0L,
     val subsidiariesAndHubsValue: Long = 0L,
     val intangiblePatentsValue: Long = 0L,
+    val vcPortfolioValue: Long = 0L,
     val familyOfficeAndPersonalValue: Long = 0L,
     val nonCurrentAssetsTotal: Long = 0L,
     val cityHubsAndStocks: Long,
@@ -103,10 +107,19 @@ data class BalanceSheetSnapshot(
     val bankLoans: Long,
     val supplierPayables: Long,
     val supplierCreditLinesOwed: Long = 0L,
+    val gstLiabilityPayable: Long = 0L,
     val currentLiabilitiesTotal: Long = 0L,
     val longTermLiabilitiesTotal: Long = 0L,
     val totalLiabilities: Long,
-    val ownerNetEquity: Long
+    val shareCapital: Long = 0L,
+    val retainedEarnings: Long = 0L,
+    val otherEquityReserves: Long = 0L,
+    val netWorthChangeFromPrev: Long = 0L,
+    val netWorthAttributionNote: String = "",
+    val ownerNetEquity: Long,
+    val founderPersonalNetWorth: Long = 0L,
+    val familyOfficeNetWorth: Long = 0L,
+    val consolidatedGroupNetWorth: Long = 0L
 )
 
 @Serializable
@@ -115,7 +128,41 @@ data class CashFlowForecast(
     val projected30dCash: Long,
     val projected60dCash: Long,
     val projected90dCash: Long,
-    val runwayDays: Int
+    val runwayDays: Int,
+    val scheduledDebtPrincipalOutflow: Long = 0L,
+    val scheduledTaxOutflow: Long = 0L,
+    val inventoryReplenishmentOutflow: Long = 0L,
+    val plannedCapexOutflow: Long = 0L,
+    val receivablesInflow: Long = 0L,
+    val unexpectedBufferOutflow: Long = 0L
+)
+
+@Serializable
+data class CashFlowStatementSnapshot(
+    val periodLabel: String,
+    val operatingCashFlow: Long,
+    val investingCashFlow: Long,
+    val financingCashFlow: Long,
+    val netCashChange: Long,
+    val closingCash: Long
+)
+
+@Serializable
+enum class ReportPeriod { WEEKLY, MONTHLY, QUARTERLY, ANNUAL }
+
+@Serializable
+data class FinancialPeriodReport(
+    val period: ReportPeriod,
+    val label: String,
+    val revenue: Long,
+    val previousRevenue: Long,
+    val budgetRevenue: Long,
+    val operatingExpenses: Long,
+    val netProfit: Long,
+    val previousNetProfit: Long,
+    val budgetNetProfit: Long,
+    val endingCash: Long,
+    val endingNetWorth: Long
 )
 
 @Serializable
@@ -152,6 +199,17 @@ data class OwnedProductState(
 )
 
 @Serializable
+data class IndustryOpsState(
+    val utilizationPct: Int = 78,
+    val activeContractsOrNodes: Int = 4,
+    val defectOrReturnPct: Double = 3.2,
+    val scaleMetricValue: Double = 1.2,
+    val uptimeOrSlaPct: Double = 98.2,
+    val reserveOrComplianceBuffer: Long = 0L,
+    val machineryOrInfraLevel: Int = 1
+)
+
+@Serializable
 data class OwnedBusiness(
     val id: String,
     val level: Int = 1,
@@ -171,6 +229,7 @@ data class OwnedBusiness(
     val employeeMorale: Int = 78,
     val supplierDelayDays: Int = 0,
     val autoRestock: Boolean = true,
+    val industryOps: IndustryOpsState = IndustryOpsState(),
     val products: List<OwnedProductState> = emptyList(),
     val lastPnL: WeeklyPnL? = null,
     val lastCashBridge: CashFlowBridge? = null
@@ -590,9 +649,30 @@ data class ExecutiveRole(
 @Serializable
 data class ExecutiveProfileState(
     val roleId: String,
-    val skillLevel: Int = 3,
+    val name: String = "Appointed Executive",
+    val education: String = "MBA, IIM Bengaluru",
+    val experienceYears: Int = 10,
+    val skillLevel: Int = 5,
     val loyaltyScore: Int = 78,
+    val reputation: Int = 70,
+    val bonusPaidTotal: Long = 0L,
+    val performanceNote: String = "Meets expectations",
+    val atRiskOfResigning: Boolean = false,
     val weeksServed: Int = 0
+)
+
+@Serializable
+data class ExecutiveCandidate(
+    val candidateId: String,
+    val roleId: String,
+    val name: String,
+    val education: String,
+    val experienceYears: Int,
+    val managementAbility: Int,
+    val startingLoyalty: Int,
+    val reputation: Int,
+    val weeklySalary: Long,
+    val traitBadge: String
 )
 
 @Serializable
@@ -607,7 +687,11 @@ data class CorporateOfficeState(
     val officeLevel: Int = 0,
     val boardMeetingsHeld: Int = 0,
     val lastBoardMeetingDay: Long = 0L,
-    val autoRepairShops: Boolean = false
+    val autoRepairShops: Boolean = false,
+    val hqLandOwned: Boolean = false,
+    val architectureStyle: String = "Modern Glass",
+    val assignedFloorDepartments: List<String> = listOf("Executive Boardroom"),
+    val facilityUpgradeLevel: Int = 0
 )
 
 @Serializable
@@ -668,6 +752,24 @@ data class DepartmentBudgetState(
 enum class MarketRegime { BULL_RUN, STEADY_GROWTH, CORRECTION, MARKET_CRASH }
 
 @Serializable
+data class EconomicShockTemplate(
+    val id: String,
+    val title: String,
+    val tag: String,
+    val durationDays: Int,
+    val repoDeltaPct: Double,
+    val inflationDeltaPct: Double,
+    val fuelDelta: Double,
+    val gdpDeltaPct: Double,
+    val usdInrDelta: Double,
+    val consumerConfidenceDelta: Double,
+    val commodityDelta: Double,
+    val bankingLiquidityDelta: Double,
+    val description: String,
+    val managementTip: String
+)
+
+@Serializable
 data class MacroEconomyState(
     val rbiRepoRatePct: Double = 6.50,
     val inflationPct: Double = 5.10,
@@ -675,7 +777,24 @@ data class MacroEconomyState(
     val gdpGrowthPct: Double = 6.80,
     val unemploymentPct: Double = 7.40,
     val usdInrRate: Double = 84.50,
+    val consumerConfidence: Double = 72.0,
+    val industrialProductionPct: Double = 5.40,
+    val govtSpendingIndex: Double = 1.00,
+    val importExportPriceIndex: Double = 1.00,
+    val commodityPriceIndex: Double = 1.00,
+    val regionalGrowthMultiplier: Double = 1.02,
+    val bankingLiquidityIndex: Double = 1.00,
+    val currencyVolatilityPct: Double = 2.10,
+    val housingPriceIndex: Double = 1.00,
+    val exportDemandIndex: Double = 1.00,
+    val employmentGrowthPct: Double = 3.20,
+    val sectorBusinessConfidence: Double = 74.0,
+    val economicCyclePhase: EconomicCyclePhase = EconomicCyclePhase.EXPANSION,
+    val cycleDaysRemaining: Int = 240,
     val marketRegime: MarketRegime = MarketRegime.STEADY_GROWTH,
+    val activeShockId: String = "",
+    val activeShockTitle: String = "",
+    val activeShockDaysRemaining: Int = 0,
     val lastPolicyDay: Long = 1L,
     val policyNote: String = "RBI holds Repo Rate steady at 6.50%."
 )
@@ -716,6 +835,7 @@ data class BoardProposalTemplate(
     val cibilDelta: Int,
     val moraleDelta: Int,
     val minOfficeLevel: Int,
+    val threshold: ResolutionThreshold = ResolutionThreshold.ORDINARY,
     val description: String
 )
 
@@ -725,6 +845,10 @@ data class BoardVoteResult(
     val title: String,
     val dayNumber: Long,
     val votesForPct: Int,
+    val votesAgainstPct: Int = 0,
+    val abstainedPct: Int = 0,
+    val requiredThresholdPct: Int = 51,
+    val recusedDirectors: List<String> = emptyList(),
     val passed: Boolean,
     val outcomeSummary: String
 )
@@ -755,6 +879,79 @@ data class SaveSlotMetadata(
     val companyName: String,
     val netWorth: Long,
     val checksumValid: Boolean
+)
+
+
+@Serializable
+data class TradeContractOffer(
+    val id: String,
+    val direction: String,
+    val partnerCountry: String,
+    val commodityLabel: String,
+    val capitalRequired: Long,
+    val customsDutyPct: Double,
+    val durationDays: Int,
+    val baseReturnPct: Double,
+    val fxSensitivity: Double
+)
+
+@Serializable
+data class TradeContractActive(
+    val id: String,
+    val direction: String,
+    val partnerCountry: String,
+    val commodityLabel: String,
+    val capitalCommitted: Long,
+    val customsDutyPaid: Long,
+    val daysRemaining: Int,
+    val totalDays: Int,
+    val expectedPayout: Long,
+    val fxSensitivity: Double
+)
+
+@Serializable
+data class VentureStartupOffer(
+    val id: String,
+    val startupName: String,
+    val sector: String,
+    val ticketSize: Long,
+    val growthPotentialPct: Double,
+    val failureRiskPct: Double,
+    val description: String
+)
+
+@Serializable
+data class VentureInvestment(
+    val id: String,
+    val startupName: String,
+    val sector: String,
+    val investedAmount: Long,
+    val currentValuation: Long,
+    val daysHeld: Int = 0,
+    val status: String = "ACTIVE"
+)
+
+@Serializable
+data class GovtTenderTemplate(
+    val id: String,
+    val ministry: String,
+    val title: String,
+    val minComplianceScore: Int,
+    val minNetWorth: Long,
+    val bidBondCost: Long,
+    val contractPayout: Long,
+    val repGain: Int,
+    val cibilGain: Int
+)
+
+@Serializable
+data class LegalCaseState(
+    val id: String,
+    val title: String,
+    val category: String,
+    val claimAmount: Long,
+    val defenseCost: Long,
+    val description: String
 )
 
 @Serializable
@@ -816,7 +1013,24 @@ data class GameState(
     val routineTracker: DailyRoutineTracker = DailyRoutineTracker(),
     val lastAuditDay: Long = 0L,
     val lastEventDay: Long = 0L,
-    val saveVersion: Int = 7,
+    val saveVersion: Int = 9,
+    val gstLiabilityPayable: Long = 0L,
+    val shareholders: List<ShareholderRecord> = emptyList(),
+    val boardMembers: List<BoardMember> = emptyList(),
+    val ownedFactories: List<OwnedFactory> = emptyList(),
+    val activeProcurementContracts: List<ActiveProcurementContract> = emptyList(),
+    val unlockedStateIds: List<String> = listOf("st_karnataka"),
+    val shareCapitalPaidIn: Long = 15_000L,
+    val cumulativeRetainedEarnings: Long = 0L,
+    val previousPeriodNetWorth: Long = 15_000L,
+    val plannedCapexReserve: Long = 0L,
+    val monthlyRevenueTarget: Long = 120_000L,
+    val monthlyProfitTarget: Long = 35_000L,
+    val quarterlySummaries: List<MonthlyFinancialSummary> = emptyList(),
+    val activeTradeContracts: List<TradeContractActive> = emptyList(),
+    val vcPortfolio: List<VentureInvestment> = emptyList(),
+    val completedTenderIds: List<String> = emptyList(),
+    val activeLegalCase: LegalCaseState? = null,
     val unlockedPatentIds: List<String> = emptyList(),
     val boardVoteHistory: List<BoardVoteResult> = emptyList(),
     val lastBoardVoteDay: Long = 0L,
